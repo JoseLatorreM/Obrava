@@ -2,11 +2,9 @@
 
 namespace App\Services;
 
-use App\Enums\OrderStatus;
 use App\Enums\QuoteStatus;
 use App\Mail\QuoteCreatedMail;
 use App\Models\Cart;
-use App\Models\Order;
 use App\Models\Quote;
 use App\Settings\SiteSettings;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -70,55 +68,6 @@ class QuoteService
         }
 
         return $quote;
-    }
-
-    public function convertToOrder(Quote $quote): Order
-    {
-        if ($quote->order) {
-            return $quote->order;
-        }
-
-        return DB::transaction(function () use ($quote): Order {
-            $quote->loadMissing('items');
-
-            $order = Order::create([
-                'user_id' => $quote->user_id,
-                'quote_id' => $quote->id,
-                'status' => OrderStatus::PendientePago,
-                'customer_type' => $quote->customer_type,
-                'customer_name' => $quote->customer_name,
-                'customer_email' => $quote->customer_email,
-                'customer_phone' => $quote->customer_phone,
-                'customer_rut' => $quote->customer_rut,
-                'business_name' => $quote->business_name,
-                'business_activity' => $quote->business_activity,
-                'delivery_method' => $quote->delivery_method,
-                'shipping_address' => $quote->shipping_address,
-                'notes' => $quote->notes,
-                'subtotal' => $quote->subtotal,
-                'tax' => $quote->tax,
-                'shipping_cost' => $quote->shipping_cost,
-                'total' => $quote->total,
-            ]);
-
-            foreach ($quote->items as $item) {
-                $order->items()->create([
-                    'product_id' => $item->product_id,
-                    'sku' => $item->sku,
-                    'name' => $item->name,
-                    'unit_price' => $item->unit_price,
-                    'quantity' => $item->quantity,
-                    'line_total' => $item->line_total,
-                ]);
-            }
-
-            $quote->update([
-                'status' => QuoteStatus::Aceptada,
-                'order_id' => $order->id,
-            ]);
-
-            return $order->fresh('items');
-        });
     }
 
     public function downloadPdf(Quote $quote): Response

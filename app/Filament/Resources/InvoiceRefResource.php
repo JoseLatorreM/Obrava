@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources;
 
-use App\Enums\UserRole;
 use App\Filament\Resources\InvoiceRefResource\Pages;
 use App\Models\InvoiceRef;
 use App\Services\Sii\SiiDteService;
@@ -32,7 +31,7 @@ class InvoiceRefResource extends Resource
     public static function canAccess(): bool
     {
         return (bool) config('sii.enabled', false)
-            && in_array(auth()->user()?->role, [UserRole::Admin, UserRole::Finanzas, UserRole::Supervisor, UserRole::Comercial], true);
+            && (bool) auth()->user()?->role?->canViewDte();
     }
 
     public static function canCreate(): bool
@@ -73,6 +72,12 @@ class InvoiceRefResource extends Resource
                     ->visible(fn (InvoiceRef $record): bool => ! empty($record->private_pdf_path))
                     ->url(fn (InvoiceRef $record): string => route('admin.dte.pdf', $record))
                     ->openUrlInNewTab(),
+                Action::make('cedible')
+                    ->label('Cedible')
+                    ->icon('heroicon-o-document-duplicate')
+                    ->visible(fn (InvoiceRef $record): bool => ! empty($record->private_cedible_pdf_path))
+                    ->url(fn (InvoiceRef $record): string => route('admin.dte.cedible', $record))
+                    ->openUrlInNewTab(),
                 Action::make('xml')
                     ->label('XML')
                     ->icon('heroicon-o-code-bracket')
@@ -82,7 +87,7 @@ class InvoiceRefResource extends Resource
                     ->label('Enviar al SII')
                     ->icon('heroicon-o-paper-airplane')
                     ->color('warning')
-                    ->visible(fn (InvoiceRef $record): bool => empty($record->sii_track_id) && (int) $record->dte_type !== 39)
+                    ->visible(fn (InvoiceRef $record): bool => (bool) auth()->user()?->role?->canManageDte() && empty($record->sii_track_id))
                     ->requiresConfirmation()
                     ->action(function (InvoiceRef $record, SiiDteService $sii): void {
                         try {
@@ -108,14 +113,15 @@ class InvoiceRefResource extends Resource
                     ->label('Emitir NC (61)')
                     ->icon('heroicon-o-receipt-refund')
                     ->color('danger')
-                    ->visible(fn (InvoiceRef $record): bool => in_array((int) $record->dte_type, [33, 34, 39], true) && $record->sii_status !== 'anulado_nc')
+                    ->visible(fn (InvoiceRef $record): bool => (bool) auth()->user()?->role?->canManageDte()
+                        && in_array((int) $record->dte_type, [33, 34, 39, 41, 52], true)
+                        && $record->sii_status !== 'anulado_nc')
                     ->schema([
                         Select::make('cod_ref')
                             ->label('Código referencia SII')
                             ->options([
                                 1 => '1 · Anula documento de referencia',
                                 2 => '2 · Corrige texto del documento',
-                                3 => '3 · Corrige montos',
                             ])
                             ->default(1)
                             ->required(),

@@ -6,15 +6,14 @@ use App\Enums\CustomerType;
 use App\Enums\DeliveryMethod;
 use App\Enums\OrderStatus;
 use App\Mail\OrderConfirmedMail;
+use App\Models\Company;
 use App\Models\Order;
 use App\Models\Payment;
-use App\Rules\ValidRut;
 use App\Services\AuditLogger;
 use App\Services\CartService;
 use App\Services\Payment\Contracts\PaymentGateway;
 use App\Services\Sii\SiiDteService;
 use App\Settings\SiteSettings;
-use App\Support\Rut;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +30,12 @@ class CheckoutController extends Controller
                 ->with('status', 'La compra directa está sujeta a habilitación comercial; envía tu solicitud para cotización formal.');
         }
 
+        $company = $this->activeCompanyForCheckout();
+
+        if ($company instanceof RedirectResponse) {
+            return $company;
+        }
+
         $current = $cart->current(false);
 
         if (! $current || $current->items->isEmpty()) {
@@ -42,6 +47,7 @@ class CheckoutController extends Controller
             'items' => $current->items,
             'totals' => $cart->totals($current),
             'user' => auth()->user(),
+            'company' => $company,
             'addresses' => auth()->user()?->addresses ?? collect(),
         ]);
     }
@@ -49,6 +55,13 @@ class CheckoutController extends Controller
     public function store(Request $request, CartService $cart, PaymentGateway $gateway): View|RedirectResponse
     {
         abort_unless(config('transbank.enabled', false), 404);
+
+        $company = $this->activeCompanyForCheckout();
+
+        if ($company instanceof RedirectResponse) {
+            return $company;
+        }
+
         $current = $cart->current(false);
 
         if (! $current || $current->items->isEmpty()) {
@@ -56,17 +69,12 @@ class CheckoutController extends Controller
                 ->with('error', 'Tu carrito está vacío.');
         }
 
-        $isCompany = $request->input('customer_type') === CustomerType::Empresa->value;
         $isDelivery = $request->input('delivery_method') === DeliveryMethod::Despacho->value;
 
         $validated = $request->validate([
-            'customer_type' => ['required', Rule::enum(CustomerType::class)],
             'customer_name' => ['required', 'string', 'max:255'],
             'customer_email' => ['required', 'email', 'max:255'],
             'customer_phone' => ['required', 'string', 'max:30'],
-            'customer_rut' => [$isCompany ? 'required' : 'nullable', 'string', 'max:12', new ValidRut],
-            'business_name' => [$isCompany ? 'required' : 'nullable', 'string', 'max:255'],
-            'business_activity' => [$isCompany ? 'required' : 'nullable', 'string', 'max:255'],
             'delivery_method' => ['required', Rule::enum(DeliveryMethod::class)],
             'region' => [$isDelivery ? 'required' : 'nullable', 'string', 'max:120'],
             'commune' => [$isDelivery ? 'required' : 'nullable', 'string', 'max:120'],
@@ -81,20 +89,20 @@ class CheckoutController extends Controller
                 ->with('error', 'El monto del pedido debe ser mayor a $0.');
         }
 
-        $order = DB::transaction(function () use ($current, $validated, $totals, $isDelivery): Order {
+        $order = DB::transaction(function () use ($current, $validated, $totals, $isDelivery, $company): Order {
             $order = Order::create([
                 'user_id' => auth()->id(),
-                'company_id' => auth()->user()?->activeCompany()?->id,
+                'company_id' => $company->id,
                 'status' => OrderStatus::PendientePago,
                 'payment_status' => 'pendiente',
                 'invoice_status' => 'pendiente_emision',
-                'customer_type' => $validated['customer_type'],
+                'customer_type' => CustomerType::Empresa,
                 'customer_name' => $validated['customer_name'],
                 'customer_email' => $validated['customer_email'],
                 'customer_phone' => $validated['customer_phone'],
-                'customer_rut' => ! empty($validated['customer_rut']) ? Rut::format($validated['customer_rut']) : null,
-                'business_name' => $validated['business_name'] ?? null,
-                'business_activity' => $validated['business_activity'] ?? null,
+                'customer_rut' => $company->rut_display,
+                'business_name' => $company->business_name,
+                'business_activity' => $company->business_activity,
                 'delivery_method' => $validated['delivery_method'],
                 'shipping_address' => $isDelivery ? [
                     'region' => $validated['region'],
@@ -262,10 +270,13 @@ class CheckoutController extends Controller
                 );
 
                 // Legal SII DTE automatic issuance when configured & active
-                $emitter = $sii->activeEmitter();
-                if ($emitter->auto_issue_on_payment && $emitter->hasValidCertificate()) {
+                if (config('sii.enabled', false)) {
                     try {
-                        $sii->issueFromOrder($order->fresh(['items', 'company']), actorId: auth()->id());
+                        $emitter = $sii->activeEmitter();
+
+                        if ($emitter->auto_issue_on_payment && $emitter->hasValidCertificate()) {
+                            $sii->issueFromOrder($order->fresh(['items', 'company']), actorId: auth()->id());
+                        }
                     } catch (\Throwable $dteError) {
                         $audit->log(
                             eventType: 'sii.auto_issue_skipped',
@@ -303,6 +314,33 @@ class CheckoutController extends Controller
                 ? redirect()->route('portal.ordenes')->with('error', 'No se pudo confirmar la transacción con Webpay Plus.')
                 : redirect()->route('checkout.confirmacion', $order)->with('error', 'No se pudo confirmar la transacción con la pasarela.');
         }
+    }
+
+    private function activeCompanyForCheckout(): Company|RedirectResponse
+    {
+        if (! auth()->check()) {
+            return redirect()->route('login')
+                ->with('status', 'La compra directa requiere una cuenta de empresa. Inicia sesión o solicita acceso.');
+        }
+
+        $company = auth()->user()->activeCompany();
+
+        if (! $company) {
+            return redirect()->route('cotizacion.create')
+                ->with('status', 'La compra directa está disponible solo para empresas registradas. Envía tu requerimiento para cotización.');
+        }
+
+        if (! $company->isVerifiedActive()) {
+            return redirect()->route('cotizacion.create')
+                ->with('status', 'La empresa está pendiente de verificación comercial. Puedes enviar requerimientos, pero la compra directa se habilita al verificarse.');
+        }
+
+        if (trim((string) $company->billing_address) === '' || trim((string) $company->commune) === '') {
+            return redirect()->route('portal.configuracion')
+                ->with('status', 'Completa la dirección y comuna de facturación de la empresa antes de comprar.');
+        }
+
+        return $company;
     }
 
     public function confirmation(Request $request, Order $order): View

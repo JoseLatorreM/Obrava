@@ -38,6 +38,7 @@ Route::middleware([EnsureUserIsStaff::class])->group(function (): void {
 
         Route::get('/dte/{invoice}/pdf', function (InvoiceRef $invoice): Response {
             abort_unless(config('sii.enabled', false), 404);
+            abort_unless(auth()->user()?->role?->canViewDte(), 403);
             abort_unless($invoice->private_pdf_path && Storage::disk('local')->exists($invoice->private_pdf_path), 404);
 
             return response((string) Storage::disk('local')->get($invoice->private_pdf_path), 200, [
@@ -46,8 +47,20 @@ Route::middleware([EnsureUserIsStaff::class])->group(function (): void {
             ]);
         })->name('dte.pdf');
 
+        Route::get('/dte/{invoice}/cedible', function (InvoiceRef $invoice): Response {
+            abort_unless(config('sii.enabled', false), 404);
+            abort_unless(auth()->user()?->role?->canViewDte(), 403);
+            abort_unless($invoice->private_cedible_pdf_path && Storage::disk('local')->exists($invoice->private_cedible_pdf_path), 404);
+
+            return response((string) Storage::disk('local')->get($invoice->private_cedible_pdf_path), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => "inline; filename=\"DTE_{$invoice->dte_type}_F{$invoice->folio}_cedible.pdf\"",
+            ]);
+        })->name('dte.cedible');
+
         Route::get('/dte/{invoice}/xml', function (InvoiceRef $invoice): Response {
             abort_unless(config('sii.enabled', false), 404);
+            abort_unless(auth()->user()?->role?->canViewDte(), 403);
             abort_unless($invoice->private_xml_path && Storage::disk('local')->exists($invoice->private_xml_path), 404);
 
             return response((string) Storage::disk('local')->get($invoice->private_xml_path), 200, [

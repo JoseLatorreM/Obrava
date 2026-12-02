@@ -231,8 +231,15 @@ class QuoteWorkflowService
             ];
         }
 
-        if (in_array($quote->status, [QuoteStatus::Sustituida, QuoteStatus::Vencida, QuoteStatus::Rechazada], true) || $quote->isExpired()) {
+        if (! $quote->company_id) {
             return [
+                'ok' => false,
+                'message' => 'Solo las cotizaciones de empresas registradas pueden convertirse en orden. Solicita acceso empresarial para comprar.',
+                'order' => null,
+            ];
+        }
+
+        if (in_array($quote->status, [QuoteStatus::Sustituida, QuoteStatus::Vencida, QuoteStatus::Rechazada], true) || $quote->isExpired()) {            return [
                 'ok' => false,
                 'message' => 'Esta versión de cotización no está vigente o fue reemplazada por una nueva versión.',
                 'order' => null,

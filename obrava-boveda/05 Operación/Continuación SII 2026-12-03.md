@@ -21,9 +21,13 @@ updated: 2026-12-02
 - `SII_ENVIRONMENT=certificacion` por defecto.
 - El emisor se crea desde `config/sii.php` si no existe uno activo.
 - **No hay certificado `.pfx` cargado** ni CAF en la base local.
-- La emisión 33/39/61, firma, TED, PDF y sobre EnvioDTE están implementados en `SiiDteService`.
-- El envío a SII funciona para 33/61; **boletas 39 requieren el canal REST de boletas y no está implementado**.
-- No hay evidencia de certificación SII (sets, libros, simulación, intercambio, muestras, declaración).
+- La emisión 33/39/61, firma, TED, PDF y sobre EnvioDTE están implementados en el módulo `app/Services/Sii`.
+- **Boletas 39 ya tienen canal REST** (`SiiBoletaService`: semilla, token firmado, envío a pangal/rahue y consulta de estado). Falta probarlo contra el SII.
+- El estado SII ahora se interpreta con `resume`/`resumen` (`accepted`, `rejected`, `repairs`), no solo con `EPR`.
+- Los CAF se validan por RUT, ambiente (`IDK 300`), vencimiento y folios ya emitidos.
+- **Guía de despacho (52)** implementada: se emite antes de la factura, con datos de transporte y referencia desde la factura 33.
+- **Canal de venta solo empresas**: `/register` redirige a `/registro-empresa`; boleta 39 queda deshabilitada.
+- **Facturas**: permiso `can_view_invoices` independiente de precios; en crédito se factura al confirmar la orden.
 - Los tests de SII/Webpay existen pero no se ejecutaron.
 - La rama `ia-y-sii` está subida; la PR sigue pendiente de merge.
 
@@ -48,11 +52,12 @@ php artisan obrava:test-ai   # solo para confirmar que la IA sigue operativa
 Luego, en el admin:
 
 1. **Facturación SII → Emisor y Firma Digital**: cargar datos legales y certificado.
-2. **Facturación SII → Folios CAF SII**: cargar CAF de certificación.
-3. Emitir un **DTE 33** de prueba desde una orden y verificar PDF, XML, TED y TrackID.
-4. Probar **Nota de Crédito 61** contra la factura anterior.
-5. Definir y ejecutar la etapa de certificación que corresponda.
-6. Recién después, evaluar boletas 39 y paso a producción.
+2. **Facturación SII → Folios CAF SII**: cargar CAF de certificación (33, 39, 52 y 61).
+3. Emitir una **Guía de Despacho 52** desde una orden de despacho y verificar PDF, XML, TED y TrackID.
+4. Emitir un **DTE 33** de prueba desde una orden y verificar que referencie la guía y que el PDF, XML, TED y TrackID estén correctos.
+5. Probar **Nota de Crédito 61** contra la factura anterior.
+6. Definir y ejecutar la etapa de certificación que corresponda.
+7. Recién después, evaluar boletas 39 y paso a producción.
 
 ## Archivos y notas clave
 

@@ -114,6 +114,7 @@ class CompanyRegistrationController extends Controller
                 'invited_email' => $user->email,
                 'role' => CompanyMemberRole::AdministradorEmpresa,
                 'can_view_prices' => true,
+                'can_view_invoices' => true,
                 'approval_limit' => null,
                 'status' => 'activa',
                 'accepted_at' => now(),

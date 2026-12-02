@@ -18,6 +18,7 @@ class Membership extends Model
         'invited_email',
         'role',
         'can_view_prices',
+        'can_view_invoices',
         'approval_limit',
         'status',
         'invitation_token',
@@ -42,6 +43,7 @@ class Membership extends Model
         return [
             'role' => CompanyMemberRole::class,
             'can_view_prices' => 'boolean',
+            'can_view_invoices' => 'boolean',
             'approval_limit' => 'integer',
             'invitation_expires_at' => 'datetime',
             'accepted_at' => 'datetime',

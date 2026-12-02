@@ -348,6 +348,7 @@ class PortalController extends Controller
             'company' => $company,
             'membership' => $membership,
             'canViewPrices' => $request->user()->canViewPrivatePrices(),
+            'canViewInvoices' => $request->user()->canViewInvoices(),
             'orders' => $orders,
         ]);
     }
@@ -417,6 +418,7 @@ class PortalController extends Controller
             'company' => $company,
             'membership' => $membership,
             'canViewPrices' => $request->user()->canViewPrivatePrices(),
+            'canViewInvoices' => $request->user()->canViewInvoices(),
             'invoices' => $invoices,
         ]);
     }
@@ -426,7 +428,7 @@ class PortalController extends Controller
         abort_unless(config('sii.enabled', false), 404);
         [$company] = $this->context($request);
         abort_unless($invoice->company_id === $company->id, 404);
-        abort_unless($request->user()->canViewPrivatePrices(), 403);
+        abort_unless($request->user()->canViewInvoices(), 403);
         abort_unless($invoice->private_pdf_path && Storage::disk('local')->exists($invoice->private_pdf_path), 404);
 
         $audit->log('sii.dte_pdf_downloaded', $invoice, companyId: $company->id, actorId: $request->user()->id);
@@ -444,7 +446,7 @@ class PortalController extends Controller
         abort_unless(config('sii.enabled', false), 404);
         [$company] = $this->context($request);
         abort_unless($invoice->company_id === $company->id, 404);
-        abort_unless($request->user()->canViewPrivatePrices(), 403);
+        abort_unless($request->user()->canViewInvoices(), 403);
         abort_unless($invoice->private_xml_path && Storage::disk('local')->exists($invoice->private_xml_path), 404);
 
         $audit->log('sii.dte_xml_downloaded', $invoice, companyId: $company->id, actorId: $request->user()->id);
@@ -549,6 +551,7 @@ class PortalController extends Controller
             'department_id' => ['nullable', 'integer'],
             'role' => ['required', Rule::enum(CompanyMemberRole::class)],
             'can_view_prices' => ['nullable', 'boolean'],
+            'can_view_invoices' => ['nullable', 'boolean'],
             'approval_limit' => ['nullable', 'integer', 'min:0'],
         ]);
 
@@ -564,6 +567,7 @@ class PortalController extends Controller
             'invited_email' => strtolower($validated['invited_email']),
             'role' => $validated['role'],
             'can_view_prices' => $request->boolean('can_view_prices'),
+            'can_view_invoices' => $request->boolean('can_view_invoices'),
             'approval_limit' => $validated['approval_limit'] ?? null,
             'status' => 'pendiente',
             'invitation_token' => $token,

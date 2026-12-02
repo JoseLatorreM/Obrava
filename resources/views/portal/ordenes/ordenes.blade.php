@@ -72,7 +72,7 @@
                                                     Pagar con Webpay →
                                                 </button>
                                             </form>
-                                        @elseif ($siiEnabled && $order->invoice_status === 'emitida')
+                                        @elseif ($siiEnabled && $canViewInvoices && $order->invoice_status === 'emitida')
                                             <a href="{{ route('portal.facturas') }}" class="text-xs font-bold text-[#0B1F3B] underline">
                                                 Ver DTE →
                                             </a>

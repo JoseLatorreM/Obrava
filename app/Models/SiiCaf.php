@@ -76,6 +76,7 @@ class SiiCaf extends Model
             33 => '33 · Factura Electrónica',
             34 => '34 · Factura No Afecta o Exenta',
             39 => '39 · Boleta Electrónica',
+            41 => '41 · Boleta Exenta Electrónica',
             52 => '52 · Guía de Despacho Electrónica',
             56 => '56 · Nota de Débito Electrónica',
             61 => '61 · Nota de Crédito Electrónica',

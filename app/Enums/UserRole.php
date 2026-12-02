@@ -40,4 +40,14 @@ enum UserRole: string
     {
         return in_array($this, [self::Admin, self::Supervisor], true);
     }
+
+    public function canViewDte(): bool
+    {
+        return in_array($this, [self::Admin, self::Comercial, self::Supervisor, self::Finanzas, self::Ventas], true);
+    }
+
+    public function canManageDte(): bool
+    {
+        return in_array($this, [self::Admin, self::Finanzas, self::Supervisor], true);
+    }
 }

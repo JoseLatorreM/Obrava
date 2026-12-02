@@ -1,4 +1,6 @@
-@php($aiActive = \App\Support\AiStatus::enabled())
+@php
+    $aiActive = \App\Support\AiStatus::enabled();
+@endphp
 
 @component('layouts.portal', [
     'title' => 'BRAVO · Asistente IA',

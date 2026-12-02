@@ -16,6 +16,14 @@
             </p>
         </div>
     @else
+        @if (! $canViewInvoices)
+            <div class="rounded-lg border border-[#CBD5E1] bg-white p-8 max-w-3xl space-y-2">
+                <h2 class="text-lg font-extrabold text-[#0B1F3B]">Sin permiso para ver facturas</h2>
+                <p class="text-sm text-[#64748B]">
+                    Tu membresía en {{ $company->business_name }} no tiene habilitada la visibilidad de documentos tributarios. Solicita acceso al administrador de la empresa.
+                </p>
+            </div>
+        @else
         <section class="rounded-lg border border-[#CBD5E1] bg-white overflow-hidden">
             <div class="border-b border-[#CBD5E1] px-5 py-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -27,7 +35,7 @@
             @if ($invoices->isEmpty())
                 <div class="p-10 text-center">
                     <p class="text-sm font-bold text-[#0B1F3B]">Sin documentos tributarios emitidos todavía.</p>
-                    <p class="mt-1 text-xs text-[#64748B]">Cada Factura Electrónica (DTE 33) o Nota de Crédito (DTE 61) emitida para {{ $company->rut_display }} aparecerá aquí con su PDF y XML legal.</p>
+                    <p class="mt-1 text-xs text-[#64748B]">Cada Factura Electrónica (33), Guía de Despacho (52) o Nota de Crédito (61) emitida para {{ $company->rut_display }} aparecerá aquí con su PDF y XML legal.</p>
                 </div>
             @else
                 <div class="overflow-x-auto">
@@ -40,6 +48,8 @@
                                 <th class="px-5 py-3">Estado SII / TrackID</th>
                                 @if ($canViewPrices)
                                     <th class="px-5 py-3 text-right">Neto / IVA / Total</th>
+                                @endif
+                                @if ($canViewInvoices)
                                     <th class="px-5 py-3 text-right">Descargas</th>
                                 @endif
                             </tr>
@@ -66,6 +76,8 @@
                                             <p class="font-bold text-[#0B1F3B]">${{ number_format($inv->total_amount, 0, ',', '.') }}</p>
                                             <p class="text-[11px] text-[#64748B]">Neto ${{ number_format($inv->net_amount, 0, ',', '.') }} · IVA ${{ number_format($inv->tax_amount, 0, ',', '.') }}</p>
                                         </td>
+                                    @endif
+                                    @if ($canViewInvoices)
                                         <td class="px-5 py-3 text-right space-x-2">
                                             @if ($inv->private_pdf_path)
                                                 <a href="{{ route('portal.facturas.pdf', $inv) }}"
@@ -88,5 +100,6 @@
                 </div>
             @endif
         </section>
+        @endif
     @endif
 @endcomponent

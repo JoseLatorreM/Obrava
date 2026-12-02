@@ -48,7 +48,7 @@ La base se construye con migraciones incrementales. Hay **38 modelos** y **46 ta
 | `addresses` | Libreta de direcciones del usuario. |
 | `carts` / `cart_items` | Carrito por token y usuario. |
 | `quotes` / `quote_items` | Cotización versionada; totales netos, snapshot de política e internos ocultos. |
-| `orders` / `order_items` | Orden con estados de operación, pago y facturación. |
+| `orders` / `order_items` | Orden con estados de operación, pago y facturación; `sii_transport` guarda patente, transportista, chofer y destino de la guía 52. |
 | `payments` | Transacciones Webpay (token, buy order, autorización, respuesta). |
 | `pages` / `contact_messages` | Contenido institucional y formulario de contacto. |
 
@@ -58,7 +58,7 @@ La base se construye con migraciones incrementales. Hay **38 modelos** y **46 ta
 |---|---|
 | `companies` | RUT normalizado único, estado, direcciones, crédito, ejecutivo, verificación. |
 | `departments` | Nombre único por empresa. |
-| `memberships` | Rol, departamento, visibilidad de precios, cupo, invitación, revocación. |
+| `memberships` | Rol, departamento, visibilidad de precios, visibilidad de facturas (`can_view_invoices`), cupo, invitación, revocación. |
 | `suppliers` | Código único, estado comercial/técnico, driver, TTL, buffer, retiro, autorización de publicación, **empresa vinculada única**. |
 | `supplier_offers` | Único por `(supplier_id, external_sku, location)`; costo oculto, stock, MOQ, TTL, logística de origen. |
 | `product_equivalences` | Equivalencias aprobadas entre productos. |
@@ -73,7 +73,7 @@ La base se construye con migraciones incrementales. Hay **38 modelos** y **46 ta
 | `rfq_attachments` | Archivo privado, MIME, tamaño, SHA-256, escaneo. |
 | `quote_approvals` | Aceptación, bloqueo por revalidación y OC. |
 | `shipments` | Código único, transportista, guía, ETA, POD privado. |
-| `invoice_refs` | DTE: tipo, folio, montos, estado SII, TrackID, rutas privadas, TED, referencias. |
+| `invoice_refs` | DTE: tipo, folio, montos, estado SII, TrackID, rutas privadas (tributaria, cedible, XML y sobre), TED, referencias. |
 
 ### Operación y control
 
@@ -128,6 +128,9 @@ erDiagram
 | 7 | `2026_11_26_000001` | Núcleo B2B P0 (21 tablas/alteraciones). |
 | 8 | `2026_11_27_000001` | Venta de empresas y logística. |
 | 9 | `2026_11_30_000001` | DTE SII y upgrade de facturas. |
+| 10 | `2026_12_02_000001` | Copia cedible del PDF tributario. |
+| 11 | `2026_12_02_000002` | Datos de transporte de la guía 52 en `orders.sii_transport`. |
+| 12 | `2026_12_02_000003` | `memberships.can_view_invoices` y backfill para administrador/finanzas. |
 
 Los settings se cargan con `database/settings/2026_11_26_000000_add_p0_commercial_settings.php` (Spatie) al ejecutar `php artisan migrate`.
 

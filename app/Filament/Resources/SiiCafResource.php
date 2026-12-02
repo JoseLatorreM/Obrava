@@ -27,8 +27,7 @@ class SiiCafResource extends Resource
 
     public static function canAccess(): bool
     {
-        return (bool) config('sii.enabled', false)
-            && in_array(auth()->user()?->role, [UserRole::Admin, UserRole::Finanzas, UserRole::Supervisor], true);
+        return in_array(auth()->user()?->role, [UserRole::Admin, UserRole::Finanzas, UserRole::Supervisor], true);
     }
 
     public static function canCreate(): bool

@@ -6,7 +6,7 @@
             <p class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo">OBRAVA.CL · Compra online</p>
             <h1 class="text-3xl font-extrabold text-white mt-1">Finalizar compra</h1>
             <p class="text-sm text-white/80 mt-2">
-                Ingresa tus datos como persona o empresa y continúa al pago seguro con Webpay Plus.
+                Compra directa para empresas verificadas. Confirma los datos de contacto y entrega; la factura se emitirá a nombre de {{ $company->business_name }}.
             </p>
         </div>
     </div>
@@ -15,7 +15,6 @@
         <form method="POST"
               action="{{ route('checkout.store') }}"
               x-data="{
-                  customerType: '{{ old('customer_type', $user?->customer_type?->value ?? 'persona') }}',
                   deliveryMethod: '{{ old('delivery_method', 'retiro') }}'
               }"
               class="grid grid-cols-1 gap-8 lg:grid-cols-3">
@@ -36,50 +35,39 @@
                 <div class="rounded-lg border border-obrava-linea bg-white p-6 space-y-5">
                     <h2 class="text-lg font-extrabold text-obrava-azul">1. Datos de facturación y contacto</h2>
 
-                    <div class="grid grid-cols-2 gap-3">
-                        <label class="flex items-center gap-2.5 rounded-md border p-3 cursor-pointer" :class="customerType === 'persona' ? 'border-obrava-azul bg-obrava-niebla' : 'border-obrava-linea'">
-                            <input type="radio" name="customer_type" value="persona" x-model="customerType">
-                            <span class="text-sm font-bold text-obrava-azul">Persona (Boleta)</span>
-                        </label>
-                        <label class="flex items-center gap-2.5 rounded-md border p-3 cursor-pointer" :class="customerType === 'empresa' ? 'border-obrava-azul bg-obrava-niebla' : 'border-obrava-linea'">
-                            <input type="radio" name="customer_type" value="empresa" x-model="customerType">
-                            <span class="text-sm font-bold text-obrava-azul">Empresa (Factura)</span>
-                        </label>
-                    </div>
-
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label class="block text-xs font-bold text-obrava-azul mb-1">Nombre completo *</label>
-                            <input type="text" name="customer_name" required value="{{ old('customer_name', $user?->name) }}"
+                            <label class="block text-xs font-bold text-obrava-azul mb-1">Nombre de contacto *</label>
+                            <input type="text" name="customer_name" required value="{{ old('customer_name', $company->contact_name ?? $user?->name) }}"
                                    class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-obrava-azul mb-1">Correo electrónico *</label>
-                            <input type="email" name="customer_email" required value="{{ old('customer_email', $user?->email) }}"
+                            <input type="email" name="customer_email" required value="{{ old('customer_email', $company->contact_email ?? $user?->email) }}"
                                    class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-obrava-azul mb-1">Teléfono *</label>
-                            <input type="text" name="customer_phone" required value="{{ old('customer_phone', $user?->phone) }}"
+                            <input type="text" name="customer_phone" required value="{{ old('customer_phone', $company->contact_phone ?? $user?->phone) }}"
                                    class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-obrava-azul mb-1">RUT <span x-show="customerType === 'empresa'">*</span></label>
-                            <input type="text" name="customer_rut" value="{{ old('customer_rut', $user?->rut) }}" placeholder="76.123.456-K"
-                                   class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                            <label class="block text-xs font-bold text-obrava-azul mb-1">RUT empresa</label>
+                            <input type="text" value="{{ $company->rut_display }}" readonly
+                                   class="w-full rounded-md border border-obrava-linea bg-obrava-niebla px-3 py-2 text-sm text-obrava-gris">
                         </div>
                     </div>
 
-                    <div x-show="customerType === 'empresa'" x-cloak class="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2 border-t border-obrava-linea">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2 border-t border-obrava-linea">
                         <div>
-                            <label class="block text-xs font-bold text-obrava-azul mb-1">Razón social *</label>
-                            <input type="text" name="business_name" value="{{ old('business_name', $user?->business_name) }}"
-                                   class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                            <label class="block text-xs font-bold text-obrava-azul mb-1">Razón social</label>
+                            <input type="text" value="{{ $company->business_name }}" readonly
+                                   class="w-full rounded-md border border-obrava-linea bg-obrava-niebla px-3 py-2 text-sm text-obrava-gris">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-obrava-azul mb-1">Giro *</label>
-                            <input type="text" name="business_activity" value="{{ old('business_activity', $user?->business_activity) }}"
-                                   class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                            <label class="block text-xs font-bold text-obrava-azul mb-1">Giro</label>
+                            <input type="text" value="{{ $company->business_activity }}" readonly
+                                   class="w-full rounded-md border border-obrava-linea bg-obrava-niebla px-3 py-2 text-sm text-obrava-gris">
                         </div>
                     </div>
                 </div>

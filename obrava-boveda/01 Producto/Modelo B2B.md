@@ -55,7 +55,7 @@ Flujo implementado:
 
 - **Invitación por correo:** un administrador de empresa invita a un correo con rol, departamento, visibilidad de precios y cupo; el enlace vence en **7 días**. Al aceptar se crea o reutiliza el usuario y se activa la membresía.
 - **Alta manual desde el admin:** el panel permite crear empresas y usuarios; no hay un flujo automático que genere la membresía al crear la empresa desde Filament (hay que crearla aparte).
-- **Registro público de Fortify:** `/register` crea un `User` con `customer_type` persona o empresa, pero **no crea empresa ni membresía**. Un usuario "empresa" registrado por esa vía no accede al portal hasta que se le asocie una empresa. Ver [[Hallazgos 2026-12-01]].
+- **Registro público de Fortify:** desactivado. `/register` redirige a `/registro-empresa`; el canal de venta es solo empresas y no se crean usuarios sin empresa/membresía.
 
 ## Acceso al portal
 

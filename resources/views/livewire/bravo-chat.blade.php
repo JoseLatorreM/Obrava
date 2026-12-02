@@ -1,4 +1,6 @@
-@php($aiActive = \App\Support\AiStatus::enabled())
+@php
+    $aiActive = \App\Support\AiStatus::enabled();
+@endphp
 
 <div class="overflow-hidden rounded-lg border border-[#CBD5E1] bg-white">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#CBD5E1] bg-[#0B1F3B] px-5 py-4 text-white">

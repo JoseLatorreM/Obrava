@@ -42,8 +42,7 @@ class ManageSiiSettings extends Page implements HasForms
 
     public static function canAccess(): bool
     {
-        return (bool) config('sii.enabled', false)
-            && in_array(auth()->user()?->role, [UserRole::Admin, UserRole::Finanzas, UserRole::Supervisor], true);
+        return in_array(auth()->user()?->role, [UserRole::Admin, UserRole::Finanzas, UserRole::Supervisor], true);
     }
 
     public function mount(SiiDteService $sii): void
@@ -111,10 +110,13 @@ class ManageSiiSettings extends Page implements HasForms
                             ->maxLength(20),
                         DatePicker::make('resolucion_fecha')
                             ->label('Fecha Resolución SII')
+                            ->helperText('En certificación es la fecha de la postulación en sii.cl. En producción, la fecha de la resolución real.')
                             ->required(),
                         TextInput::make('resolucion_numero')
-                            ->label('N° Resolución SII (0 en Set de Pruebas)')
+                            ->label('N° Resolución SII')
+                            ->helperText('Certificación: 0. Producción: número real mayor a 0.')
                             ->numeric()
+                            ->minValue(0)
                             ->default(0)
                             ->required(),
                     ]),
@@ -135,6 +137,8 @@ class ManageSiiSettings extends Page implements HasForms
                             ->label('Archivo Certificado (.pfx o .p12)')
                             ->disk('local')
                             ->directory('sii/temp_uploads')
+                            ->acceptedFileTypes(['application/x-pkcs12', 'application/pkcs12', '.pfx', '.p12'])
+                            ->maxSize(5120)
                             ->visibility('private'),
                         TextInput::make('pfx_password')
                             ->label('Contraseña del Certificado Digital')

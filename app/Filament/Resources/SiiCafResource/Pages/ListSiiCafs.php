@@ -35,6 +35,8 @@ class ListSiiCafs extends ListRecords
                         ->label('Archivo CAF descargado de sii.cl (.xml)')
                         ->disk('local')
                         ->directory('sii/temp_caf')
+                        ->acceptedFileTypes(['application/xml', 'text/xml', '.xml'])
+                        ->maxSize(5120)
                         ->visibility('private')
                         ->required(),
                 ])

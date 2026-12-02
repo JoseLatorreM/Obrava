@@ -104,6 +104,8 @@ Semáforo comercial: **verde** 0–2 días desde la emisión, **amarillo** al d�
 - **Revalida en vivo**: oferta activa, TTL, stock efectivo y costo del proveedor.
   - Si algo cambió, deja la cotización en `en_revision`, registra el fallo y pide reemitir.
 - Crea la `Order` en `pendiente_validacion`, con estados separados de pago y facturación.
+- En crédito, la orden nace `payment_status = credito_aprobado` y la factura se emite cuando el admin confirma la orden (`OrderConfirmationService`), no al aceptar la cotización.
+- Sin empresa asociada no se puede aceptar/convertir a orden: el canal de venta es solo empresas.
 - Copia ítems, totales y datos internos de contribución.
 - Marca la cotización como `aceptada` y registra `QuoteApproval` + auditoría.
 

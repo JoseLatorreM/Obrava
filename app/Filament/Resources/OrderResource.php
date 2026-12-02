@@ -5,17 +5,23 @@ namespace App\Filament\Resources;
 use App\Enums\OrderStatus;
 use App\Filament\Resources\OrderResource\Pages;
 use App\Models\Order;
+use App\Rules\ValidRut;
+use App\Services\OrderConfirmationService;
 use App\Services\Payment\Contracts\PaymentGateway;
 use App\Services\Sii\SiiDteService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TimePicker;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -60,6 +66,7 @@ class OrderResource extends Resource
                         ->label('Estado facturación DTE')
                         ->options([
                             'pendiente_emision' => 'Pendiente de emisión',
+                            'guia_emitida' => 'Guía de despacho emitida',
                             'emitida' => 'Factura emitida',
                             'nota_credito' => 'Con nota de crédito',
                         ])
@@ -108,19 +115,170 @@ class OrderResource extends Resource
                     ->options(collect(OrderStatus::cases())->mapWithKeys(fn (OrderStatus $s): array => [$s->value => $s->label()])),
             ])
             ->recordActions([
+                Action::make('issueGuide')
+                    ->label('Emitir Guía de Despacho (52)')
+                    ->icon('heroicon-o-truck')
+                    ->color('info')
+                    ->visible(fn (Order $record): bool => (bool) config('sii.enabled', false)
+                        && (bool) auth()->user()?->role?->canManageDte()
+                        && ! in_array($record->invoice_status, ['emitida', 'nota_credito'], true)
+                        && ! $record->invoiceRefs()
+                            ->where('dte_type', 52)
+                            ->whereNotIn('sii_status', ['anulado_nc', 'rechazado_sii', 'error_envio'])
+                            ->exists())
+                    ->schema([
+                        Select::make('ind_traslado')
+                            ->label('Tipo de traslado')
+                            ->options([
+                                1 => '1 · Operación constituye venta',
+                                2 => '2 · Venta por efectuar',
+                                3 => '3 · Consignación',
+                                4 => '4 · Promoción o donación',
+                                5 => '5 · Traslado interno',
+                                6 => '6 · Otros traslados que no constituyen venta',
+                                7 => '7 · Guía de devolución',
+                            ])
+                            ->default(1)
+                            ->required(),
+                        Select::make('tipo_despacho')
+                            ->label('Responsable del despacho')
+                            ->options([
+                                1 => '1 · Por cuenta del comprador',
+                                2 => '2 · Emisor a instalaciones del comprador',
+                                3 => '3 · Emisor a otras instalaciones',
+                            ])
+                            ->default(2)
+                            ->required(),
+                        TextInput::make('patente')
+                            ->label('Patente del vehículo')
+                            ->maxLength(8)
+                            ->required(fn (Get $get): bool => (int) $get('tipo_despacho') !== 1),
+                        TextInput::make('rut_trans')
+                            ->label('RUT transportista')
+                            ->rules([new ValidRut])
+                            ->default(fn (): string => app(SiiDteService::class)->activeEmitter()->rut_emisor)
+                            ->helperText('Si el transporte es propio, usa el RUT de OBRAVA.'),
+                        TextInput::make('rut_chofer')
+                            ->label('RUT del chofer')
+                            ->rules([new ValidRut])
+                            ->required(fn (Get $get): bool => (int) $get('tipo_despacho') !== 1),
+                        TextInput::make('nombre_chofer')
+                            ->label('Nombre del chofer')
+                            ->maxLength(30)
+                            ->required(fn (Get $get): bool => (int) $get('tipo_despacho') !== 1),
+                        DatePicker::make('fecha_salida')
+                            ->label('Fecha de salida'),
+                        TimePicker::make('hora_salida')
+                            ->label('Hora de salida'),
+                        TextInput::make('dir_dest')
+                            ->label('Dirección de destino')
+                            ->maxLength(70)
+                            ->default(function (Order $record): string {
+                                $shipping = is_array($record->shipping_address) ? $record->shipping_address : [];
+                                $street = trim(($shipping['street'] ?? '').' '.($shipping['number'] ?? ''));
+
+                                return $street !== '' ? $street : (string) ($record->company?->billing_address ?? '');
+                            })
+                            ->required(),
+                        TextInput::make('cmna_dest')
+                            ->label('Comuna de destino')
+                            ->maxLength(20)
+                            ->default(fn (Order $record): string => (string) (
+                                (is_array($record->shipping_address) ? ($record->shipping_address['commune'] ?? '') : '')
+                                ?: ($record->company?->commune ?? '')
+                            ))
+                            ->required(),
+                        TextInput::make('ciudad_dest')
+                            ->label('Ciudad de destino')
+                            ->maxLength(20)
+                            ->default(fn (Order $record): string => (string) (
+                                (is_array($record->shipping_address) ? ($record->shipping_address['commune'] ?? '') : '')
+                                ?: ($record->company?->commune ?? '')
+                            )),
+                    ])
+                    ->action(function (Order $record, array $data, SiiDteService $sii): void {
+                        try {
+                            $guide = $sii->issueGuide($record, $data, auth()->id());
+                            Notification::make()
+                                ->title("Guía de Despacho DTE 52 Folio {$guide->folio} emitida")
+                                ->success()
+                                ->send();
+                        } catch (\Throwable $e) {
+                            Notification::make()
+                                ->title('No se pudo emitir la guía de despacho')
+                                ->body($e->getMessage())
+                                ->danger()
+                                ->send();
+                        }
+                    }),
+                Action::make('confirmCredit')
+                    ->label('Confirmar y facturar')
+                    ->icon('heroicon-o-check-badge')
+                    ->color('success')
+                    ->visible(fn (Order $record): bool => (bool) auth()->user()?->role?->canManageDte()
+                        && $record->payment_status === 'credito_aprobado'
+                        && in_array($record->status, [OrderStatus::PendienteValidacion, OrderStatus::Confirmado], true)
+                        && ! $record->invoiceRefs()
+                            ->whereIn('dte_type', [33, 34])
+                            ->whereNotIn('sii_status', ['anulado_nc', 'rechazado_sii', 'error_envio'])
+                            ->exists())
+                    ->schema([
+                        Toggle::make('issue_invoice')
+                            ->label('Emitir Factura Electrónica 33 al confirmar')
+                            ->default(true),
+                    ])
+                    ->action(function (Order $record, array $data, OrderConfirmationService $service): void {
+                        try {
+                            $result = $service->confirm($record, auth()->id(), (bool) ($data['issue_invoice'] ?? false));
+
+                            if ($result['invoice']) {
+                                Notification::make()
+                                    ->title("Orden confirmada y DTE 33 Folio {$result['invoice']->folio} emitido")
+                                    ->success()
+                                    ->send();
+                            } elseif ($result['invoice_error']) {
+                                Notification::make()
+                                    ->title('Orden confirmada, pero no se pudo emitir la factura')
+                                    ->body($result['invoice_error'])
+                                    ->warning()
+                                    ->send();
+                            } else {
+                                Notification::make()
+                                    ->title("Orden {$result['order']->number} confirmada")
+                                    ->body('No se emitió factura en este paso.')
+                                    ->success()
+                                    ->send();
+                            }
+                        } catch (\Throwable $e) {
+                            Notification::make()
+                                ->title('No se pudo confirmar la orden')
+                                ->body($e->getMessage())
+                                ->danger()
+                                ->send();
+                        }
+                    }),
                 Action::make('issueDte')
                     ->label('Emitir DTE SII')
                     ->icon('heroicon-o-document-currency-dollar')
                     ->color('warning')
-                    ->visible(fn (Order $record): bool => (bool) config('sii.enabled', false) && $record->invoice_status !== 'emitida')
+                    ->visible(fn (Order $record): bool => (bool) config('sii.enabled', false)
+                        && (bool) auth()->user()?->role?->canManageDte()
+                        && (
+                            $record->payment_status === 'pagado'
+                            || ($record->payment_status === 'credito_aprobado' && in_array($record->status, [OrderStatus::Confirmado, OrderStatus::Pagado], true))
+                        )
+                        && ! in_array($record->status, [OrderStatus::Cancelado, OrderStatus::Rechazado], true)
+                        && ! $record->invoiceRefs()
+                            ->whereIn('dte_type', [33, 34])
+                            ->whereNotIn('sii_status', ['anulado_nc', 'rechazado_sii', 'error_envio'])
+                            ->exists())
                     ->schema([
                         Select::make('dte_type')
                             ->label('Tipo de documento electrónico')
                             ->options([
-                                33 => '33 · Factura Electrónica (Empresas con RUT)',
-                                39 => '39 · Boleta Electrónica (Consumidor final)',
+                                33 => '33 · Factura Electrónica (Empresa)',
                             ])
-                            ->default(fn (Order $record): int => ($record->company_id || $record->customer_rut) ? 33 : 39)
+                            ->default(33)
                             ->required(),
                     ])
                     ->action(function (Order $record, array $data, SiiDteService $sii): void {

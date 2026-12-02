@@ -112,10 +112,11 @@ comuna_retiro, direccion_retiro, norma_tecnica, descripcion_corta
 
 ## Facturas
 
-- Con SII desactivado muestra un aviso de "habilitación comercial" y no expone documentos.
-- Con SII activo lista DTE por empresa y permite descargar PDF/XML privados.
-- Cada descarga valida empresa, visibilidad de precios y existencia del archivo; queda auditada.
+- La lista y las descargas requieren `can_view_invoices` en la membresía; es independiente de `can_view_prices`.
+- `can_view_prices` sigue controlando montos de catálogo, cotizaciones y órdenes; `can_view_invoices` controla la lista y descarga de PDF/XML.
+- Cada descarga valida empresa, permiso de facturas y existencia del archivo; queda auditada.
 - La representación impresa incluye timbre PDF417 (la genera LibreDTE).
+- La empresa pendiente de verificación puede descargar sus facturas si tiene el permiso; lo que no puede es comprar/pagar.
 
 ## Configuración de empresa
 

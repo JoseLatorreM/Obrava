@@ -24,6 +24,7 @@ class Order extends Model
         'status',
         'payment_status',
         'invoice_status',
+        'sii_transport',
         'customer_type',
         'customer_name',
         'customer_email',
@@ -64,6 +65,7 @@ class Order extends Model
             'customer_type' => CustomerType::class,
             'delivery_method' => DeliveryMethod::class,
             'shipping_address' => 'array',
+            'sii_transport' => 'array',
             'subtotal' => 'integer',
             'tax' => 'integer',
             'shipping_cost' => 'integer',
@@ -83,6 +85,15 @@ class Order extends Model
                 ])->saveQuietly();
             }
         });
+    }
+
+    /**
+     * Los pedidos nacidos de una cotización guardan precios netos
+     * (`unit_net_price`); los del carrito público guardan precios brutos.
+     */
+    public function pricesIncludeTax(): bool
+    {
+        return $this->quote_id === null;
     }
 
     public function company(): BelongsTo

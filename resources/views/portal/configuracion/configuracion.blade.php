@@ -124,6 +124,7 @@
                         <th class="px-5 py-3">Departamento</th>
                         <th class="px-5 py-3">Rol</th>
                         <th class="px-5 py-3">Ve precios B2B</th>
+                        <th class="px-5 py-3">Ve facturas</th>
                         <th class="px-5 py-3">Tope aprobación</th>
                         <th class="px-5 py-3">Estado</th>
                         @if ($canManage)
@@ -141,6 +142,7 @@
                             <td class="px-5 py-3 text-xs text-[#64748B]">{{ $m->department?->name ?? 'General' }}</td>
                             <td class="px-5 py-3 text-xs font-bold text-[#0B1F3B]">{{ $m->role->label() }}</td>
                             <td class="px-5 py-3 text-xs">{{ $m->can_view_prices ? 'Sí' : 'No' }}</td>
+                            <td class="px-5 py-3 text-xs">{{ $m->can_view_invoices ? 'Sí' : 'No' }}</td>
                             <td class="px-5 py-3 font-mono text-xs">
                                 {{ $m->approval_limit !== null ? '$'.number_format($m->approval_limit, 0, ',', '.') : 'Sin tope' }}
                             </td>
@@ -200,6 +202,10 @@
                         <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#0B1F3B] pt-1">
                             <input type="checkbox" name="can_view_prices" value="1" checked class="rounded border-[#CBD5E1]">
                             <span>Puede ver precios B2B</span>
+                        </label>
+                        <label class="mt-1 inline-flex items-center gap-2 text-xs font-semibold text-[#0B1F3B]">
+                            <input type="checkbox" name="can_view_invoices" value="1" class="rounded border-[#CBD5E1]">
+                            <span>Puede ver y descargar facturas</span>
                         </label>
                         <button type="submit" class="cursor-pointer mt-2 rounded-lg bg-[#F4C542] px-4 py-2 text-xs font-extrabold text-[#0B1F3B] hover:bg-[#E9B834]">
                             Generar invitación

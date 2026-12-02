@@ -16,7 +16,18 @@
                 </p>
                 @if ($emitter->cert_expires_at)
                     <p class="text-xs text-slate-500">Vencimiento del certificado: {{ $emitter->cert_expires_at->format('d/m/Y') }} · Ambiente actual: <strong>{{ strtoupper($emitter->environment) }}</strong></p>
+                    @if ($emitter->cert_expires_at->copy()->endOfDay()->lte(now()->addDays(30)))
+                        <p class="text-xs font-semibold text-red-600">
+                            El certificado vence en menos de 30 días. Renuévalo antes de seguir emitiendo.
+                        </p>
+                    @endif
                 @endif
+                <p class="text-xs text-slate-500">
+                    Resolución SII: N° {{ $emitter->resolucion_numero }} del {{ $emitter->resolucion_fecha?->format('d/m/Y') ?? '—' }}
+                    @if ($emitter->environment === 'certificacion')
+                        · En certificación debe ser 0 y la fecha de postulación.
+                    @endif
+                </p>
             </div>
         </div>
     </div>

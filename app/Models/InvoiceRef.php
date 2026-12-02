@@ -36,6 +36,7 @@ class InvoiceRef extends Model
         'sii_checked_at',
         'issued_by',
         'private_pdf_path',
+        'private_cedible_pdf_path',
         'private_xml_path',
         'private_envelope_xml_path',
         'ted_xml',
@@ -49,6 +50,7 @@ class InvoiceRef extends Model
      */
     protected $hidden = [
         'private_pdf_path',
+        'private_cedible_pdf_path',
         'private_xml_path',
         'private_envelope_xml_path',
     ];
@@ -77,6 +79,7 @@ class InvoiceRef extends Model
             33 => 'Factura Electrónica',
             34 => 'Factura Exenta Electrónica',
             39 => 'Boleta Electrónica',
+            41 => 'Boleta Exenta Electrónica',
             52 => 'Guía de Despacho Electrónica',
             56 => 'Nota de Débito Electrónica',
             61 => 'Nota de Crédito Electrónica',

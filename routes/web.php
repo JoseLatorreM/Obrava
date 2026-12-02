@@ -29,6 +29,7 @@ Route::post('/solicitar-cotizacion', [PublicRfqController::class, 'store'])->mid
 Route::get('/solicitud-recibida', [PublicRfqController::class, 'recibida'])->name('rfq.recibida');
 
 // Registro empresarial por RUT e invitaciones por departamento (RF-01)
+Route::redirect('/register', '/registro-empresa')->name('register');
 Route::get('/registro-empresa', [CompanyRegistrationController::class, 'create'])->name('empresa.registro');
 Route::post('/registro-empresa', [CompanyRegistrationController::class, 'store'])->middleware('throttle:6,1')->name('empresa.registro.store');
 Route::get('/invitacion/{token}', [CompanyRegistrationController::class, 'showInvitation'])->name('empresa.invitacion.show');

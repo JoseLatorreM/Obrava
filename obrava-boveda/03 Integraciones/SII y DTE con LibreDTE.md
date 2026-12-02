@@ -141,15 +141,72 @@ Montos: para DTE 33 usa neto; para 39 usa bruto. El servicio detecta si los íte
 ## Riesgos y pendientes
 
 > [!warning] Antes de certificar
-> - **Boletas 39:** falta el envío por el canal REST de boletas; hoy solo se timbran/firman y quedan pendientes de envío.
+> - **Boletas 39:** el canal REST está implementado; falta probarlo contra `pangal` con un CAF de certificación.
 > - **Certificación SII:** no hay evidencia en el repositorio de sets de prueba, libros de compras/ventas ni declaración de cumplimiento.
 > - **Reintentos:** el envío tiene 3 reintentos, pero no hay cola ni job programado para reintentar sobres fallidos.
-> - **Monitoreo:** no hay alerta por folios bajos, certificado por vencer o DTE rechazado.
+> - **Monitoreo:** no hay alerta automática por folios bajos, certificado por vencer o DTE rechazado (solo señales visuales en el admin).
 > - **Resolución:** el número de resolución debe ser > 0 en producción; el default es 0.
 > - **Ambiente:** pasar a producción exige cambiar emisor, certificado, CAF y credenciales; no es automático.
+> - **Descuentos:** el descuento global de cotización se emite como monto (`$`), no como porcentaje.
 
 > [!todo] Próxima sesión
 > La continuación de SII está planificada en [[Continuación SII 2026-12-03]].
+
+## Actualización 2026-12-02 · emisión y datos (bloques A y B)
+
+Se separó `SiiDteService` en piezas con una responsabilidad cada una:
+
+| Servicio | Responsabilidad |
+|---|---|
+| `SiiEmitterService` | Datos legales, certificado y resolución por ambiente. |
+| `SiiCafService` | Carga de CAF con validación y asignación de folios. |
+| `SiiDteBuilder` | Payload nativo del SII para 33, 39 y 61. |
+| `SiiDteSigner` | Timbre, firma, sobre y PDF tributario/cedible. |
+| `SiiInvoicePersister` | Archivos privados y registro de `InvoiceRef`. |
+| `SiiDteSender` | SOAP para DTE distintos de boletas. |
+| `SiiBoletaHttp` | Transporte HTTP del API REST de boletas. |
+| `SiiBoletaAuthService` | Semilla, firma del token y sesión de boletas. |
+| `SiiBoletaService` | Envío y consulta de boletas (pangal/rahue). |
+| `SiiStatusService` | Consulta y traducción del estado SII. |
+
+Cambios de comportamiento:
+
+- **Boletas 39/41** ya se envían por REST: semilla, token firmado (XML-DSig RSA-SHA1) y multipart a `pangal` (certificación) o `rahue` (producción). El estado se consulta en `apicert`/`api`.
+- **Carátula**: en certificación se fuerza `NroResol = 0`; en producción se exige número mayor a 0. `RutReceptor` del sobre es siempre `60803000-K`.
+- **Montos**: ya no se adivina neto/bruto por diferencias. `Order::pricesIncludeTax()` usa el origen (`quote_id`): cotización = neto, carrito = bruto. Se envían `Totales` explícitos y `MntBruto` solo cuando corresponde.
+- **Descuentos**: se emite `DscRcgGlobal` con el descuento neto de la cotización.
+- **Receptor**: para facturas se envía giro, dirección, comuna y ciudad; para boletas, dirección y comuna del emisor cuando no hay datos del cliente.
+- **Estado**: `EPR` ya no significa “aceptado” por sí solo. Se usa `resume`/`resumen` (`accepted`, `rejected`, `repairs`) para decidir aceptado, con reparos o rechazado.
+- **CAF**: se valida RUT del emisor, ambiente por `IDK` (300 = certificación), vencimiento a 6 meses y que el rango no tenga folios emitidos.
+- **Certificado**: límite de 5 MB, contraseña obligatoria y alerta visual si vence en menos de 30 días.
+- **PDF**: se genera copia cedible para 33/34/52 y se expone en Admin → Documentos Emitidos.
+- **Emisor**: ya no se inventa un RUT (`76123456-0`). Si faltan datos, la emisión se bloquea con un mensaje claro.
+- **Migración**: `2026_12_02_000001_add_cedible_pdf_to_invoice_refs.php` agrega `private_cedible_pdf_path`.
+
+Pendiente de los siguientes bloques: jobs de envío/reintento y monitoreo (C), y CLI de certificación (D). El descuento global se emite como monto (`$`), no como porcentaje.
+
+## Guía de despacho (DTE 52)
+
+La guía se emite **antes de la factura**, desde la orden, y la factura 33 la
+referencia con `TpoDocRef = 52`.
+
+- **Emisión:** `SiiDteService::issueGuide()`; payload en `SiiGuideBuilder`.
+- **Datos de transporte:** `SiiGuideTransport` valida y normaliza
+  `TipoDespacho`, `IndTraslado`, patente, RUT del transportista, RUT y nombre
+  del chofer, fecha/hora de salida y destino.
+- **Persistencia:** `orders.sii_transport` (JSON) guarda los datos usados y
+  `orders.invoice_status = guia_emitida`.
+- **Requisitos:** CAF 52; si el despacho es por cuenta del emisor
+  (`TipoDespacho` 2 o 3) se exigen patente y chofer. El destino se prellena
+  desde `shipping_address` y se puede corregir en el formulario.
+- **Factura:** `SiiDteReferences` agrega la referencia a la guía vigente y a
+  la OC 801.
+- **NC 61:** puede referenciar una guía 52 para anularla o corregir su texto.
+- **Portal:** la guía aparece junto a los demás DTE con su PDF (tributario y
+  cedible) y XML.
+
+Pendiente: guías parciales por orden (hoy es una guía por orden) y catálogo de
+transportistas/vehículos (hoy los datos se ingresan por guía).
 
 ## Relacionado
 

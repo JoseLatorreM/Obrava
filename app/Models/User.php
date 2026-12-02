@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CompanyStatus;
 use App\Enums\CustomerType;
 use App\Enums\UserRole;
 use App\Notifications\ObravaResetPasswordNotification;
@@ -128,6 +129,21 @@ class User extends Authenticatable implements FilamentUser
             && $membership->can_view_prices
             && $membership->company !== null
             && $membership->company->isVerifiedActive();
+    }
+
+    public function canViewInvoices(): bool
+    {
+        if ($this->isStaff()) {
+            return true;
+        }
+
+        $membership = $this->activeMembership();
+        $company = $membership?->company;
+
+        return $membership !== null
+            && $membership->can_view_invoices
+            && $company !== null
+            && ! in_array($company->status, [CompanyStatus::Suspendida, CompanyStatus::Rechazada], true);
     }
 
     public function addresses(): HasMany
