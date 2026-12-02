@@ -94,10 +94,11 @@ php artisan migrate --seed
 
 ## Base de datos
 
-- Por defecto **SQLite** (`DB_CONNECTION=sqlite`, `database/database.sqlite`), ya creado y migrado en local.
-- Para producción se recomienda MySQL 8 o PostgreSQL por concurrencia.
+- **Local:** SQLite (`DB_CONNECTION=sqlite`, `database/database.sqlite`), ya creado y migrado para desarrollo.
+- **Producción:** MySQL 8 (`DB_CONNECTION=mysql`, base `obrava`, `utf8mb4_unicode_ci`).
 - Configuración lista para MySQL/MariaDB y PostgreSQL.
 - Dinero en enteros CLP; fechas y JSON nativos.
+- Las migraciones de IA usan JSON y FKs InnoDB; requieren MySQL 5.7+ (recomendado 8).
 
 ## Relacionado
 

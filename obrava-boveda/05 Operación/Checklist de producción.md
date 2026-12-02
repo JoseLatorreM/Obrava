@@ -33,7 +33,10 @@ Lista de verificación antes de operar con clientes reales. Marcar solo con evid
 
 ## Datos y respaldos
 
-- [ ] Motor de BD definitivo (MySQL/PostgreSQL recomendado sobre SQLite para concurrencia).
+- [ ] Motor definitivo: **MySQL 8** en producción (local queda SQLite solo para desarrollo).
+- [ ] `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT=3306`, `DB_DATABASE=obrava`, `DB_USERNAME`, `DB_PASSWORD` en el `.env` productivo.
+- [ ] Base y usuario creados con permisos mínimos sobre `obrava`.
+- [ ] Migraciones probadas antes en **staging MySQL**.
 - [ ] `php artisan migrate --force` sin seed.
 - [ ] Respaldos automáticos de BD.
 - [ ] Respaldos de `storage/app/private` (DTE, adjuntos, certificados).

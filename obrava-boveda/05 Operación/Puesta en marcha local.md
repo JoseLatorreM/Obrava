@@ -25,6 +25,9 @@ Procedimiento para levantar OBRAVA en un equipo nuevo. El repositorio **no versi
 - Opcional: LibreOffice o similar para abrir plantillas XLSX.
 - **Poppler** (`pdftotext`) para interpretar PDF con IA; sin él, el PDF queda en revisión.
 
+> [!note] Decisión de entorno
+> **Local:** SQLite, sin instalar MySQL. **Producción:** MySQL 8. Las migraciones se prueban en SQLite local y deben validarse en staging MySQL antes del deploy.
+
 En macOS con Homebrew:
 
 ```bash
