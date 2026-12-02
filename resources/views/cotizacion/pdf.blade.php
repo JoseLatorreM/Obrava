@@ -64,8 +64,16 @@
                     <td><strong>Teléfono:</strong> {{ $quote->customer_phone ?: '-' }}</td>
                 </tr>
                 <tr>
-                    <td><strong>Entrega:</strong> {{ $quote->delivery_method->label() }} ({{ $quote->delivery_region ?: 'RM' }})</td>
+                    <td><strong>Entrega:</strong> {{ $quote->delivery_method->label() }} ({{ $quote->delivery_region ?: 'RM' }}{{ $quote->delivery_commune ? ' · '.$quote->delivery_commune : '' }})</td>
                     <td><strong>Condición de pago:</strong> {{ $quote->payment_terms ?: 'Contado' }}</td>
+                </tr>
+                <tr>
+                    <td colspan="2">
+                        <strong>Despacho:</strong> {{ $quote->shipping_status?->label() ?? 'Pendiente' }}
+                        @if ($quote->shipping_zone_name)
+                            · Zona {{ $quote->shipping_zone_name }}
+                        @endif
+                    </td>
                 </tr>
             </table>
         </div>
@@ -101,20 +109,25 @@
 
         <table class="totals">
             <tr>
-                <td>Subtotal neto</td>
-                <td class="right">${{ number_format($quote->subtotal, 0, ',', '.') }}</td>
+                <td>Subtotal productos neto</td>
+                <td class="right">${{ number_format(max(0, $quote->subtotal - $quote->shipping_cost), 0, ',', '.') }}</td>
             </tr>
-            @if ($quote->shipping_cost > 0)
+            @if ($quote->shipping_benefit_net > 0)
                 <tr>
-                    <td>Logística / despacho neto</td>
-                    <td class="right">${{ number_format($quote->shipping_cost, 0, ',', '.') }}</td>
-                </tr>
-            @else
-                <tr>
-                    <td>Despacho</td>
-                    <td class="right">{{ $quote->free_shipping_applied ? 'Candidato s/costo RM' : 'Por confirmar' }}</td>
+                    <td>Beneficio de despacho aprobado</td>
+                    <td class="right">-${{ number_format($quote->shipping_benefit_net, 0, ',', '.') }}</td>
                 </tr>
             @endif
+            <tr>
+                <td>Logística / despacho neto</td>
+                <td class="right">
+                    @if ($quote->shipping_status === \App\Enums\ShippingStatus::PendienteDespacho)
+                        Por confirmar
+                    @else
+                        ${{ number_format($quote->shipping_cost, 0, ',', '.') }}
+                    @endif
+                </td>
+            </tr>
             <tr>
                 <td>IVA ({{ $settings->tax_rate }}%)</td>
                 <td class="right">${{ number_format($quote->tax, 0, ',', '.') }}</td>

@@ -7,15 +7,26 @@ aliases:
   - Pricing
   - Motor de precios
   - Reglas de precio
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Reglas comerciales y pricing
 
-Toda la política comercial es **parametrizable en base de datos** (Spatie Settings, grupo `site`). No hay umbrales fijos en el código: los defaults se cargan por migración y se editan en el admin.
+Toda la política comercial se lee desde **parámetros publicados y versionados** (TEC02) que viven en `resources/data/parametros-motor/`. `SiteSettings` queda solo para operación: IVA, contacto, datos bancarios y toggles. No hay umbrales fijos en el código.
 
 > [!info] Fuente
-> `app/Services/PricingEngine.php`, `app/Models/PriceRule.php`, `app/Settings/SiteSettings.php`, `database/settings/2026_11_26_000000_add_p0_commercial_settings.php`, `app/Filament/Pages/ManageSiteSettings.php`.
+> `app/Services/PricingEngine.php`, `app/Services/Commercial/CommercialParameters.php`, `resources/data/parametros-motor/obrava-tec02-parametros-motor-rev1.2.json`, `app/Models/PriceRule.php`, `app/Settings/SiteSettings.php`, `database/settings/2026_11_26_000000_add_p0_commercial_settings.php`, `app/Filament/Pages/ManageSiteSettings.php`.
+
+## Parámetros publicados (TEC02)
+
+`CommercialParameters` carga, valida y expone el JSON `obrava-tec02-parametros-motor-rev1.2.json` como `CommercialPolicy` inmutable:
+
+- `version` y `policy_version` viajan en la simulación (`evaluateOrder`, snapshot de despacho y snapshot de reglas de la cotización).
+- `PricingEngine`, `ShippingPolicyService`, `ShippingApprovalService` y BRAVO consultan el mismo servicio; BRAVO solo recibe el contexto público (pedido mínimo y condición de despacho), nunca márgenes ni costos.
+- Si el archivo falta o es inválido, se registra un `critical` en el log y se cae de forma determinista a `SiteSettings`; el panel muestra el aviso en “Políticas y datos”.
+- La ruta se puede cambiar con `OBRAVA_COMMERCIAL_PARAMETERS`.
+
+El JSON actual es **borrador generado desde la bóveda**: debe reemplazarse por el archivo oficial TEC02 cuando esté disponible, manteniendo la estructura validada.
 
 ## Fórmula de precio
 
@@ -52,7 +63,7 @@ Ventana de vigencia: `valid_from` / `valid_until`. Una regla inactiva o fuera de
 
 `calculateLine()` devuelve: costo unitario, margen objetivo, descuento, precio neto antes y después de descuento, total neto de línea, costo de línea, margen realizado, regla aplicada y versión de política.
 
-Si no hay regla aplicable, usa `default_target_margin_percent` (20 % por defecto).
+Si no hay regla aplicable, usa `profitability.target_margin_percent` del JSON publicado (30 % objetivo; el borrador actual mantiene el bloqueo porcentual hasta el Bloque 2 de [[Pendientes Cotizador omnicanal]]).
 
 ## Evaluación de la orden
 
@@ -82,9 +93,12 @@ La orden **no** es elegible para emisión automática si:
 
 Cada bloqueo se devuelve como texto en `blocking_reasons` y se registra en el RFQ como excepción.
 
-### Flete gratis
+### Flete / despacho
 
-Se ofrece cuando la región de entrega coincide con `launch_region` (RM por defecto) **y** el monto supera el umbral. El operador es configurable (`>` por defecto; también `>=`). Si no se cumple la contribución mínima, el flete gratis se desactiva.
+> [!warning] Sustituido por Rev 1.2
+> La regla de “flete gratis” descrita históricamente aquí queda **reemplazada** por [[Política de despacho Rev 1.2]]: el despacho se cobra por defecto, el umbral solo marca **NEGOCIABLE** y requiere aprobación de Dirección. Se mantienen los demás criterios de rentabilidad.
+
+Históricamente se ofrecía cuando la región de entrega coincidía con `launch_region` (RM por defecto) **y** el monto superaba el umbral. El operador era configurable (`>` por defecto; también `>=`). Si no se cumplía la contribución mínima, el flete gratis se desactivaba.
 
 ## Defaults vigentes
 
@@ -95,10 +109,15 @@ Se ofrece cuando la región de entrega coincide con `launch_region` (RM por defe
 | Checkout directo | Desactivado | Se redirige a cotización |
 | Pedido mínimo | $50.000 | Base neta por defecto |
 | Base de umbrales | `net` | Sin ratificar (`thresholds_base_approved = false`) |
-| Flete gratis RM | > $99.999 | Región de lanzamiento RM |
 | Margen objetivo base | 20 % | Si no hay regla |
-| Contribución mínima | $5.000 y 8 % | Ambos deben cumplirse |
+| Despacho | Cobrado por defecto | Zonas y tarifas en `shipping_zones` |
+| Umbral RM estándar | > $99.990 | Solo marca `NEGOCIABLE` |
+| Umbral RM extendida | > $149.990 | Solo marca `NEGOCIABLE` |
+| Contribución mínima | $10.000 y 8 % | Rev 1.2; ambos deben cumplirse |
 | Versión de política | 1 | Se guarda como snapshot |
+
+> [!warning] Despacho Rev 1.2
+> El umbral **no libera el cargo**. El despacho se cobra por defecto y la condición `NEGOCIABLE` requiere aprobación de Admin/Dirección. Si faltan cobertura, tarifa o costo, la cotización queda `PENDIENTE_DESPACHO` y no puede confirmarse. Ver [[Política de despacho Rev 1.2]].
 
 > [!warning] Base de umbrales sin ratificar
 > `thresholds_base_approved` existe y arranca en `false`. La migración indica que la base neta/bruta de los umbrales está **sujeta a validación de Dirección**. No cambiar la base sin ratificación comercial.

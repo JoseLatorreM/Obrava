@@ -41,6 +41,7 @@ Todas las rutas web están en `routes/web.php` y `routes/admin.php`. Las de aute
 | POST | `/checkout` | `checkout.store` | Solo con Webpay activo. |
 | GET/POST | `/checkout/webpay/retorno` | `checkout.webpay.return` | Retorno Transbank. |
 | GET | `/pedido/{order}/confirmacion` | `checkout.confirmacion` | Acceso por dueño/sesión. |
+| GET | `/comprobantes/{payment}` | `payments.receipt` | Staff o empresa dueña de la orden. |
 | POST | `/webhooks/{provider}` | `webhooks.ingest` | Sin CSRF; HMAC; flag. |
 | GET | `/conocenos` | `conocenos` | Página CMS. |
 | GET | `/contacto` | `contacto` | Contacto. |
@@ -90,6 +91,8 @@ Requieren `auth` + `EnsureActiveCompanyMembership`.
 | POST | `/mi-empresa/cotizaciones/{quote}/aprobar` | `portal.cotizaciones.approve` |
 | GET | `/mi-empresa/ordenes` | `portal.ordenes` |
 | POST | `/mi-empresa/ordenes/{order}/pagar-webpay` | `portal.ordenes.webpay` |
+| GET | `/mi-empresa/ordenes/{order}/transferencia` | `portal.ordenes.transferencia` |
+| POST | `/mi-empresa/ordenes/{order}/transferencia` | `portal.ordenes.transferencia.store` |
 | GET | `/mi-empresa/despachos` | `portal.despachos` |
 | GET | `/mi-empresa/facturas` | `portal.facturas` |
 | GET | `/mi-empresa/facturas/{invoice}/pdf` | `portal.facturas.pdf` |

@@ -53,6 +53,19 @@ Solo `activa` habilita precios privados, crédito y publicación de catálogo.
 
 `retiro`, `despacho`.
 
+## Estado de despacho — `ShippingStatus` (Rev 1.2)
+
+| Valor | Significado |
+|---|---|
+| `no_aplica` | Retiro en bodega |
+| `pendiente_despacho` | Faltan cobertura, tarifa o costo; no se confirma |
+| `cotizado` | Despacho cobrado sin condición negociable |
+| `negociable` | Sobre el umbral de zona; cargo se mantiene y requiere aprobación de Admin/Dirección |
+| `beneficio_aprobado` | Beneficio parcial/total aprobado y contribución validada |
+| `beneficio_rechazado` | Condición rechazada; requiere nueva aprobación |
+
+`blocksConfirmation()` bloquea `pendiente_despacho`, `negociable` y `beneficio_rechazado`.
+
 ## Estado de stock de oferta — `OfferStockStatus`
 
 `informado`, `disponible_cotizar`, `reservado`, `confirmado`, `desconocido`.

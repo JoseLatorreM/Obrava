@@ -14,6 +14,9 @@ updated: 2026-12-01
 
 Pago con **Webpay Plus** integrado mediante el SDK oficial de Transbank, detrás de una interfaz propia (`PaymentGateway`) para poder sustituir la pasarela.
 
+> [!warning] Estado actual: próximamente
+> Webpay está **deshabilitado** (`WEBPAY_ENABLED=false`) y la interfaz lo muestra como *"Webpay Plus · Próximamente"*. El método de pago activo es la [[Pagos y transferencia|transferencia bancaria]] con comprobante y validación manual. Al activar `WEBPAY_ENABLED=true`, el botón reaparece automáticamente junto a la transferencia.
+
 > [!info] Fuente
 > `config/transbank.php`, `app/Services/Payment/WebpayPlusGateway.php`, `app/Services/Payment/Contracts/PaymentGateway.php`, `app/Http/Controllers/CheckoutController.php`, `app/Http/Controllers/PortalController.php`, `app/Providers/AppServiceProvider.php`.
 

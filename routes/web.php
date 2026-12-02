@@ -7,6 +7,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CompanyRegistrationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InstitutionalController;
+use App\Http\Controllers\PortalBankTransferController;
 use App\Http\Controllers\PortalBravoController;
 use App\Http\Controllers\PortalCatalogUploadController;
 use App\Http\Controllers\PortalController;
@@ -74,6 +75,8 @@ Route::middleware(['auth', EnsureActiveCompanyMembership::class])
 
         Route::get('/ordenes', [PortalController::class, 'ordenes'])->name('ordenes');
         Route::post('/ordenes/{order}/pagar-webpay', [PortalController::class, 'payOrderWithWebpay'])->name('ordenes.webpay');
+        Route::get('/ordenes/{order}/transferencia', [PortalBankTransferController::class, 'show'])->name('ordenes.transferencia');
+        Route::post('/ordenes/{order}/transferencia', [PortalBankTransferController::class, 'store'])->middleware('throttle:10,1')->name('ordenes.transferencia.store');
         Route::get('/despachos', [PortalController::class, 'despachos'])->name('despachos');
         Route::get('/facturas', [PortalController::class, 'facturas'])->name('facturas');
         Route::get('/facturas/{invoice}/pdf', [PortalController::class, 'downloadInvoicePdf'])->name('facturas.pdf');
@@ -100,6 +103,11 @@ Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.in
 Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
 Route::match(['get', 'post'], '/checkout/webpay/retorno', [CheckoutController::class, 'webpayReturn'])->name('checkout.webpay.return');
 Route::get('/pedido/{order}/confirmacion', [CheckoutController::class, 'confirmation'])->name('checkout.confirmacion');
+
+// Comprobantes de transferencia (staff o empresa dueña de la orden)
+Route::middleware('auth')
+    ->get('/comprobantes/{payment}', [PortalBankTransferController::class, 'receipt'])
+    ->name('payments.receipt');
 
 // Mi cuenta general (redirige a Portal Empresa si tiene membresía activa)
 Route::middleware('auth')->prefix('mi-cuenta')->name('cuenta.')->group(function (): void {

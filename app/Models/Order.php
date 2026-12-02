@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\CustomerType;
 use App\Enums\DeliveryMethod;
 use App\Enums\OrderStatus;
+use App\Enums\ShippingStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -33,12 +34,24 @@ class Order extends Model
         'business_name',
         'business_activity',
         'delivery_method',
+        'delivery_region',
+        'delivery_commune',
         'shipping_address',
         'notes',
         'admin_notes',
         'subtotal',
         'tax',
         'shipping_cost',
+        'shipping_zone_id',
+        'shipping_zone_name',
+        'shipping_status',
+        'shipping_tariff_net',
+        'shipping_benefit_net',
+        'shipping_cost_net',
+        'shipping_approved_by',
+        'shipping_approved_at',
+        'shipping_approval_notes',
+        'shipping_snapshot',
         'total',
         'paid_at',
         'internal_cost_net',
@@ -53,6 +66,10 @@ class Order extends Model
         'admin_notes',
         'internal_cost_net',
         'internal_contribution_net',
+        'shipping_cost_net',
+        'shipping_snapshot',
+        'shipping_approval_notes',
+        'shipping_approved_by',
     ];
 
     /**
@@ -64,11 +81,17 @@ class Order extends Model
             'status' => OrderStatus::class,
             'customer_type' => CustomerType::class,
             'delivery_method' => DeliveryMethod::class,
+            'shipping_status' => ShippingStatus::class,
             'shipping_address' => 'array',
             'sii_transport' => 'array',
             'subtotal' => 'integer',
             'tax' => 'integer',
             'shipping_cost' => 'integer',
+            'shipping_tariff_net' => 'integer',
+            'shipping_benefit_net' => 'integer',
+            'shipping_cost_net' => 'integer',
+            'shipping_approved_at' => 'datetime',
+            'shipping_snapshot' => 'array',
             'total' => 'integer',
             'paid_at' => 'datetime',
             'internal_cost_net' => 'integer',
@@ -134,5 +157,10 @@ class Order extends Model
     public function invoiceRefs(): HasMany
     {
         return $this->hasMany(InvoiceRef::class);
+    }
+
+    public function shippingApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'shipping_approved_by');
     }
 }

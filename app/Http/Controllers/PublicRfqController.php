@@ -29,6 +29,7 @@ class PublicRfqController extends Controller
             'contact_rut' => ['required', 'string', 'max:15', new ValidRut],
             'title' => ['nullable', 'string', 'max:200'],
             'delivery_region' => ['required', 'string', 'max:40'],
+            'delivery_commune' => ['nullable', 'string', 'max:120'],
             'delivery_address' => ['nullable', 'string', 'max:500'],
             'required_date' => ['nullable', 'date'],
             'raw_text' => ['nullable', 'string', 'max:10000'],

@@ -33,7 +33,7 @@ Backoffice en **Filament 5** bajo `/admin`, con login propio y navegación agrup
 | **Facturación SII** | Documentos emitidos (DTE), Folios CAF, Emisor y Firma Digital |
 | **Empresas** | Empresas B2B |
 | **Catálogo** | Productos maestros, Categorías, Proveedores, Ofertas de proveedor |
-| **Reglas Comerciales** | Reglas de precio |
+| **Reglas Comerciales** | Reglas de precio, Zonas de despacho |
 | **Integraciones API** | Fuentes API, Historial de sincronizaciones |
 | **Contenido** | Páginas institucionales, Mensajes de contacto |
 | **Configuración** | Usuarios y clientes, Bitácora de auditoría, Políticas y datos |

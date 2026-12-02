@@ -57,6 +57,8 @@ flowchart TD
 | `ProductSyncService` | Sincronización de catálogo/stock desde APIs externas. |
 | `SiiDteService` | Emisión, firma, envío y consulta de DTE. |
 | `WebpayPlusGateway` | Pasarela Transbank detrás de `PaymentGateway`. |
+| `ShippingPolicyService` | Zonas, umbrales, tarifa y estado de despacho Rev 1.2. |
+| `ShippingApprovalService` | Aprobación y simulación de beneficios de despacho. |
 | `WebhookIngestionService` | Firma HMAC, antirreplay e idempotencia. |
 | `AuditLogger` | Registro append-only de eventos. |
 | `CartService` | Carrito de sesión/usuario y totales. |

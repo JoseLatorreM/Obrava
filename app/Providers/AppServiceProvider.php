@@ -8,6 +8,7 @@ use App\Services\Ai\Contracts\ChatCompletion;
 use App\Services\Ai\MinimaxChatCompletion;
 use App\Services\Ai\Rfq\Contracts\RfqLineInterpreter;
 use App\Services\Ai\Rfq\MinimaxRfqLineInterpreter;
+use App\Services\Commercial\CommercialParameters;
 use App\Services\Payment\Contracts\PaymentGateway;
 use App\Services\Payment\WebpayPlusGateway;
 use Illuminate\Support\ServiceProvider;
@@ -16,6 +17,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->scoped(CommercialParameters::class);
         $this->app->bind(PaymentGateway::class, WebpayPlusGateway::class);
         $this->app->bind(ChatCompletion::class, MinimaxChatCompletion::class);
         $this->app->bind(RfqLineInterpreter::class, MinimaxRfqLineInterpreter::class);

@@ -62,6 +62,7 @@
                 <form method="POST" action="{{ route('portal.rfq.store') }}" enctype="multipart/form-data" class="flex-1 space-y-3">
                     @csrf
                     <input type="hidden" name="delivery_region" value="{{ $company->region ?: 'RM' }}">
+                    <input type="hidden" name="delivery_commune" value="{{ $company->commune }}">
                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
                             <label for="quick_rfq_title" class="block text-xs font-bold text-[#0B1F3B] mb-1">Referencia / Obra</label>

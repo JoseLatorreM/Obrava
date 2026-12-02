@@ -5,20 +5,18 @@ namespace App\Http\Controllers;
 use App\Enums\CustomerType;
 use App\Enums\DeliveryMethod;
 use App\Enums\OrderStatus;
-use App\Mail\OrderConfirmedMail;
 use App\Models\Company;
 use App\Models\Order;
 use App\Models\Payment;
-use App\Services\AuditLogger;
 use App\Services\CartService;
 use App\Services\Payment\Contracts\PaymentGateway;
-use App\Services\Sii\SiiDteService;
+use App\Services\Payment\PaymentApprovalService;
+use App\Services\Shipping\ShippingPolicyService;
 use App\Settings\SiteSettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
 class CheckoutController extends Controller
@@ -52,7 +50,7 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function store(Request $request, CartService $cart, PaymentGateway $gateway): View|RedirectResponse
+    public function store(Request $request, CartService $cart, PaymentGateway $gateway, ShippingPolicyService $shippingPolicy): View|RedirectResponse
     {
         abort_unless(config('transbank.enabled', false), 404);
 
@@ -89,7 +87,24 @@ class CheckoutController extends Controller
                 ->with('error', 'El monto del pedido debe ser mayor a $0.');
         }
 
-        $order = DB::transaction(function () use ($current, $validated, $totals, $isDelivery, $company): Order {
+        $shipping = $shippingPolicy->evaluate(
+            baseNet: $totals['subtotal'],
+            deliveryMethod: DeliveryMethod::from($validated['delivery_method']),
+            region: $validated['region'] ?? null,
+            commune: $validated['commune'] ?? null,
+        );
+
+        if ($shipping['status']->blocksConfirmation()) {
+            return redirect()->route('cotizacion.create')
+                ->with('error', 'El despacho requiere cotización o aprobación de Dirección. Envía tu requerimiento para revisar la logística antes de comprar.');
+        }
+
+        $shippingChargedNet = (int) $shipping['charged_net'];
+        $subtotalNet = $totals['subtotal'] + $shippingChargedNet;
+        $taxAmount = (int) round($subtotalNet * ($totals['tax_rate'] / 100));
+        $totalGross = $subtotalNet + $taxAmount;
+
+        $order = DB::transaction(function () use ($current, $validated, $isDelivery, $company, $shipping, $shippingChargedNet, $subtotalNet, $taxAmount, $totalGross): Order {
             $order = Order::create([
                 'user_id' => auth()->id(),
                 'company_id' => $company->id,
@@ -104,17 +119,26 @@ class CheckoutController extends Controller
                 'business_name' => $company->business_name,
                 'business_activity' => $company->business_activity,
                 'delivery_method' => $validated['delivery_method'],
+                'delivery_region' => $validated['region'] ?? null,
+                'delivery_commune' => $validated['commune'] ?? null,
                 'shipping_address' => $isDelivery ? [
                     'region' => $validated['region'],
                     'commune' => $validated['commune'],
                     'street' => $validated['street'],
                     'number' => $validated['number'],
                 ] : null,
+                'shipping_zone_id' => $shipping['zone_id'],
+                'shipping_zone_name' => $shipping['zone_name'],
+                'shipping_status' => $shipping['status'],
+                'shipping_tariff_net' => $shipping['tariff_net'],
+                'shipping_benefit_net' => 0,
+                'shipping_cost_net' => $shipping['carrier_cost_net'],
+                'shipping_snapshot' => $shipping['snapshot'],
                 'notes' => $validated['notes'] ?? null,
-                'subtotal' => $totals['subtotal'],
-                'tax' => $totals['tax'],
-                'shipping_cost' => 0,
-                'total' => $totals['total'],
+                'subtotal' => $subtotalNet,
+                'tax' => $taxAmount,
+                'shipping_cost' => $shippingChargedNet,
+                'total' => $totalGross,
             ]);
 
             foreach ($current->items as $item) {
@@ -170,9 +194,7 @@ class CheckoutController extends Controller
     public function webpayReturn(
         Request $request,
         PaymentGateway $gateway,
-        CartService $cart,
-        SiiDteService $sii,
-        AuditLogger $audit,
+        PaymentApprovalService $approvals,
     ): RedirectResponse {
         abort_unless(config('transbank.enabled', false), 404);
         $tokenWs = $request->input('token_ws');
@@ -243,53 +265,17 @@ class CheckoutController extends Controller
             $amountMatches = $result['amount'] <= 0 || $result['amount'] === (int) $order->total;
 
             if ($result['approved'] && $amountMatches) {
-                $payment->update([
-                    'status' => 'approved',
-                    'authorization_code' => $result['authorization_code'],
-                    'response' => $result['raw'],
-                ]);
-
-                $order->update([
-                    'status' => OrderStatus::Pagado,
-                    'payment_status' => 'pagado',
-                    'paid_at' => now(),
-                ]);
-
-                $cart->clear();
-
-                $audit->log(
-                    eventType: 'payment.webpay_approved',
-                    auditable: $order,
-                    after: [
-                        'authorization_code' => $result['authorization_code'],
-                        'payment_type_code' => $result['payment_type_code'] ?? null,
-                        'amount' => $order->total,
-                    ],
-                    companyId: $order->company_id,
+                $approvals->approve(
+                    order: $order,
+                    payment: $payment,
+                    auditEvent: 'payment.webpay_approved',
+                    authorizationCode: $result['authorization_code'],
+                    rawResponse: $result['raw'],
+                    clearCart: true,
                     actorId: auth()->id(),
+                    sendCustomerEmail: true,
+                    auditContext: ['payment_type_code' => $result['payment_type_code'] ?? null],
                 );
-
-                // Legal SII DTE automatic issuance when configured & active
-                if (config('sii.enabled', false)) {
-                    try {
-                        $emitter = $sii->activeEmitter();
-
-                        if ($emitter->auto_issue_on_payment && $emitter->hasValidCertificate()) {
-                            $sii->issueFromOrder($order->fresh(['items', 'company']), actorId: auth()->id());
-                        }
-                    } catch (\Throwable $dteError) {
-                        $audit->log(
-                            eventType: 'sii.auto_issue_skipped',
-                            auditable: $order,
-                            reason: $dteError->getMessage(),
-                            companyId: $order->company_id,
-                        );
-                    }
-                }
-
-                if ($order->customer_email) {
-                    Mail::to($order->customer_email)->send(new OrderConfirmedMail($order->fresh('items')));
-                }
 
                 return $fromPortal
                     ? redirect()->route('portal.ordenes')->with('status', "¡Pago Webpay aprobado (Cód. Aut. {$result['authorization_code']})! Orden {$order->number} pagada.")
@@ -297,7 +283,7 @@ class CheckoutController extends Controller
             }
 
             $payment->update([
-                'status' => 'rejected',
+                'status' => Payment::STATUS_REJECTED,
                 'response' => $result['raw'],
             ]);
 

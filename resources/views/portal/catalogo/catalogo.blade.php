@@ -8,7 +8,7 @@
     {{-- Solicitud en borrador / Mínimo comercial $50.000 --}}
     @if (! empty($draftLines))
         @php
-            $belowMin = $canViewPrices && $draftSubtotalNet < $settings->min_order_amount;
+            $belowMin = $canViewPrices && $draftSubtotalNet < $commercial->minOrderAmount;
         @endphp
         <div class="mb-6 rounded-lg border border-[#0B1F3B] bg-white p-5 shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-4">
@@ -17,11 +17,7 @@
                         <h2 class="text-sm font-extrabold text-[#0B1F3B]">Solicitud en preparación ({{ count($draftLines) }} {{ count($draftLines) === 1 ? 'ítem' : 'ítems' }})</h2>
                         @if ($belowMin)
                             <span class="rounded bg-amber-100 border border-amber-300 px-2 py-0.5 text-[11px] font-bold text-amber-900">
-                                Bajo mínimo comercial (${{ number_format($settings->min_order_amount, 0, ',', '.') }} neto)
-                            </span>
-                        @elseif ($canViewPrices && $draftSubtotalNet > $settings->free_shipping_threshold && strtoupper((string) $company->region) === strtoupper($settings->launch_region))
-                            <span class="rounded bg-emerald-100 border border-emerald-300 px-2 py-0.5 text-[11px] font-bold text-emerald-900">
-                                Candidato a despacho estándar gratis en {{ $settings->launch_region }}
+                                Bajo mínimo comercial (${{ number_format($commercial->minOrderAmount, 0, ',', '.') }} neto)
                             </span>
                         @endif
                     </div>

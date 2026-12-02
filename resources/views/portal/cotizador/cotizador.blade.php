@@ -68,6 +68,17 @@
                         </div>
 
                         <div>
+                            <label for="rfq_commune" class="block text-xs font-bold text-[#0B1F3B] mb-1">Comuna de entrega</label>
+                            <input id="rfq_commune"
+                                   type="text"
+                                   name="delivery_commune"
+                                   value="{{ old('delivery_commune', $company->commune) }}"
+                                   placeholder="Ej. Tiltil"
+                                   class="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2 text-sm focus:border-[#0B1F3B] focus:bg-white focus:outline-none">
+                            <p class="mt-1 text-[11px] text-[#64748B]">Necesaria para validar cobertura y zona de despacho en RM.</p>
+                        </div>
+
+                        <div>
                             <label for="rfq_date" class="block text-xs font-bold text-[#0B1F3B] mb-1">Fecha requerida en obra</label>
                             <input id="rfq_date"
                                    type="date"
@@ -147,8 +158,15 @@
 
             <div class="rounded-lg border border-[#CBD5E1] bg-white p-5 space-y-2 text-xs text-[#64748B]">
                 <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#0B1F3B]">Reglas comerciales vigentes</h3>
-                <p>• Pedido mínimo comercial: <strong class="font-mono text-[#0B1F3B]">${{ number_format($settings->min_order_amount, 0, ',', '.') }}</strong> neto.</p>
-                <p>• Despacho estándar en {{ $settings->launch_region }}: candidato a costo $0 sobre <strong class="font-mono text-[#0B1F3B]">${{ number_format($settings->free_shipping_threshold, 0, ',', '.') }}</strong> neto (sujeto a cubicaje y validación).</p>
+                <p>• Pedido mínimo comercial: <strong class="font-mono text-[#0B1F3B]">${{ number_format($commercial->minOrderAmount, 0, ',', '.') }}</strong> neto.</p>
+                <p>• Despacho: <strong class="text-[#0B1F3B]">se cobra por defecto según la zona de entrega</strong>. No existe liberación automática por monto.</p>
+                @foreach ($shippingZones as $zone)
+                    @if ($zone->threshold_net)
+                        <p>• {{ $zone->name }}: sobre <strong class="font-mono text-[#0B1F3B]">${{ number_format($zone->threshold_net, 0, ',', '.') }}</strong> neto la condición queda <strong class="text-[#0B1F3B]">negociable</strong>; el cargo se mantiene hasta aprobación de Dirección.</p>
+                    @else
+                        <p>• {{ $zone->name }}: requiere cotización logística manual.</p>
+                    @endif
+                @endforeach
                 <p>• Condición de pago predeterminada: <strong class="text-[#0B1F3B]">Contado</strong> (crédito sujeto a evaluación formal).</p>
             </div>
         </aside>

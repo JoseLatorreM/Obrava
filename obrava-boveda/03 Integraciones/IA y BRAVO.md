@@ -183,6 +183,7 @@ Muestra proveedor, modelo, si la configuración está completa, el flag de negoc
 ## Relacionado
 
 - [[Ciclo RFQ → Cotización → Orden]]
+- [[Cotizador omnicanal BRAVO AI]]
 - [[Catálogo y sincronización]]
 - [[Portal empresarial]]
 - [[Variables de entorno]]

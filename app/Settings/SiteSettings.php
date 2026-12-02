@@ -55,6 +55,25 @@ class SiteSettings extends Settings
 
     public bool $ai_assistant_enabled;
 
+    // Datos de cobro por transferencia bancaria (configurables, nunca fijos en código)
+    public bool $bank_transfer_enabled;
+
+    public string $bank_name;
+
+    public string $bank_account_type;
+
+    public string $bank_account_number;
+
+    public string $bank_account_holder;
+
+    public string $bank_account_rut;
+
+    public string $bank_transfer_email;
+
+    public string $bank_transfer_instructions;
+
+    public string $shipping_policy_revision;
+
     public int $policy_version;
 
     public static function group(): string

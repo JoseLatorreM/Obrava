@@ -42,6 +42,11 @@ Thumbs.db
 
 # Archivos sensibles, certificados, respaldos BD y archivos locales
 /database/*.sqlite
+/ERUT*.pdf
+/SIISet*.txt
+/Set Prueba*.txt
+/sii.jpeg
+/sii.png
 /storage/app/sii/
 /storage/app/private/*
 !/storage/app/private/.gitignore

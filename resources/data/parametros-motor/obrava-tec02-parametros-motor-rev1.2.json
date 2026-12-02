@@ -1,0 +1,59 @@
+{
+  "document": "OBRAVA_TEC02_Parametros_Motor",
+  "version": "1.2",
+  "policy_version": 2,
+  "status": "borrador",
+  "published_at": "2026-12-02",
+  "currency": "CLP",
+  "source": "Bóveda OBRAVA: Cotizador omnicanal BRAVO AI, Reglas comerciales y pricing y Política de despacho Rev 1.2",
+  "notes": "Borrador generado desde la bóveda porque el JSON oficial TEC02 no estaba disponible. Reemplazar por el archivo oficial cuando exista; la estructura debe mantenerse.",
+  "profitability": {
+    "target_margin_percent": 30.0,
+    "monthly_average_margin_percent": 25.0,
+    "min_contribution_amount": 10000,
+    "min_contribution_percent": 8.0,
+    "strategic_reference_margin_percent": 8.0,
+    "block_by_percentage": true,
+    "block_below_contribution": true
+  },
+  "orders": {
+    "min_order_amount": 50000,
+    "threshold_base": "net"
+  },
+  "discounts": {
+    "levels_percent": [0, 3, 5, 7, 10],
+    "requires_approved_level": true,
+    "automatic_accumulation": false
+  },
+  "partners": {
+    "standard_percent": 3.0,
+    "min_percent": 2.0,
+    "max_percent": 5.0,
+    "base": "eligible_net_merchandise"
+  },
+  "shipping": {
+    "revision": "1.2",
+    "charged_by_default": true,
+    "automatic_free_shipping": false,
+    "threshold_comparison": ">",
+    "zones": {
+      "rm_standard": {
+        "label": "RM estándar",
+        "threshold_net": 99990
+      },
+      "rm_extended": {
+        "label": "RM extendida",
+        "threshold_net": 149990
+      },
+      "rest": {
+        "label": "Resto de Chile",
+        "threshold_net": null
+      }
+    }
+  },
+  "credit": {
+    "enabled_by_default": false,
+    "requires_cash_approval": true,
+    "requires_tax_file_review": true
+  }
+}

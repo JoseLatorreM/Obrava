@@ -278,7 +278,7 @@ class AcceptanceP0Test extends TestCase
         ]], region: 'RM');
         $this->assertTrue($exactMin['meets_min_order']);
 
-        // 2. $99.999 is NOT RM free shipping candidate (> $99.999); $100.000 in RM IS candidate; $100.000 outside RM is NOT
+        // 2. Rev 1.2: el umbral ya no libera el despacho; nunca hay "flete gratis" automático.
         $at99999 = $engine->evaluateOrder([[
             'line_net_total' => 99999,
             'line_cost_net' => 70000,
@@ -289,7 +289,7 @@ class AcceptanceP0Test extends TestCase
             'line_net_total' => 100000,
             'line_cost_net' => 70000,
         ]], region: 'RM');
-        $this->assertTrue($at100kRm['free_shipping_candidate']);
+        $this->assertFalse($at100kRm['free_shipping_candidate']);
 
         $at100kRegion = $engine->evaluateOrder([[
             'line_net_total' => 100000,

@@ -60,10 +60,11 @@ Lista de verificación antes de operar con clientes reales. Marcar solo con evid
 
 ## Comercial
 
+- [ ] JSON **TEC02 oficial** cargado en `resources/data/parametros-motor` y validado (hoy es borrador derivado de la bóveda).
 - [ ] `thresholds_base_approved=true` con ratificación de Dirección.
-- [ ] Pedido mínimo, flete gratis y contribución validados.
+- [ ] Pedido mínimo, contribución, margen objetivo y descuentos validados contra el JSON.
+- [ ] Zonas de despacho cargadas con tarifa y costo antes de cotizar.
 - [ ] Reglas de precio cargadas y probadas por alcance.
-- [ ] Margen objetivo aprobado.
 - [ ] Política de crédito definida y cupos cargados.
 - [ ] Región de lanzamiento confirmada.
 - [ ] Ejecutivos asignados a empresas.

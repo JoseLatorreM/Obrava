@@ -35,7 +35,7 @@ updated: 2026-12-01
 | **Mis productos** | `/mis-productos` | Implementado | Venta de la empresa: carga masiva, plantillas, preview, ficha individual y estadísticas. |
 | **Cotizador** | `/cotizador` | Implementado | Texto o planilla; prellena con la canasta; elige departamento y entrega. |
 | **Cotizaciones** | `/cotizaciones` | Implementado | Listado, detalle, PDF y aceptación con OC. |
-| **Órdenes** | `/ordenes` | Implementado | Listado y pago Webpay. |
+| **Órdenes** | `/ordenes` | Implementado | Listado, pago por transferencia con comprobante y Webpay cuando está activo. |
 | **Despachos** | `/despachos` | **P1** | Tabla de envíos con ETA; tracking/POD automático pendiente. |
 | **Facturas** | `/facturas` | Implementado con flag | DTE emitidos; PDF/XML solo con `SII_ENABLED=true`. |
 | **Presupuestos** | `/presupuestos` | **P2** | Placeholder de control presupuestario por obra/departamento. |
@@ -106,7 +106,8 @@ comuna_retiro, direccion_retiro, norma_tecnica, descripcion_corta
 ## Órdenes y pagos
 
 - Listado paginado con cotización y departamento.
-- Pago Webpay disponible si `WEBPAY_ENABLED=true`; exige visibilidad de precios.
+- Pago por transferencia bancaria para órdenes pendientes: comprobante obligatorio, estado `verificando_transferencia` y confirmación manual del admin. Ver [[Pagos y transferencia]].
+- Pago Webpay disponible si `WEBPAY_ENABLED=true`; exige visibilidad de precios. Mientras está apagado se muestra como *"Próximamente"*.
 - Si ya está pagada, redirige con aviso.
 - El retorno de Webpay distingue si el pago vino del portal (`webpay_origin_portal`) para volver a `/ordenes`.
 

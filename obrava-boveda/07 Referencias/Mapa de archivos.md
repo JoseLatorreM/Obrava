@@ -64,6 +64,8 @@ app/
 | Archivo | Líneas | Rol |
 |---|---:|---|
 | `Services/PricingEngine.php` | 231 | ★ Precio, margen, contribución. |
+| `Services/Commercial/CommercialParameters.php` | ~185 | ★ Carga y valida el JSON TEC02; fallback a `SiteSettings`. |
+| `Services/Commercial/Data/CommercialPolicy.php` | ~250 | DTO inmutable de parámetros publicados. |
 | `Services/OfferComparator.php` | 111 | Selección de oferta. |
 | `Services/QuoteWorkflowService.php` | 410 | ★ Emisión y aprobación. |
 | `Services/QuoteService.php` | 136 | Cotización desde carrito. |
@@ -74,6 +76,13 @@ app/
 | `Services/ProductSync/ProductSyncService.php` | 297 | Sincronización API. |
 | `Services/Sii/SiiDteService.php` | 763 | ★ DTE SII. |
 | `Services/Payment/WebpayPlusGateway.php` | 133 | Pasarela. |
+| `Services/Payment/BankTransferService.php` | ~225 | ★ Transferencia: comprobante, verificación y rechazo. |
+| `Services/Payment/BankTransferNotifier.php` | ~100 | Correo interno y campana del panel. |
+| `Services/Payment/PaymentApprovalService.php` | ~106 | Cierre común de pagos aprobados. |
+| `Services/Shipping/ShippingPolicyService.php` | ~240 | ★ Motor de despacho Rev 1.2. |
+| `Services/Shipping/ShippingApprovalService.php` | ~320 | ★ Simulación y aprobación de despacho. |
+| `Filament/Resources/ShippingZoneResource.php` | ~150 | Administración de zonas y tarifas. |
+| `Http/Controllers/PortalBankTransferController.php` | ~134 | Portal de pago por transferencia. |
 | `Services/WebhookIngestionService.php` | 76 | Firma y idempotencia. |
 | `Services/AuditLogger.php` | 39 | Auditoría. |
 | `Services/CartService.php` | 191 | Carrito. |
@@ -116,6 +125,7 @@ app/
 | `views/components/` | Botón, badge, tarjeta de producto. |
 | `views/livewire/` | Buscador, carrito, catálogo, BRAVO y búsqueda IA. |
 | `views/portal/` | 12 carpetas de secciones. |
+| `data/parametros-motor/` | JSON TEC02 versionado (reglas comerciales publicadas). |
 | `views/inicio/`, `catalogo/`, `producto/`, etc. | Web pública. |
 | `views/emails/` | Plantillas de correo. |
 | `views/filament/` | Vista de settings SII. |

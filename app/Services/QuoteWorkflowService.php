@@ -7,13 +7,16 @@ use App\Enums\DeliveryMethod;
 use App\Enums\OrderStatus;
 use App\Enums\QuoteStatus;
 use App\Enums\RfqStatus;
+use App\Enums\ShippingStatus;
 use App\Mail\QuoteCreatedMail;
 use App\Models\Order;
 use App\Models\Quote;
 use App\Models\QuoteApproval;
 use App\Models\Rfq;
 use App\Models\User;
-use App\Settings\SiteSettings;
+use App\Services\Commercial\CommercialParameters;
+use App\Services\Shipping\ShippingApprovalService;
+use App\Services\Shipping\ShippingPolicyService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -24,6 +27,9 @@ class QuoteWorkflowService
         private readonly PricingEngine $pricing,
         private readonly OfferComparator $comparator,
         private readonly AuditLogger $audit,
+        private readonly ShippingPolicyService $shipping,
+        private readonly ShippingApprovalService $shippingApprovals,
+        private readonly CommercialParameters $parameters,
     ) {}
 
     /**
@@ -87,11 +93,31 @@ class QuoteWorkflowService
             ];
         }
 
+        $netProducts = 0;
+        foreach ($calculatedLines as $row) {
+            $netProducts += (int) $row['calc']['line_net_total'];
+        }
+
+        $deliveryMethod = $rfq->delivery_address ? DeliveryMethod::Despacho : DeliveryMethod::Retiro;
+        $shipping = $this->shipping->evaluate(
+            baseNet: $netProducts,
+            deliveryMethod: $deliveryMethod,
+            region: $rfq->delivery_region,
+            commune: $rfq->delivery_commune,
+        );
+
         $evaluation = $this->pricing->evaluateOrder(
             lines: array_map(fn (array $row): array => $row['calc'], $calculatedLines),
             region: $rfq->delivery_region ?: 'RM',
             pickupCostsNet: array_sum($pickupCostsBySupplier),
+            absorbedFreightNet: $shipping['carrier_cost_net'],
+            shippingChargedNet: $shipping['charged_net'],
         );
+
+        if ($shipping['status'] === ShippingStatus::PendienteDespacho) {
+            $evaluation['eligible_for_auto_issue'] = false;
+            $evaluation['blocking_reasons'][] = 'Despacho pendiente: '.$shipping['pending_reason'];
+        }
 
         if (! $evaluation['eligible_for_auto_issue'] && ! $supervisorOverride) {
             $rfq->update([
@@ -106,7 +132,7 @@ class QuoteWorkflowService
             throw new DomainException('El override requiere un supervisor autorizado y un motivo registrado.');
         }
 
-        $quote = DB::transaction(function () use ($rfq, $company, $calculatedLines, $evaluation, $issuer, $supervisorOverride, $overrideReason): Quote {
+        $quote = DB::transaction(function () use ($rfq, $company, $calculatedLines, $evaluation, $shipping, $deliveryMethod, $issuer, $supervisorOverride, $overrideReason): Quote {
             $previousLatest = Quote::where('rfq_id', $rfq->id)->orderByDesc('version')->first();
             $folio = $previousLatest?->folio;
             $nextVersion = $previousLatest ? ($previousLatest->version + 1) : 1;
@@ -117,7 +143,6 @@ class QuoteWorkflowService
                     ->update(['status' => QuoteStatus::Sustituida]);
             }
 
-            $settings = app(SiteSettings::class);
             $paymentTerms = ($company && $company->hasApprovedCredit($evaluation['total_gross']))
                 ? "Crédito comercial {$company->credit_days} días"
                 : 'Contado / transferencia o pago verificado';
@@ -137,14 +162,24 @@ class QuoteWorkflowService
                 'customer_rut' => $company?->rut_display ?: $rfq->contact_rut,
                 'business_name' => $company?->business_name,
                 'business_activity' => $company?->business_activity,
-                'delivery_method' => $rfq->delivery_address ? DeliveryMethod::Despacho : DeliveryMethod::Retiro,
+                'delivery_method' => $deliveryMethod,
                 'delivery_region' => $rfq->delivery_region ?: 'RM',
+                'delivery_commune' => $rfq->delivery_commune,
                 'shipping_address' => $rfq->delivery_address ? ['address' => $rfq->delivery_address, 'region' => $rfq->delivery_region] : null,
                 'subtotal' => $evaluation['net_revenue'],
                 'discounts_net' => 0,
                 'tax' => $evaluation['tax_amount'],
                 'shipping_cost' => $evaluation['shipping_charged_net'],
-                'free_shipping_applied' => $evaluation['free_shipping_candidate'],
+                'shipping_zone_id' => $shipping['zone_id'],
+                'shipping_zone_name' => $shipping['zone_name'],
+                'shipping_status' => $shipping['status'],
+                'shipping_tariff_net' => $shipping['tariff_net'],
+                'shipping_benefit_net' => 0,
+                'shipping_cost_net' => $shipping['carrier_cost_net'],
+                'shipping_snapshot' => array_merge($shipping['snapshot'], [
+                    'price_policy_version' => $this->parameters->version(),
+                ]),
+                'free_shipping_applied' => false,
                 'total' => $evaluation['total_gross'],
                 'valid_until' => now()->addDays(7)->toDateString(),
                 'payment_terms' => $paymentTerms,
@@ -153,7 +188,8 @@ class QuoteWorkflowService
                 'internal_contribution_net' => $evaluation['contribution_net'],
                 'internal_contribution_percent' => $evaluation['contribution_percent'],
                 'price_rule_snapshot' => [
-                    'policy_version' => $settings->policy_version,
+                    'policy_version' => $this->parameters->version(),
+                    'policy_status' => $this->parameters->policy()->status,
                     'evaluated_at' => now()->toIso8601String(),
                 ],
                 'issued_at' => now(),
@@ -278,6 +314,16 @@ class QuoteWorkflowService
             }
         }
 
+        // Rev 1.2: el despacho debe estar cotizado o aprobado antes de confirmar.
+        $shippingGuard = $this->shippingApprovals->confirmable($quote);
+        if (! $shippingGuard['ok']) {
+            return [
+                'ok' => false,
+                'message' => (string) $shippingGuard['message'],
+                'order' => null,
+            ];
+        }
+
         // Revalidation of live stock, TTL, and supplier cost before committing (AC06).
         $revalidationFailures = [];
         foreach ($quote->items as $item) {
@@ -359,7 +405,19 @@ class QuoteWorkflowService
                 'business_name' => $quote->business_name,
                 'business_activity' => $quote->business_activity,
                 'delivery_method' => $quote->delivery_method,
+                'delivery_region' => $quote->delivery_region,
+                'delivery_commune' => $quote->delivery_commune,
                 'shipping_address' => $quote->shipping_address,
+                'shipping_zone_id' => $quote->shipping_zone_id,
+                'shipping_zone_name' => $quote->shipping_zone_name,
+                'shipping_status' => $quote->shipping_status,
+                'shipping_tariff_net' => $quote->shipping_tariff_net,
+                'shipping_benefit_net' => $quote->shipping_benefit_net,
+                'shipping_cost_net' => $quote->shipping_cost_net,
+                'shipping_approved_by' => $quote->shipping_approved_by,
+                'shipping_approved_at' => $quote->shipping_approved_at,
+                'shipping_approval_notes' => $quote->shipping_approval_notes,
+                'shipping_snapshot' => $quote->shipping_snapshot,
                 'notes' => $quote->notes,
                 'subtotal' => $quote->subtotal,
                 'tax' => $quote->tax,

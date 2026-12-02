@@ -48,8 +48,9 @@ La base se construye con migraciones incrementales. Hay **38 modelos** y **46 ta
 | `addresses` | Libreta de direcciones del usuario. |
 | `carts` / `cart_items` | Carrito por token y usuario. |
 | `quotes` / `quote_items` | Cotización versionada; totales netos, snapshot de política e internos ocultos. |
-| `orders` / `order_items` | Orden con estados de operación, pago y facturación; `sii_transport` guarda patente, transportista, chofer y destino de la guía 52. |
-| `payments` | Transacciones Webpay (token, buy order, autorización, respuesta). |
+| `orders` / `order_items` | Orden con estados de operación, pago y facturación; `sii_transport` guarda patente, transportista, chofer y destino de la guía 52. Incluye snapshot de despacho (zona, tarifa, beneficio, costo y aprobador). |
+| `shipping_zones` | Zonas de despacho configurables: código, región, comunas, umbral neto, tarifa al cliente, costo logístico, cobertura y si requiere cotización manual. |
+| `payments` | Transacciones Webpay (token, buy order, autorización, respuesta) y transferencias bancarias (pagador, fecha, referencia, comprobante privado, verificación y motivo de rechazo). |
 | `pages` / `contact_messages` | Contenido institucional y formulario de contacto. |
 
 ### B2B

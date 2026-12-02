@@ -50,6 +50,10 @@
                     </select>
                 </div>
                 <div>
+                    <label class="block text-xs font-bold text-obrava-azul mb-1">Comuna de entrega</label>
+                    <input type="text" name="delivery_commune" value="{{ old('delivery_commune') }}" placeholder="Ej. Tiltil" class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">
+                </div>
+                <div>
                     <label class="block text-xs font-bold text-obrava-azul mb-1">Fecha requerida (opcional)</label>
                     <input type="date" name="required_date" value="{{ old('required_date') }}" class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">
                 </div>

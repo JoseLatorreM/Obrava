@@ -27,6 +27,12 @@ return [
         'allowed_extensions' => ['xlsx', 'csv', 'pdf'],
         'pdf_text_binary' => (string) env('PDFTOTEXT_BINARY', 'pdftotext'),
     ],
+    'commercial' => [
+        'parameters_path' => (string) env(
+            'OBRAVA_COMMERCIAL_PARAMETERS',
+            resource_path('data/parametros-motor/obrava-tec02-parametros-motor-rev1.2.json')
+        ),
+    ],
     'webhooks' => [
         'secret' => env('OBRAVA_WEBHOOK_SECRET', ''),
         'tolerance_seconds' => 300,

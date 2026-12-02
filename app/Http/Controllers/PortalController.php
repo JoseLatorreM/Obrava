@@ -16,7 +16,10 @@ use App\Models\Product;
 use App\Models\Quote;
 use App\Models\Rfq;
 use App\Models\Shipment;
+use App\Models\ShippingZone;
 use App\Services\AuditLogger;
+use App\Services\Commercial\CommercialParameters;
+use App\Services\Payment\BankTransferService;
 use App\Services\Payment\Contracts\PaymentGateway;
 use App\Services\QuoteService;
 use App\Services\QuoteWorkflowService;
@@ -130,6 +133,7 @@ class PortalController extends Controller
             'draftLines' => $draftLines,
             'draftSubtotalNet' => $draftSubtotalNet,
             'settings' => app(SiteSettings::class),
+            'commercial' => app(CommercialParameters::class)->policy(),
         ]);
     }
 
@@ -193,6 +197,8 @@ class PortalController extends Controller
             'prefillText' => $prefillText,
             'bravoDraftApplied' => $bravoDraft !== '',
             'settings' => app(SiteSettings::class),
+            'commercial' => app(CommercialParameters::class)->policy(),
+            'shippingZones' => ShippingZone::query()->active()->orderBy('sort_order')->get(),
         ]);
     }
 
@@ -217,6 +223,7 @@ class PortalController extends Controller
             'title' => ['nullable', 'string', 'max:200'],
             'department_id' => ['nullable', 'integer'],
             'delivery_region' => ['required', 'string', 'max:40'],
+            'delivery_commune' => ['nullable', 'string', 'max:120'],
             'delivery_address' => ['nullable', 'string', 'max:500'],
             'required_date' => ['nullable', 'date'],
             'raw_text' => ['nullable', 'string', 'max:10000'],
@@ -335,12 +342,12 @@ class PortalController extends Controller
             ->with('status', $result['message']);
     }
 
-    public function ordenes(Request $request): View
+    public function ordenes(Request $request, BankTransferService $transfers): View
     {
         [$company, $membership] = $this->context($request);
 
         $orders = Order::where('company_id', $company->id)
-            ->with(['quote', 'department'])
+            ->with(['quote', 'department', 'payments'])
             ->latest()
             ->paginate(15);
 
@@ -349,6 +356,8 @@ class PortalController extends Controller
             'membership' => $membership,
             'canViewPrices' => $request->user()->canViewPrivatePrices(),
             'canViewInvoices' => $request->user()->canViewInvoices(),
+            'bankTransferAvailable' => $transfers->isAvailable(),
+            'webpayEnabled' => (bool) config('transbank.enabled', false),
             'orders' => $orders,
         ]);
     }

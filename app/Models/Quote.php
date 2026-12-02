@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\CustomerType;
 use App\Enums\DeliveryMethod;
 use App\Enums\QuoteStatus;
+use App\Enums\ShippingStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -32,6 +33,7 @@ class Quote extends Model
         'business_activity',
         'delivery_method',
         'delivery_region',
+        'delivery_commune',
         'shipping_address',
         'notes',
         'admin_notes',
@@ -39,6 +41,16 @@ class Quote extends Model
         'discounts_net',
         'tax',
         'shipping_cost',
+        'shipping_zone_id',
+        'shipping_zone_name',
+        'shipping_status',
+        'shipping_tariff_net',
+        'shipping_benefit_net',
+        'shipping_cost_net',
+        'shipping_approved_by',
+        'shipping_approved_at',
+        'shipping_approval_notes',
+        'shipping_snapshot',
         'free_shipping_applied',
         'total',
         'valid_until',
@@ -69,6 +81,10 @@ class Quote extends Model
         'internal_contribution_net',
         'internal_contribution_percent',
         'price_rule_snapshot',
+        'shipping_cost_net',
+        'shipping_snapshot',
+        'shipping_approval_notes',
+        'shipping_approved_by',
         'override_by',
         'override_reason',
     ];
@@ -88,6 +104,12 @@ class Quote extends Model
             'discounts_net' => 'integer',
             'tax' => 'integer',
             'shipping_cost' => 'integer',
+            'shipping_status' => ShippingStatus::class,
+            'shipping_tariff_net' => 'integer',
+            'shipping_benefit_net' => 'integer',
+            'shipping_cost_net' => 'integer',
+            'shipping_approved_at' => 'datetime',
+            'shipping_snapshot' => 'array',
             'free_shipping_applied' => 'boolean',
             'total' => 'integer',
             'valid_until' => 'date',
@@ -126,7 +148,13 @@ class Quote extends Model
     {
         return in_array($this->status, [QuoteStatus::Emitida, QuoteStatus::Enviada, QuoteStatus::Nueva], true)
             && ! $this->isExpired()
-            && $this->order_id === null;
+            && $this->order_id === null
+            && ! ($this->shipping_status?->blocksConfirmation() ?? false);
+    }
+
+    public function isLegacyShipping(): bool
+    {
+        return (bool) (($this->shipping_snapshot ?? [])['legacy'] ?? false);
     }
 
     /**
@@ -172,6 +200,16 @@ class Quote extends Model
     public function approvals(): HasMany
     {
         return $this->hasMany(QuoteApproval::class);
+    }
+
+    public function shippingZone(): BelongsTo
+    {
+        return $this->belongsTo(ShippingZone::class);
+    }
+
+    public function shippingApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'shipping_approved_by');
     }
 
     public function recalculateTotals(int $taxRate = 19): void

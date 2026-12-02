@@ -13,6 +13,7 @@ use App\Models\Rfq;
 use App\Models\User;
 use App\Services\Ai\Contracts\ChatCompletion;
 use App\Services\Ai\Exceptions\AiUnavailableException;
+use App\Services\Commercial\CommercialParameters;
 use App\Support\AiStatus;
 use App\Support\SearchTerms;
 use Illuminate\Support\Collection;
@@ -30,6 +31,7 @@ final class BravoChatService
 
     public function __construct(
         private readonly ChatCompletion $client,
+        private readonly CommercialParameters $parameters,
     ) {}
 
     public function conversationFor(User $user, Company $company): AiConversation
@@ -159,6 +161,8 @@ PROMPT;
             'RFQ de la empresa: '.Rfq::where('company_id', $company->id)->count(),
             'Cotizaciones de la empresa: '.Quote::where('company_id', $company->id)->count(),
             'Órdenes de la empresa: '.Order::where('company_id', $company->id)->count(),
+            'Parámetros comerciales publicados:',
+            $this->parameters->publicContext(),
         ];
 
         $lastOrders = Order::where('company_id', $company->id)

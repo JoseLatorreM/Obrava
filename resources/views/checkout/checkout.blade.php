@@ -147,10 +147,20 @@
                         </div>
                     </dl>
 
-                    <x-button type="submit" variant="primary" size="lg" class="w-full">
-                        Pagar con Webpay Plus
-                    </x-button>
+                    @if (config('transbank.enabled', false))
+                        <x-button type="submit" variant="primary" size="lg" class="w-full">
+                            Pagar con Webpay Plus
+                        </x-button>
+                    @else
+                        <div class="rounded-md border border-obrava-linea bg-obrava-niebla px-4 py-3 text-center">
+                            <p class="text-xs font-extrabold uppercase tracking-wider text-obrava-azul">Webpay Plus</p>
+                            <p class="mt-1 text-xs text-obrava-gris">Próximamente. Para pagar hoy, solicita tu cotización y paga por transferencia bancaria desde el portal empresa.</p>
+                        </div>
+                    @endif
 
+                    <p class="text-center text-xs text-obrava-gris">
+                        El despacho se calcula y cobra según la zona de entrega. Si requiere cotización o aprobación, el pedido se deriva al cotizador.
+                    </p>
                     <p class="text-center text-xs text-obrava-gris">
                         ¿Prefieres cotizar primero? <a href="{{ route('cotizacion.create') }}" class="font-bold text-obrava-azul underline">Solicitar cotización</a>
                     </p>

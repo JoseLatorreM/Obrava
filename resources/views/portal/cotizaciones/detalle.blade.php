@@ -10,9 +10,18 @@
             <span class="rounded-full bg-[#F8FAFC] border border-[#CBD5E1] px-3 py-1 text-xs font-extrabold text-[#0B1F3B]">
                 Estado: {{ $quote->status->label() }}
             </span>
-            @if ($quote->free_shipping_applied)
-                <span class="rounded bg-emerald-50 border border-emerald-300 px-2.5 py-1 text-xs font-bold text-emerald-900">
-                    Despacho estándar gratis en {{ $quote->delivery_region ?: 'RM' }}
+            @if ($quote->shipping_status && $quote->shipping_status !== \App\Enums\ShippingStatus::NoAplica)
+                @php
+                    $shippingBadgeClass = match ($quote->shipping_status) {
+                        \App\Enums\ShippingStatus::PendienteDespacho => 'bg-amber-50 border-amber-300 text-amber-900',
+                        \App\Enums\ShippingStatus::Negociable => 'bg-[#FFF7D9] border-[#F4C542] text-[#0B1F3B]',
+                        \App\Enums\ShippingStatus::BeneficioAprobado => 'bg-emerald-50 border-emerald-300 text-emerald-900',
+                        \App\Enums\ShippingStatus::BeneficioRechazado => 'bg-red-50 border-red-300 text-red-900',
+                        default => 'bg-[#F8FAFC] border-[#CBD5E1] text-[#0B1F3B]',
+                    };
+                @endphp
+                <span class="rounded border px-2.5 py-1 text-xs font-bold {{ $shippingBadgeClass }}">
+                    {{ $quote->shipping_status->label() }}{{ $quote->shipping_zone_name ? ' · '.$quote->shipping_zone_name : '' }}
                 </span>
             @endif
         </div>
@@ -81,8 +90,8 @@
                 <div class="rounded-lg border border-[#CBD5E1] bg-white p-5 space-y-2.5 text-sm">
                     <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#0B1F3B]">Resumen comercial</h3>
                     <div class="flex justify-between text-[#64748B]">
-                        <span>Subtotal neto</span>
-                        <span class="font-mono font-semibold text-[#0B1F3B]">${{ number_format($quote->subtotal, 0, ',', '.') }}</span>
+                        <span>Subtotal productos neto</span>
+                        <span class="font-mono font-semibold text-[#0B1F3B]">${{ number_format(max(0, $quote->subtotal - $quote->shipping_cost), 0, ',', '.') }}</span>
                     </div>
                     @if ($quote->discounts_net > 0)
                         <div class="flex justify-between text-emerald-700">
@@ -93,9 +102,21 @@
                     <div class="flex justify-between text-[#64748B]">
                         <span>Despacho neto</span>
                         <span class="font-mono text-[#0B1F3B]">
-                            {{ $quote->shipping_cost > 0 ? '$'.number_format($quote->shipping_cost, 0, ',', '.') : ($quote->free_shipping_applied ? '$0 (Gratis RM)' : 'Por coordinar') }}
+                            @if ($quote->shipping_status === \App\Enums\ShippingStatus::PendienteDespacho)
+                                Por confirmar
+                            @elseif ($quote->shipping_cost > 0)
+                                ${{ number_format($quote->shipping_cost, 0, ',', '.') }}
+                            @else
+                                $0
+                            @endif
                         </span>
                     </div>
+                    @if ($quote->shipping_benefit_net > 0)
+                        <div class="flex justify-between text-emerald-700">
+                            <span>Beneficio de despacho aprobado</span>
+                            <span class="font-mono">-${{ number_format($quote->shipping_benefit_net, 0, ',', '.') }}</span>
+                        </div>
+                    @endif
                     <div class="flex justify-between text-[#64748B]">
                         <span>IVA (19%)</span>
                         <span class="font-mono text-[#0B1F3B]">${{ number_format($quote->tax, 0, ',', '.') }}</span>
@@ -108,6 +129,22 @@
             @endif
 
             {{-- Bloque de aprobación con revalidación en vivo (AC06) --}}
+            @if ($quote->shipping_status?->blocksConfirmation())
+                <div class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
+                    <p class="font-extrabold">Despacho pendiente de resolución</p>
+                    <p class="mt-1">
+                        {{ $quote->shipping_status->label() }}.
+                        @if ($quote->shipping_status === \App\Enums\ShippingStatus::Negociable)
+                            El cargo se mantiene y la condición requiere aprobación de Dirección antes de confirmar.
+                        @elseif ($quote->shipping_status === \App\Enums\ShippingStatus::PendienteDespacho)
+                            Estamos validando cobertura, tarifa y costo logístico.
+                        @else
+                            La condición de despacho fue rechazada; requiere una nueva aprobación.
+                        @endif
+                    </p>
+                </div>
+            @endif
+
             @if ($quote->isAcceptable())
                 @if ($membership->canApproveAmount($quote->total))
                     <form method="POST" action="{{ route('portal.cotizaciones.approve', $quote) }}" class="rounded-lg border border-[#0B1F3B] bg-[#0B1F3B] p-5 text-white space-y-4">

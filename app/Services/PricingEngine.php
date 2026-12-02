@@ -6,10 +6,16 @@ use App\Models\Company;
 use App\Models\PriceRule;
 use App\Models\Product;
 use App\Models\SupplierOffer;
+use App\Services\Commercial\CommercialParameters;
 use App\Settings\SiteSettings;
 
 class PricingEngine
 {
+    public function __construct(
+        private readonly CommercialParameters $parameters,
+        private readonly SiteSettings $settings,
+    ) {}
+
     /**
      * Resolves the highest-precedence active PriceRule:
      * company_product -> product -> category_supplier -> category -> supplier -> global.
@@ -51,7 +57,8 @@ class PricingEngine
      *   line_cost_net: int,
      *   realized_margin_percent: float,
      *   rule_id: ?int,
-     *   rule_version: int
+     *   rule_version: int,
+     *   policy_version: string
      * }
      */
     public function calculateLine(
@@ -63,10 +70,10 @@ class PricingEngine
         ?float $overrideMarginPercent = null,
         ?float $overrideDiscountPercent = null,
     ): array {
-        $settings = app(SiteSettings::class);
+        $policy = $this->parameters->policy();
         $rule = $this->resolveRule($product, $offer, $company, $quantity);
 
-        $marginPercent = $overrideMarginPercent ?? ($rule?->target_margin_percent ?? $settings->default_target_margin_percent);
+        $marginPercent = $overrideMarginPercent ?? ($rule?->target_margin_percent ?? $policy->targetMarginPercent);
         $marginFraction = max(0.0, min(0.95, $marginPercent / 100));
 
         $unitNetBeforeDiscount = $unitCostNet > 0
@@ -95,13 +102,14 @@ class PricingEngine
             'line_cost_net' => $lineCostNet,
             'realized_margin_percent' => $realizedMargin,
             'rule_id' => $rule?->id,
-            'rule_version' => $rule?->version ?? $settings->policy_version,
+            'rule_version' => $rule?->version ?? $policy->policyVersion,
+            'policy_version' => $policy->version,
         ];
     }
 
     /**
-     * Evaluates full order profitability, minimum order ($50.000), RM free shipping (> $99.999),
-     * and real contribution (IVA is never revenue).
+     * Evaluates full order profitability, minimum order, and real contribution.
+     * Shipping is resolved externally by ShippingPolicyService (Rev 1.2); IVA is never revenue.
      *
      * @param  array<int, array{line_net_total: int, line_cost_net: int}>  $lines
      * @return array{
@@ -120,6 +128,8 @@ class PricingEngine
      *   free_shipping_candidate: bool,
      *   meets_min_contribution: bool,
      *   eligible_for_auto_issue: bool,
+     *   policy_version: string,
+     *   policy_status: string,
      *   blocking_reasons: list<string>
      * }
      */
@@ -134,8 +144,8 @@ class PricingEngine
         ?int $minContributionAmount = null,
         ?float $minContributionPercent = null,
     ): array {
-        $settings = app(SiteSettings::class);
-        $taxRate = $settings->tax_rate;
+        $policy = $this->parameters->policy();
+        $taxRate = $this->settings->tax_rate;
 
         $netProducts = 0;
         $netMerchandiseCost = 0;
@@ -153,15 +163,11 @@ class PricingEngine
         $taxAmount = (int) round($netRevenue * ($taxRate / 100));
         $totalGross = $netRevenue + $taxAmount;
 
-        $thresholdBaseAmount = $settings->threshold_calculation_base === 'gross' ? $totalGross : $netProducts;
-        $meetsMinOrder = $thresholdBaseAmount >= $settings->min_order_amount;
+        $thresholdBaseAmount = $policy->minOrderBase === 'gross' ? $totalGross : $netProducts;
+        $meetsMinOrder = $thresholdBaseAmount >= $policy->minOrderAmount;
 
-        $exceedsFreeShippingThreshold = $settings->free_shipping_operator === '>='
-            ? $thresholdBaseAmount >= $settings->free_shipping_threshold
-            : $thresholdBaseAmount > $settings->free_shipping_threshold;
-
-        $inLaunchRegion = strtoupper(trim($region)) === strtoupper(trim($settings->launch_region));
-        $freeShippingCandidate = $inLaunchRegion && $exceedsFreeShippingThreshold;
+        // Rev 1.2: el despacho ya no se libera por umbral; lo resuelve ShippingPolicyService.
+        $freeShippingCandidate = false;
 
         $variableCostsNet = $pickupCostsNet + $absorbedFreightNet + $paymentFeeNet + $otherVariableCostsNet;
         $contributionNet = $netRevenue - $netMerchandiseCost - $variableCostsNet;
@@ -173,8 +179,8 @@ class PricingEngine
             ? round((($netProducts - $netMerchandiseCost) / $netProducts) * 100, 2)
             : 0.0;
 
-        $reqMinAmount = $minContributionAmount ?? $settings->min_contribution_amount;
-        $reqMinPercent = $minContributionPercent ?? $settings->min_contribution_percent;
+        $reqMinAmount = $minContributionAmount ?? $policy->minContributionAmount;
+        $reqMinPercent = $minContributionPercent ?? $policy->minContributionPercent;
 
         $meetsMinContribution = ! $hasBelowCostLine
             && $contributionNet > 0
@@ -190,8 +196,8 @@ class PricingEngine
             $blockingReasons[] = sprintf(
                 'Bajo mínimo comercial ($%s sobre base %s; mínimo $%s).',
                 number_format($thresholdBaseAmount, 0, ',', '.'),
-                $settings->threshold_calculation_base === 'gross' ? 'bruta' : 'neta',
-                number_format($settings->min_order_amount, 0, ',', '.')
+                $policy->minOrderBase === 'gross' ? 'bruta' : 'neta',
+                number_format($policy->minOrderAmount, 0, ',', '.')
             );
         }
 
@@ -225,6 +231,8 @@ class PricingEngine
             'free_shipping_candidate' => $freeShippingCandidate,
             'meets_min_contribution' => $meetsMinContribution,
             'eligible_for_auto_issue' => $meetsMinOrder && $meetsMinContribution,
+            'policy_version' => $policy->version,
+            'policy_status' => $policy->status,
             'blocking_reasons' => $blockingReasons,
         ];
     }

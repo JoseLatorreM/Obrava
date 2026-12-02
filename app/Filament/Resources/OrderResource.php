@@ -3,6 +3,8 @@
 namespace App\Filament\Resources;
 
 use App\Enums\OrderStatus;
+use App\Enums\ShippingStatus;
+use App\Filament\Resources\OrderResource\Actions\BankTransferActions;
 use App\Filament\Resources\OrderResource\Pages;
 use App\Models\Order;
 use App\Rules\ValidRut;
@@ -60,6 +62,7 @@ class OrderResource extends Resource
                             'credito_aprobado' => 'Crédito comercial aprobado',
                             'pagado' => 'Pagado',
                             'rechazado' => 'Rechazado',
+                            'reembolsado' => 'Reembolsado',
                         ])
                         ->required(),
                     Select::make('invoice_status')
@@ -85,6 +88,21 @@ class OrderResource extends Resource
                     Textarea::make('notes')->label('Notas del cliente')->disabled(),
                     Textarea::make('admin_notes')->label('Notas internas OBRAVA')->rows(3),
                 ]),
+            Section::make('Despacho · Rev 1.2')
+                ->columns(3)
+                ->schema([
+                    TextInput::make('shipping_zone_name')->label('Zona')->disabled(),
+                    TextInput::make('shipping_status')
+                        ->label('Condición')
+                        ->formatStateUsing(fn ($state): string => $state instanceof ShippingStatus
+                            ? $state->label()
+                            : (ShippingStatus::tryFrom((string) $state)?->label() ?? '—'))
+                        ->disabled(),
+                    TextInput::make('delivery_commune')->label('Comuna')->disabled(),
+                    TextInput::make('shipping_tariff_net')->label('Tarifa ($ neto)')->numeric()->prefix('$')->disabled(),
+                    TextInput::make('shipping_benefit_net')->label('Beneficio ($)')->numeric()->prefix('$')->disabled(),
+                    TextInput::make('shipping_cost_net')->label('Costo logístico ($ neto)')->numeric()->prefix('$')->disabled(),
+                ]),
         ]);
     }
 
@@ -101,7 +119,34 @@ class OrderResource extends Resource
                     ->badge()
                     ->formatStateUsing(fn (OrderStatus $state): string => $state->label())
                     ->color(fn (OrderStatus $state): string => $state->color()),
-                TextColumn::make('payment_status')->label('Pago')->badge(),
+                TextColumn::make('payment_status')
+                    ->label('Pago')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'pendiente' => 'Pendiente',
+                        'verificando_transferencia' => 'Verificando transferencia',
+                        'credito_aprobado' => 'Crédito aprobado',
+                        'pagado' => 'Pagado',
+                        'rechazado' => 'Rechazado',
+                        'reembolsado' => 'Reembolsado',
+                        default => ucfirst(str_replace('_', ' ', (string) $state)),
+                    })
+                    ->color(fn (?string $state): string => match ($state) {
+                        'pagado' => 'success',
+                        'verificando_transferencia', 'pendiente' => 'warning',
+                        'credito_aprobado' => 'info',
+                        'rechazado', 'reembolsado' => 'danger',
+                        default => 'gray',
+                    }),
+                TextColumn::make('shipping_status')
+                    ->label('Despacho')
+                    ->badge()
+                    ->formatStateUsing(fn ($state): string => $state instanceof ShippingStatus
+                        ? $state->label()
+                        : (ShippingStatus::tryFrom((string) $state)?->label() ?? '—'))
+                    ->color(fn ($state): string => $state instanceof ShippingStatus
+                        ? $state->color()
+                        : (ShippingStatus::tryFrom((string) $state)?->color() ?? 'gray')),
                 TextColumn::make('invoice_status')->label('DTE')->badge(),
                 TextColumn::make('total')
                     ->label('Total')
@@ -115,6 +160,9 @@ class OrderResource extends Resource
                     ->options(collect(OrderStatus::cases())->mapWithKeys(fn (OrderStatus $s): array => [$s->value => $s->label()])),
             ])
             ->recordActions([
+                BankTransferActions::confirm(),
+                BankTransferActions::reject(),
+                BankTransferActions::viewReceipt(),
                 Action::make('issueGuide')
                     ->label('Emitir Guía de Despacho (52)')
                     ->icon('heroicon-o-truck')

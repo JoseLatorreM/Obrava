@@ -4,12 +4,12 @@ tags:
   - adr
 aliases:
   - ADR-002
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # ADR-002 · Configuración comercial en base de datos
 
-**Estado:** aceptada
+**Estado:** aceptada con enmienda (2026-12-02)
 **Fecha:** 2026-11 (P0)
 
 ## Contexto
@@ -24,6 +24,15 @@ Usar **Spatie Laravel Settings** con un grupo `site` (`SiteSettings`) para toda 
 - Defaults cargados por migración de settings.
 - Valores leídos por `PricingEngine`, carrito, vistas y órdenes.
 - Cada cambio registra `settings.commercial_policy_updated` con `policy_version`.
+
+## Enmienda 2026-12-02 · Parámetros TEC02 versionados
+
+Las reglas comerciales publicadas (margen objetivo, contribución, mínimo de pedido, descuentos, partners y umbrales de despacho) pasan a vivir en un **JSON versionado en el repositorio** (`resources/data/parametros-motor/obrava-tec02-parametros-motor-rev1.2.json`), leído por `CommercialParameters`.
+
+- El JSON es la fuente única para el motor de precios, el despacho y BRAVO; su versión viaja en la simulación y los snapshots.
+- `SiteSettings` queda para **operación**: IVA, contacto, datos bancarios y toggles. También es el respaldo determinista si el JSON falta o es inválido (alerta `critical`).
+- Los cambios de reglas requieren PR y nueva versión del JSON, no edición en caliente.
+- El archivo actual es un **borrador derivado de la bóveda** hasta recibir el TEC02 oficial.
 
 ## Consecuencias
 

@@ -89,6 +89,7 @@ El `.env` local actual usa SQLite porque no había MySQL instalado en el equipo.
 | `MINIMAX_REASONING_EFFORT` | `low` | `low`, `medium`, `high`, `xhigh` o `max`. |
 | `MINIMAX_MAX_TOKENS` | `8192` | Tope de salida (incluye razonamiento). |
 | `PDFTOTEXT_BINARY` | `pdftotext` | Binario de poppler para extraer texto de PDF. |
+| `OBRAVA_COMMERCIAL_PARAMETERS` | ruta del JSON TEC02 | Ruta alternativa a los parámetros comerciales publicados. |
 | `OBRAVA_WHATSAPP_ENABLED` | `false` | Flag de WhatsApp (sin implementación). |
 | `OBRAVA_WHATSAPP_ENDPOINT` | vacío | Endpoint futuro. |
 | `OBRAVA_WHATSAPP_TOKEN` | vacío | Token futuro. |

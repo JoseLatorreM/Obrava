@@ -16,7 +16,7 @@
                 <span class="rounded-full bg-[#F8FAFC] border border-[#CBD5E1] px-3 py-0.5 text-xs font-bold text-[#0B1F3B]">
                     {{ $rfq->status->label() }}
                 </span>
-                <span class="text-xs text-[#64748B]">Región entrega: <strong class="text-[#0B1F3B]">{{ $rfq->delivery_region }}</strong></span>
+                <span class="text-xs text-[#64748B]">Región entrega: <strong class="text-[#0B1F3B]">{{ $rfq->delivery_region }}</strong>@if ($rfq->delivery_commune) · Comuna: <strong class="text-[#0B1F3B]">{{ $rfq->delivery_commune }}</strong>@endif</span>
             </div>
             @if ($rfq->exception_reason)
                 <p class="text-xs font-medium text-amber-800">{{ $rfq->exception_reason }}</p>
