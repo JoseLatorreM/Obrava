@@ -8,6 +8,7 @@
 
     $navItems = [
         ['label' => 'Resumen', 'route' => 'portal.resumen', 'match' => ['portal.resumen'], 'stage' => null],
+        ['label' => 'BRAVO IA', 'route' => 'portal.bravo', 'match' => ['portal.bravo'], 'stage' => 'IA'],
         ['label' => 'Catálogo', 'route' => 'portal.catalogo', 'match' => ['portal.catalogo'], 'stage' => null],
         ['label' => 'Mis productos', 'route' => 'portal.mis-productos.index', 'match' => ['portal.mis-productos.*'], 'stage' => 'Vender'],
         ['label' => 'Cotizador IA', 'route' => 'portal.cotizador', 'match' => ['portal.cotizador', 'portal.rfq.show'], 'stage' => null],

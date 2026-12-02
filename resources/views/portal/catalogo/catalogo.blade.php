@@ -48,6 +48,9 @@
         </div>
     @endif
 
+    {{-- Búsqueda asistida por IA sobre el catálogo real --}}
+    @livewire('ai-catalog-search')
+
     {{-- Filtros --}}
     <form method="GET" action="{{ route('portal.catalogo') }}" class="mb-6 grid grid-cols-1 gap-3 rounded-lg border border-[#CBD5E1] bg-white p-4 sm:grid-cols-4">
         <div class="sm:col-span-2">

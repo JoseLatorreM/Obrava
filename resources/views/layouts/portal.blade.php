@@ -16,6 +16,7 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@700&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
 </head>
 <body class="min-h-full bg-[#F8FAFC] text-[#0B1F3B] antialiased selection:bg-[#F4C542] selection:text-[#0B1F3B]">
     <div x-data="{ mobileMenuOpen: false }" class="min-h-screen lg:flex">
@@ -84,5 +85,6 @@
             </footer>
         </div>
     </div>
+    @livewireScripts
 </body>
 </html>

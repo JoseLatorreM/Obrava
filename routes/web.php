@@ -7,6 +7,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CompanyRegistrationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InstitutionalController;
+use App\Http\Controllers\PortalBravoController;
 use App\Http\Controllers\PortalCatalogUploadController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PublicRfqController;
@@ -41,6 +42,7 @@ Route::middleware(['auth', EnsureActiveCompanyMembership::class])
         Route::post('/cambiar-empresa', [PortalController::class, 'switchCompany'])->name('switch-company');
 
         Route::get('/', [PortalController::class, 'resumen'])->name('resumen');
+        Route::get('/bravo', [PortalBravoController::class, 'index'])->name('bravo');
         Route::get('/catalogo', [PortalController::class, 'catalogo'])->name('catalogo');
         Route::post('/catalogo/agregar', [PortalController::class, 'addToRequirement'])->name('catalogo.add');
         Route::post('/catalogo/vaciar', [PortalController::class, 'clearRequirementBasket'])->name('catalogo.clear');
@@ -61,7 +63,7 @@ Route::middleware(['auth', EnsureActiveCompanyMembership::class])
 
         Route::get('/cotizador', [PortalController::class, 'cotizador'])->name('cotizador');
         Route::get('/cotizador/plantilla', [PortalController::class, 'downloadTemplate'])->name('cotizador.template');
-        Route::post('/cotizador', [PortalController::class, 'storeRfq'])->name('rfq.store');
+        Route::post('/cotizador', [PortalController::class, 'storeRfq'])->middleware('throttle:20,1')->name('rfq.store');
         Route::get('/requerimientos/{rfq}', [PortalController::class, 'showRfq'])->name('rfq.show');
 
         Route::get('/cotizaciones', [PortalController::class, 'cotizaciones'])->name('cotizaciones');

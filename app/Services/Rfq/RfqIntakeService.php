@@ -8,12 +8,15 @@ use App\Models\Product;
 use App\Models\Rfq;
 use App\Models\RfqAttachment;
 use App\Models\User;
+use App\Services\Ai\Rfq\Contracts\RfqLineInterpreter;
 use App\Services\AuditLogger;
 use App\Services\OfferComparator;
 use App\Services\PricingEngine;
+use App\Support\Units;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Throwable;
 
 class RfqIntakeService
 {
@@ -22,10 +25,12 @@ class RfqIntakeService
         private readonly OfferComparator $comparator,
         private readonly PricingEngine $pricing,
         private readonly AuditLogger $audit,
+        private readonly RfqLineInterpreter $aiInterpreter,
     ) {}
 
     /**
      * Processes an RFQ from text and/or Excel/CSV/PDF attachment:
+     * - Uses MiniMax (when enabled) to interpret text/PDF, with deterministic fallback.
      * - Enforces idempotency_key so webhook/email retries never duplicate RFQs (AC06/AC07).
      * - Never invents SKUs, prices, or stock (AC05).
      * - Flags ambiguous, missing-measure, malicious, or out-of-catalog lines for human review.
@@ -72,6 +77,7 @@ class RfqIntakeService
             ]);
 
             $extractedItems = [];
+            $pdfText = is_array($parsedAttachment) ? ($parsedAttachment['text'] ?? null) : null;
 
             if ($attachment && $parsedAttachment) {
                 $privatePath = $attachment->store('private/rfq-attachments', 'local');
@@ -92,9 +98,64 @@ class RfqIntakeService
                 $extractedItems = array_merge($extractedItems, $parsedAttachment['rows']);
             }
 
-            if ($rawText !== '') {
+            $aiText = trim(implode("\n", array_filter(
+                [$pdfText, $rawText],
+                fn ($value): bool => is_string($value) && trim($value) !== ''
+            )));
+
+            $aiMeta = ['status' => 'disabled'];
+            $aiLines = [];
+
+            if ($aiText !== '' && $this->aiInterpreter->isAvailable()) {
+                try {
+                    $aiLines = $this->aiInterpreter->interpret($aiText, $company?->business_name);
+                    $aiMeta = [
+                        'status' => $aiLines !== [] ? 'used' : 'empty',
+                        'provider' => (string) config('obrava.ai.provider', 'minimax'),
+                        'model' => (string) config('obrava.ai.minimax.model', 'MiniMax-M3.1-Flash'),
+                        'lines' => count($aiLines),
+                    ];
+
+                    if ($aiLines !== []) {
+                        $this->audit->log(
+                            eventType: 'rfq.ai_interpreted',
+                            auditable: $rfq,
+                            after: $aiMeta,
+                            companyId: $company?->id,
+                            actorId: $actor?->id,
+                        );
+                    }
+                } catch (Throwable $e) {
+                    $aiMeta = [
+                        'status' => 'failed',
+                        'provider' => (string) config('obrava.ai.provider', 'minimax'),
+                        'model' => (string) config('obrava.ai.minimax.model', 'MiniMax-M3.1-Flash'),
+                        'error' => mb_substr($e->getMessage(), 0, 300),
+                    ];
+
+                    $this->audit->log(
+                        eventType: 'rfq.ai_failed',
+                        auditable: $rfq,
+                        after: $aiMeta,
+                        companyId: $company?->id,
+                        actorId: $actor?->id,
+                    );
+
+                    if (! config('obrava.ai.fallback', true)) {
+                        throw $e;
+                    }
+                }
+            }
+
+            if ($aiLines !== []) {
+                $extractedItems = array_merge($extractedItems, $aiLines);
+            } elseif ($rawText !== '') {
                 $extractedItems = array_merge($extractedItems, $this->parseFreeText($rawText));
             }
+
+            $rfq->update([
+                'metadata' => array_merge($rfq->metadata ?? [], ['ai' => $aiMeta]),
+            ]);
 
             $hasExceptions = false;
             $needsClarification = false;
@@ -223,16 +284,7 @@ class RfqIntakeService
 
     private function normalizeUnit(string $raw): string
     {
-        $u = mb_strtolower(trim($raw, ' .'));
-
-        return match ($u) {
-            'unidades', 'unidad', 'u' => 'unidad',
-            'cajas', 'caja' => 'caja',
-            'pares', 'par' => 'par',
-            'rollos', 'rollo' => 'rollo',
-            'kits', 'kit' => 'kit',
-            default => $u,
-        };
+        return Units::normalize($raw);
     }
 
     /**

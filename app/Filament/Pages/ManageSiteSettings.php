@@ -39,8 +39,8 @@ class ManageSiteSettings extends SettingsPage
                         ->label('Habilitar checkout directo público')
                         ->helperText('Por defecto el flujo es por requerimiento / cotización B2B.'),
                     Toggle::make('ai_assistant_enabled')
-                        ->label('Declarar IA activa en BRAVO')
-                        ->helperText('Mantener apagado mientras no esté conectada y probada.'),
+                        ->label('Activar BRAVO con IA')
+                        ->helperText('Requiere OBRAVA_AI_ENABLED=true y MINIMAX_API_KEY configurada. Sin ambos, BRAVO opera en modo determinístico.'),
                     TextInput::make('min_order_amount')
                         ->label('Pedido mínimo comercial ($)')
                         ->numeric()

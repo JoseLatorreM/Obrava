@@ -102,7 +102,7 @@
                                accept=".xlsx,.csv,.pdf"
                                class="w-full text-xs text-[#64748B] file:mr-3 file:rounded-md file:border-0 file:bg-[#0B1F3B] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white">
                         <p class="mt-2 text-[11px] text-[#64748B]">
-                            Por seguridad rechazamos archivos con macros (<code>.xlsm</code> / VBA) y sanitizamos fórmulas activas. Máximo {{ config('obrava.rfq.max_rows', 200) }} filas por carga.
+                            Por seguridad rechazamos archivos con macros (<code>.xlsm</code> / VBA) y sanitizamos fórmulas activas. Máximo {{ config('obrava.attachments.max_rows', 200) }} filas por carga.
                         </p>
                     </div>
 
@@ -125,7 +125,7 @@
                     <div>
                         <p class="text-sm font-extrabold">Guía de BRAVO</p>
                         <p class="text-[11px] text-[#F4C542] font-semibold">
-                            {{ $settings->ai_assistant_enabled ? 'Asistencia activa' : 'Modo determinístico validado' }}
+                            {{ \App\Support\AiStatus::enabled() ? 'Asistencia MiniMax activa' : 'Modo determinístico validado' }}
                         </p>
                     </div>
                 </div>

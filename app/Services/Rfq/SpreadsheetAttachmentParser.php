@@ -10,16 +10,22 @@ use ZipArchive;
 
 class SpreadsheetAttachmentParser
 {
+    public function __construct(
+        private readonly PdfTextExtractor $pdfTextExtractor,
+    ) {}
+
     /**
      * Securely parses .xlsx, .csv, or .pdf attachments:
      * - Rejects macro-enabled files (.xlsm, vbaProject.bin) (AC05).
      * - Enforces row & size limits.
      * - Neutralizes formula injection (=, +, -, @) and detects prompt-injection attempts.
+     * - Extracts PDF text with pdftotext so MiniMax can interpret it.
      *
      * @return array{
      *   scan_status: string,
      *   rows: list<array{source_row: int, sku: ?string, description: string, quantity: ?int, unit: string, brand: ?string, model: ?string, specs: ?string, errors: list<string>, suspicious: bool}>,
-     *   notes: ?string
+     *   notes: ?string,
+     *   text?: ?string
      * }
      */
     public function parse(UploadedFile $file): array
@@ -46,10 +52,15 @@ class SpreadsheetAttachmentParser
         }
 
         if ($ext === 'pdf') {
+            $text = $this->pdfTextExtractor->extract($realPath);
+
             return [
-                'scan_status' => 'baja_confianza',
+                'scan_status' => $text !== null ? 'validado_texto' : 'baja_confianza',
                 'rows' => [],
-                'notes' => 'Documento PDF recibido y almacenado de forma privada; derivado a revisión comercial para verificación de especificaciones.',
+                'notes' => $text !== null
+                    ? 'Texto del PDF extraído y enviado a interpretación; las líneas dudosas pasan a revisión comercial.'
+                    : 'No fue posible extraer texto del PDF; se almacena de forma privada y se deriva a revisión comercial.',
+                'text' => $text,
             ];
         }
 
@@ -177,12 +188,12 @@ class SpreadsheetAttachmentParser
 
     /**
      * @param  list<list<string>>  $matrix
-     * @return array{scan_status: string, rows: list<array<string, mixed>>, notes: ?string}
+     * @return array{scan_status: string, rows: list<array<string, mixed>>, notes: ?string, text: ?string}
      */
     private function normalizeMatrix(array $matrix, int $maxRows): array
     {
         if ($matrix === []) {
-            return ['scan_status' => 'validado', 'rows' => [], 'notes' => 'Archivo vacío.'];
+            return ['scan_status' => 'validado', 'rows' => [], 'notes' => 'Archivo vacío.', 'text' => null];
         }
 
         if (count($matrix) - 1 > $maxRows) {
@@ -258,6 +269,7 @@ class SpreadsheetAttachmentParser
             'scan_status' => 'validado',
             'rows' => $rows,
             'notes' => null,
+            'text' => null,
         ];
     }
 

@@ -50,7 +50,7 @@
                         <div class="flex items-center gap-2">
                             <h2 class="text-base font-extrabold text-[#0B1F3B]">Hola, soy BRAVO</h2>
                             <span class="rounded bg-[#F8FAFC] border border-[#CBD5E1] px-2 py-0.5 text-[10px] font-bold uppercase text-[#64748B]">
-                                {{ $settings->ai_assistant_enabled ? 'IA Asistida' : 'Recepción estructurada' }}
+                                {{ \App\Support\AiStatus::enabled() ? 'IA MiniMax activa' : 'Recepción estructurada' }}
                             </span>
                         </div>
                         <p class="mt-1 text-xs text-[#64748B]">
