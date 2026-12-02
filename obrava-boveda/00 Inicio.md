@@ -19,6 +19,9 @@ Mapa de la plataforma B2B de abastecimiento industrial: producto, arquitectura, 
 >
 > **IA integrada con MiniMax** en tres frentes: interpretación de RFQ (texto y PDF), chat BRAVO por empresa y búsqueda de catálogo en lenguaje natural. El cliente es OpenAI-compatible, usa `MiniMax-M3.1-Flash` y cae a modo determinístico si falla. Ver [[IA y BRAVO]].
 
+> [!todo] Próxima sesión · 2026-12-03
+> Continuamos con **SII / DTE**: certificado, CAF, certificación y boletas 39. Ver [[Continuación SII 2026-12-03]].
+
 ## 01 Producto
 
 - [[Visión general]]
@@ -78,6 +81,7 @@ Mapa de la plataforma B2B de abastecimiento industrial: producto, arquitectura, 
 
 ## Pendientes
 
+- [[Continuación SII 2026-12-03]] — **próxima sesión:** retomar SII/DTE, certificado, CAF y certificación.
 - [[Hallazgos 2026-12-01]] — riesgos y brechas detectadas al documentar.
 - [[Checklist de producción]] — lo que falta antes de publicar.
 

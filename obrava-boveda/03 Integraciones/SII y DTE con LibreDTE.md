@@ -148,6 +148,9 @@ Montos: para DTE 33 usa neto; para 39 usa bruto. El servicio detecta si los íte
 > - **Resolución:** el número de resolución debe ser > 0 en producción; el default es 0.
 > - **Ambiente:** pasar a producción exige cambiar emisor, certificado, CAF y credenciales; no es automático.
 
+> [!todo] Próxima sesión
+> La continuación de SII está planificada en [[Continuación SII 2026-12-03]].
+
 ## Relacionado
 
 - [[Ciclo RFQ → Cotización → Orden]]
