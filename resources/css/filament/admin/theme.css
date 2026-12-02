@@ -1,0 +1,14 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/* OBRAVA.CL V4.2 Filament admin theme */
+:root {
+    --font-family: 'Inter', Arial, ui-sans-serif, system-ui, sans-serif;
+}
+
+.fi-sidebar-header,
+.fi-topbar {
+    border-color: #cbd5e1;
+}

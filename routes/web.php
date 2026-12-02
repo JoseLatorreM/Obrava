@@ -1,0 +1,126 @@
+<?php
+
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\CompanyRegistrationController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\InstitutionalController;
+use App\Http\Controllers\PortalCatalogUploadController;
+use App\Http\Controllers\PortalController;
+use App\Http\Controllers\PublicRfqController;
+use App\Http\Controllers\QuoteController;
+use App\Http\Middleware\EnsureActiveCompanyMembership;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Support\Facades\Route;
+
+// Inicio, catálogo público y secciones V4.2
+Route::get('/', [HomeController::class, 'index'])->name('inicio');
+Route::get('/productos', [CatalogController::class, 'index'])->name('catalogo');
+Route::get('/categoria/{slug}', [CatalogController::class, 'category'])->name('categoria.show');
+Route::get('/producto/{slug}', [CatalogController::class, 'product'])->name('producto.show');
+Route::get('/empresas', [PublicRfqController::class, 'empresas'])->name('empresas.info');
+
+// Solicitud pública de requerimiento / fuera de catálogo (RFQ)
+Route::get('/solicitar-cotizacion', [PublicRfqController::class, 'create'])->name('rfq.public.create');
+Route::post('/solicitar-cotizacion', [PublicRfqController::class, 'store'])->middleware('throttle:10,1')->name('rfq.public.store');
+Route::get('/solicitud-recibida', [PublicRfqController::class, 'recibida'])->name('rfq.recibida');
+
+// Registro empresarial por RUT e invitaciones por departamento (RF-01)
+Route::get('/registro-empresa', [CompanyRegistrationController::class, 'create'])->name('empresa.registro');
+Route::post('/registro-empresa', [CompanyRegistrationController::class, 'store'])->middleware('throttle:6,1')->name('empresa.registro.store');
+Route::get('/invitacion/{token}', [CompanyRegistrationController::class, 'showInvitation'])->name('empresa.invitacion.show');
+Route::post('/invitacion/{token}', [CompanyRegistrationController::class, 'acceptInvitation'])->middleware('throttle:10,1')->name('empresa.invitacion.accept');
+
+// Portal Privado Empresarial B2B (11 secciones oficiales — requiere membresía activa validada en servidor)
+Route::middleware(['auth', EnsureActiveCompanyMembership::class])
+    ->prefix('mi-empresa')
+    ->name('portal.')
+    ->group(function (): void {
+        Route::post('/cambiar-empresa', [PortalController::class, 'switchCompany'])->name('switch-company');
+
+        Route::get('/', [PortalController::class, 'resumen'])->name('resumen');
+        Route::get('/catalogo', [PortalController::class, 'catalogo'])->name('catalogo');
+        Route::post('/catalogo/agregar', [PortalController::class, 'addToRequirement'])->name('catalogo.add');
+        Route::post('/catalogo/vaciar', [PortalController::class, 'clearRequirementBasket'])->name('catalogo.clear');
+
+        // Mis Productos (Vender en OBRAVA: carga masiva Excel/CSV + formulario individual con ficha logística)
+        Route::prefix('mis-productos')->name('mis-productos.')->group(function (): void {
+            Route::get('/', [PortalCatalogUploadController::class, 'index'])->name('index');
+            Route::get('/plantilla-xlsx', [PortalCatalogUploadController::class, 'downloadTemplateXlsx'])->name('template.xlsx');
+            Route::get('/plantilla-csv', [PortalCatalogUploadController::class, 'downloadTemplateCsv'])->name('template.csv');
+            Route::post('/importar', [PortalCatalogUploadController::class, 'uploadPreview'])->name('upload');
+            Route::get('/importaciones/{import}', [PortalCatalogUploadController::class, 'showPreview'])->name('preview');
+            Route::post('/importaciones/{import}/confirmar', [PortalCatalogUploadController::class, 'commitImport'])->name('commit');
+            Route::get('/nuevo', [PortalCatalogUploadController::class, 'create'])->name('create');
+            Route::post('/nuevo', [PortalCatalogUploadController::class, 'store'])->name('store');
+            Route::get('/{offer}/editar', [PortalCatalogUploadController::class, 'edit'])->name('edit');
+            Route::put('/{offer}', [PortalCatalogUploadController::class, 'update'])->name('update');
+        });
+
+        Route::get('/cotizador', [PortalController::class, 'cotizador'])->name('cotizador');
+        Route::get('/cotizador/plantilla', [PortalController::class, 'downloadTemplate'])->name('cotizador.template');
+        Route::post('/cotizador', [PortalController::class, 'storeRfq'])->name('rfq.store');
+        Route::get('/requerimientos/{rfq}', [PortalController::class, 'showRfq'])->name('rfq.show');
+
+        Route::get('/cotizaciones', [PortalController::class, 'cotizaciones'])->name('cotizaciones');
+        Route::get('/cotizaciones/{quote}', [PortalController::class, 'showQuote'])->name('cotizaciones.show');
+        Route::get('/cotizaciones/{quote}/pdf', [PortalController::class, 'downloadQuotePdf'])->name('cotizaciones.pdf');
+        Route::post('/cotizaciones/{quote}/aprobar', [PortalController::class, 'approveQuote'])->name('cotizaciones.approve');
+
+        Route::get('/ordenes', [PortalController::class, 'ordenes'])->name('ordenes');
+        Route::post('/ordenes/{order}/pagar-webpay', [PortalController::class, 'payOrderWithWebpay'])->name('ordenes.webpay');
+        Route::get('/despachos', [PortalController::class, 'despachos'])->name('despachos');
+        Route::get('/facturas', [PortalController::class, 'facturas'])->name('facturas');
+        Route::get('/facturas/{invoice}/pdf', [PortalController::class, 'downloadInvoicePdf'])->name('facturas.pdf');
+        Route::get('/facturas/{invoice}/xml', [PortalController::class, 'downloadInvoiceXml'])->name('facturas.xml');
+        Route::get('/presupuestos', [PortalController::class, 'presupuestos'])->name('presupuestos');
+        Route::get('/reportes', [PortalController::class, 'reportes'])->name('reportes');
+        Route::get('/mi-ejecutivo', [PortalController::class, 'ejecutivo'])->name('ejecutivo');
+
+        Route::get('/configuracion', [PortalController::class, 'configuracion'])->name('configuracion');
+        Route::put('/configuracion/empresa', [PortalController::class, 'updateCompany'])->name('configuracion.company');
+        Route::post('/configuracion/departamentos', [PortalController::class, 'storeDepartment'])->name('configuracion.departments');
+        Route::post('/configuracion/invitar', [PortalController::class, 'inviteMember'])->name('configuracion.invite');
+        Route::delete('/configuracion/miembros/{member}', [PortalController::class, 'revokeMember'])->name('configuracion.revoke');
+    });
+
+// Carrito / cotización y checkout (sujetos a política comercial configurable)
+Route::get('/carrito', [CartController::class, 'index'])->name('carrito.index');
+Route::get('/cotizar', [QuoteController::class, 'create'])->name('cotizacion.create');
+Route::post('/cotizar', [QuoteController::class, 'store'])->name('cotizacion.store');
+Route::get('/cotizacion/{quote}', [QuoteController::class, 'show'])->name('cotizacion.show');
+Route::get('/cotizacion/{quote}/pdf', [QuoteController::class, 'pdf'])->name('cotizacion.pdf');
+
+Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::match(['get', 'post'], '/checkout/webpay/retorno', [CheckoutController::class, 'webpayReturn'])->name('checkout.webpay.return');
+Route::get('/pedido/{order}/confirmacion', [CheckoutController::class, 'confirmation'])->name('checkout.confirmacion');
+
+// Mi cuenta general (redirige a Portal Empresa si tiene membresía activa)
+Route::middleware('auth')->prefix('mi-cuenta')->name('cuenta.')->group(function (): void {
+    Route::get('/', [AccountController::class, 'index'])->name('index');
+    Route::put('/perfil', [AccountController::class, 'updateProfile'])->name('perfil.update');
+    Route::post('/direcciones', [AccountController::class, 'storeAddress'])->name('direcciones.store');
+    Route::delete('/direcciones/{address}', [AccountController::class, 'deleteAddress'])->name('direcciones.destroy');
+});
+
+// Institucional, Webhooks firmados y SEO
+Route::post('/webhooks/{provider}', [PublicRfqController::class, 'webhook'])
+    ->withoutMiddleware([PreventRequestForgery::class])
+    ->name('webhooks.ingest');
+
+Route::get('/conocenos', [InstitutionalController::class, 'conocenos'])->name('conocenos');
+Route::get('/contacto', [InstitutionalController::class, 'contacto'])->name('contacto');
+Route::post('/contacto', [InstitutionalController::class, 'storeContacto'])->middleware('throttle:8,1')->name('contacto.store');
+Route::get('/terminos-y-condiciones', [InstitutionalController::class, 'terminos'])->name('legal.terminos');
+Route::get('/politicas', [InstitutionalController::class, 'politicas'])->name('legal.politicas');
+Route::get('/sitemap.xml', [InstitutionalController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', function () {
+    $body = config('obrava.preview.noindex', true)
+        ? "User-agent: *\nDisallow: /\n"
+        : "User-agent: *\nAllow: /\nSitemap: ".url('/sitemap.xml')."\n";
+
+    return response($body, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+})->name('robots');

@@ -1,0 +1,196 @@
+@extends('layouts.app', ['title' => $product->name, 'metaDescription' => $product->short_description])
+
+@php
+    $settings = app(\App\Settings\SiteSettings::class);
+    $showPrice = $settings->public_prices_enabled || (auth()->user()?->canViewPrivatePrices() ?? false);
+@endphp
+
+@section('content')
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+        <nav class="text-xs text-obrava-acero mb-6 flex flex-wrap items-center gap-2">
+            <a href="{{ route('inicio') }}" class="hover:text-obrava-azul">Inicio</a>
+            <span>/</span>
+            <a href="{{ route('catalogo') }}" class="hover:text-obrava-azul">Catálogo</a>
+            @if ($product->category)
+                <span>/</span>
+                <a href="{{ route('categoria.show', $product->category->slug) }}" class="hover:text-obrava-azul">{{ $product->category->name }}</a>
+            @endif
+            <span>/</span>
+            <span class="font-semibold text-obrava-azul">{{ $product->name }}</span>
+        </nav>
+
+        <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
+            <div class="lg:col-span-6">
+                <div class="aspect-square rounded-[8px] border border-obrava-linea bg-white flex items-center justify-center p-8">
+                    @if ($product->primaryImageUrl())
+                        <img src="{{ $product->primaryImageUrl() }}" alt="{{ $product->name }}" class="max-h-full max-w-full object-contain">
+                    @else
+                        <div class="flex flex-col items-center gap-3 text-obrava-acero">
+                            <img src="{{ asset('images/brand/isotipo/Isotipo_Color_claro.svg') }}" alt="OBRAVA.CL" class="h-20 w-20 opacity-45">
+                            <span class="text-xs font-medium">Fotografía autorizada de proveedor pendiente</span>
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            <div class="lg:col-span-6 space-y-6">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        @if ($product->category)
+                            <x-badge variant="azul">{{ $product->category->name }}</x-badge>
+                        @endif
+                        @if ($product->brand)
+                            <x-badge variant="neutral">{{ $product->brand->name }}</x-badge>
+                        @endif
+                        <span class="font-mono text-obrava-acero">SKU {{ $product->obrava_sku ?: $product->sku }}</span>
+                        @if ($product->mpn)
+                            <span class="font-mono text-obrava-acero">· MPN {{ $product->mpn }}</span>
+                        @endif
+                    </div>
+
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-obrava-azul leading-tight">
+                        {{ $product->name }}
+                    </h1>
+
+                    @if ($product->short_description)
+                        <p class="text-sm text-obrava-acero leading-relaxed">{{ $product->short_description }}</p>
+                    @endif
+                </div>
+
+                <div class="rounded-[8px] border border-obrava-linea bg-white p-5 space-y-3">
+                    @if ($showPrice && $product->price > 0)
+                        <div class="flex items-baseline justify-between gap-4">
+                            <div>
+                                <p class="text-3xl font-extrabold text-obrava-azul">
+                                    ${{ number_format($product->price, 0, ',', '.') }}
+                                </p>
+                                <p class="text-xs text-obrava-acero mt-0.5">Precio neto B2B por {{ $product->unit }} · + IVA ({{ $settings->tax_rate }}%)</p>
+                            </div>
+                            @if (($product->stock ?? 0) > 0)
+                                <x-badge variant="success">Disponible para cotizar</x-badge>
+                            @else
+                                <x-badge variant="amarillo">Sujeto a revalidación</x-badge>
+                            @endif
+                        </div>
+
+                        <div class="pt-2 flex flex-wrap gap-3">
+                            <livewire:add-to-cart-button :product-id="$product->id" />
+                            @if (auth()->user()?->activeMembership())
+                                <form method="POST" action="{{ route('portal.catalogo.add') }}">
+                                    @csrf
+                                    <input type="hidden" name="product_id" value="{{ $product->id }}">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <x-button type="submit" variant="secondary" size="lg">+ Agregar a requerimiento B2B</x-button>
+                                </form>
+                            @endif
+                        </div>
+                    @else
+                        <div class="space-y-3">
+                            <p class="text-sm font-bold text-obrava-azul">
+                                Precios privados para empresas registradas y verificadas.
+                            </p>
+                            <p class="text-xs text-obrava-acero">
+                                Unidad de venta: <strong>{{ $product->unit }}</strong>. Registra tu empresa gratis con RUT o solicita una cotización directa.
+                            </p>
+                            <div class="flex flex-wrap gap-3 pt-1">
+                                <x-button variant="primary" :href="route('rfq.public.create', ['producto' => ($product->obrava_sku ?: $product->sku).' - '.$product->name])">
+                                    Solicitar cotización
+                                </x-button>
+                                @guest
+                                    @if (config('obrava.preview.company_registration_enabled', false))
+                                        <x-button variant="secondary" :href="route('empresa.registro')">
+                                            Crear cuenta empresa
+                                        </x-button>
+                                    @else
+                                        <x-button variant="secondary" :href="route('contacto')">
+                                            Solicitar acceso empresa
+                                        </x-button>
+                                    @endif
+                                @endguest
+                            </div>
+                        </div>
+                    @endif
+
+                    <p class="text-xs text-obrava-acero border-t border-obrava-linea pt-3">
+                        El stock informado no constituye reserva automática; disponibilidad, plazos y despacho se revalidan antes de comprometer.
+                    </p>
+                </div>
+
+                @if ($product->hasShippingDimensions())
+                    <div class="rounded-[8px] border border-obrava-linea bg-obrava-superficie p-4 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h2 class="text-xs font-extrabold uppercase tracking-wider text-obrava-azul">Ficha logística y despacho</h2>
+                            @if ($product->origin_commune)
+                                <span class="text-xs text-obrava-acero">Origen bodega: <strong class="text-obrava-azul">{{ $product->origin_commune }}{{ $product->origin_region ? ', '.$product->origin_region : '' }}</strong></span>
+                            @endif
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+                            <div class="rounded bg-white border border-obrava-linea px-3 py-2">
+                                <span class="block text-[11px] text-obrava-acero">Dimensiones bulto</span>
+                                <strong class="font-mono text-obrava-azul">{{ $product->length_cm }} × {{ $product->width_cm }} × {{ $product->height_cm }} cm</strong>
+                            </div>
+                            <div class="rounded bg-white border border-obrava-linea px-3 py-2">
+                                <span class="block text-[11px] text-obrava-acero">Peso bruto</span>
+                                <strong class="font-mono text-obrava-azul">{{ $product->weight_kg }} kg</strong>
+                            </div>
+                            <div class="rounded bg-white border border-obrava-linea px-3 py-2">
+                                <span class="block text-[11px] text-obrava-acero">Peso tarifable courier</span>
+                                <strong class="font-mono text-obrava-azul">{{ $product->billableWeightKg() }} kg</strong>
+                            </div>
+                        </div>
+
+                        @if ($product->is_fragile || $product->is_hazardous || ! $product->is_stackable || $product->requires_pallet_or_crane)
+                            <div class="flex flex-wrap gap-1.5 pt-1">
+                                @if ($product->is_fragile)
+                                    <span class="rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900">Manipulación frágil</span>
+                                @endif
+                                @if ($product->is_hazardous)
+                                    <span class="rounded border border-red-300 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-900">Carga peligrosa (IMO)</span>
+                                @endif
+                                @if (! $product->is_stackable)
+                                    <span class="rounded border border-obrava-linea bg-white px-2 py-0.5 text-[11px] font-semibold text-obrava-azul">No apilable</span>
+                                @endif
+                                @if ($product->requires_pallet_or_crane)
+                                    <span class="rounded border border-indigo-300 bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-900">Requiere pallet / grúa</span>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+                @endif
+
+                @if ($product->description)
+                    <div class="border-t border-obrava-linea pt-5">
+                        <h2 class="text-base font-extrabold text-obrava-azul mb-2">Descripción</h2>
+                        <p class="text-sm text-obrava-azul/90 leading-relaxed whitespace-pre-line">{{ $product->description }}</p>
+                    </div>
+                @endif
+
+                @if ($product->attributes->isNotEmpty())
+                    <div class="border-t border-obrava-linea pt-5">
+                        <h2 class="text-base font-extrabold text-obrava-azul mb-3">Especificaciones técnicas</h2>
+                        <dl class="divide-y divide-obrava-linea rounded-[8px] border border-obrava-linea bg-white overflow-hidden text-sm">
+                            @foreach ($product->attributes as $attribute)
+                                <div class="grid grid-cols-2 px-4 py-2.5 odd:bg-obrava-superficie">
+                                    <dt class="font-semibold text-obrava-acero">{{ $attribute->name }}</dt>
+                                    <dd class="font-medium text-obrava-azul">{{ $attribute->value }}</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        @if ($related->isNotEmpty())
+            <section class="mt-14 border-t border-obrava-linea pt-10">
+                <h2 class="text-xl font-extrabold text-obrava-azul mb-5">Productos relacionados</h2>
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    @foreach ($related as $item)
+                        <x-product-card :product="$item" />
+                    @endforeach
+                </div>
+            </section>
+        @endif
+    </div>
+@endsection

@@ -1,0 +1,133 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/*
+ * OBRAVA.CL V4.2 — Industrial Tech / Geometría de conexión
+ * Fuente de verdad: MANUAL_DE_MARCA.md y Kit web V4.2 (obrava-tokens.css / tokens.json)
+ */
+:root {
+    --ob-navy: #0B1F3B;
+    --ob-yellow: #F4C542;
+    --ob-yellow-hover: #E9B834;
+    --ob-steel: #64748B;
+    --ob-white: #FFFFFF;
+    --ob-surface: #F8FAFC;
+    --ob-text: #0B1F3B;
+    --ob-border: #CBD5E1;
+    --ob-font: 'Inter', Arial, sans-serif;
+    --ob-display: 'Inter Display', 'Inter', Arial, sans-serif;
+    --ob-campaign: 'Roboto Condensed', 'Inter', Arial, sans-serif;
+    --ob-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --ob-radius: 8px;
+    --ob-space: 8px;
+}
+
+@theme {
+    --font-sans: 'Inter', Arial, ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Inter Display', 'Inter', Arial, sans-serif;
+    --font-campaign: 'Roboto Condensed', 'Inter', Arial, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --color-obrava-azul: #0b1f3b;
+    --color-obrava-azul-800: #163256;
+    --color-obrava-azul-700: #243d5d;
+    --color-obrava-amarillo: #f4c542;
+    --color-obrava-amarillo-600: #e9b834;
+    --color-obrava-amarillo-50: #fff7d9;
+    --color-obrava-acero: #64748b;
+    --color-obrava-grafito: #0b1f3b;
+    --color-obrava-gris: #64748b;
+    --color-obrava-superficie: #f8fafc;
+    --color-obrava-niebla: #f8fafc;
+    --color-obrava-linea: #cbd5e1;
+}
+
+@layer base {
+    html {
+        @apply bg-obrava-superficie font-sans text-obrava-azul antialiased;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        font-family: var(--ob-display);
+        @apply font-extrabold tracking-tight text-obrava-azul;
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+        outline: 3px solid #c58c00;
+        outline-offset: 2px;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    .ob-hero-v42 {
+        background-color: #0b1f3b;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .ob-hero-v42::before {
+        content: '';
+        position: absolute;
+        right: -12%;
+        top: -48%;
+        width: 55%;
+        height: 190%;
+        background: linear-gradient(145deg, #16385e, #0b1f3b 65%);
+        transform: skewX(-29deg);
+        border-left: 1px solid #567391;
+        pointer-events: none;
+    }
+
+    .ob-hero-v42::after {
+        content: '';
+        position: absolute;
+        right: -8%;
+        bottom: -60%;
+        width: 23%;
+        height: 155%;
+        background: #f4c542;
+        transform: skewX(-29deg);
+        pointer-events: none;
+    }
+
+    .prose-obrava {
+        @apply text-[15px] leading-7 text-obrava-azul;
+    }
+
+    .prose-obrava h2 {
+        @apply mt-8 mb-3 text-2xl font-extrabold;
+    }
+
+    .prose-obrava h3 {
+        @apply mt-6 mb-2 text-lg font-bold;
+    }
+
+    .prose-obrava p {
+        @apply mb-4 text-obrava-azul/90;
+    }
+
+    .prose-obrava ul {
+        @apply mb-4 list-disc pl-6;
+    }
+
+    .prose-obrava ol {
+        @apply mb-4 list-decimal pl-6;
+    }
+
+    .prose-obrava a {
+        @apply font-semibold text-obrava-azul underline decoration-obrava-amarillo decoration-2 underline-offset-4;
+    }
+}
