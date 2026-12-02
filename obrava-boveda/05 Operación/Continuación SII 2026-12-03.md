@@ -10,65 +10,99 @@ aliases:
 updated: 2026-12-02
 ---
 
-# Continuación SII · 2026-12-03
+# Continuación SII · certificación de facturas
 
-> [!todo] Objetivo de la próxima sesión
-> Retomar la integración **SII / DTE** y dejar definido el camino a certificación y producción. La IA MiniMax ya quedó implementada y desplegada en la rama `ia-y-sii`; lo pendiente es tributario.
+> [!success] Estado al 2026-12-02
+> La certificación de **facturas 33/61/56 y guías 52** está aprobada hasta **muestras impresas**. Solo falta que el SII revise las muestras (1–3 días hábiles) y se declare el cumplimiento.
 
-## Estado al cierre del 2026-12-02
+## Etapas completadas
 
-- `SII_ENABLED=false` en el `.env` local.
-- `SII_ENVIRONMENT=certificacion` por defecto.
-- El emisor se crea desde `config/sii.php` si no existe uno activo.
-- **No hay certificado `.pfx` cargado** ni CAF en la base local.
-- La emisión 33/39/61, firma, TED, PDF y sobre EnvioDTE están implementados en el módulo `app/Services/Sii`.
-- **Boletas 39 ya tienen canal REST** (`SiiBoletaService`: semilla, token firmado, envío a pangal/rahue y consulta de estado). Falta probarlo contra el SII.
-- El estado SII ahora se interpreta con `resume`/`resumen` (`accepted`, `rejected`, `repairs`), no solo con `EPR`.
-- Los CAF se validan por RUT, ambiente (`IDK 300`), vencimiento y folios ya emitidos.
-- **Guía de despacho (52)** implementada: se emite antes de la factura, con datos de transporte y referencia desde la factura 33.
-- **Canal de venta solo empresas**: `/register` redirige a `/registro-empresa`; boleta 39 queda deshabilitada.
-- **Facturas**: permiso `can_view_invoices` independiente de precios; en crédito se factura al confirmar la orden.
-- Los tests de SII/Webpay existen pero no se ejecutaron.
-- La rama `ia-y-sii` está subida; la PR sigue pendiente de merge.
+| Etapa | TrackID / revisión | Estado |
+|---|---|---|
+| Set básico (33×4, 61×3, 56×1) | `0265080916` | 8/8 aceptados — REVISADO CONFORME |
+| Set guía de despacho (52×3) | `0265081184` | 3/3 aceptados — REVISADO CONFORME |
+| Libro de ventas | `0265081282` | Aprobado (LOK) |
+| Libro de compras | `0265081280` | Aprobado (LOK) |
+| Libro de guías | `0265081284` | Aprobado (LOK) |
+| Simulación (33×4, 61×3, 56×1, 52×3) | `0265082022` | 11/11 aceptados — aprobada |
+| Intercambio | 3 XML | Confirmado; avanzó a DOCUMENTOS IMPRESOS |
+| Muestras impresas | Revisión `281834` (34 PDFs) | POR REVISAR |
 
-## Preguntas para cerrar el alcance
+## Cómo retomar
 
-1. ¿Ambiente objetivo primero: **certificación** o **producción**?
-2. ¿RUT emisor, razón social, giro, ACTECO, dirección, comuna y resolución definitivos?
-3. ¿Certificado digital `.pfx`/`.p12` vigente y contraseña? (No subir a git.)
-4. ¿Qué CAF están disponibles: 33, 39, 61? ¿Folios desde/hasta?
-5. ¿Se emitirán **boletas 39**? Si sí, hay que implementar el canal REST.
-6. ¿La certificación SII ya se inició? ¿En qué etapa está?
-7. ¿Facturación automática al pagar (`SII_AUTO_ISSUE_ON_PAYMENT`) o manual?
-8. ¿Envío automático al SII (`SII_AUTO_SEND_TO_SII`) o revisión previa?
-
-## Primeros pasos sugeridos
+El runner vive fuera del repositorio, en `/tmp/sii-lookup/obrava-cert.mjs`. El estado persistente está en `storage/app/private/sii/certificacion/state/`.
 
 ```bash
-php artisan migrate:status
-php artisan obrava:test-ai   # solo para confirmar que la IA sigue operativa
+cd /tmp/sii-lookup
+export DATADIR=/tmp/sii-lookup/.data
+export SII_FCH_RESOL=2026-12-02
 ```
 
-Luego, en el admin:
+Consultar el estado de las muestras (no vuelve a subir nada):
 
-1. **Facturación SII → Emisor y Firma Digital**: cargar datos legales y certificado.
-2. **Facturación SII → Folios CAF SII**: cargar CAF de certificación (33, 39, 52 y 61).
-3. Emitir una **Guía de Despacho 52** desde una orden de despacho y verificar PDF, XML, TED y TrackID.
-4. Emitir un **DTE 33** de prueba desde una orden y verificar que referencie la guía y que el PDF, XML, TED y TrackID estén correctos.
-5. Probar **Nota de Crédito 61** contra la factura anterior.
-6. Definir y ejecutar la etapa de certificación que corresponda.
-7. Recién después, evaluar boletas 39 y paso a producción.
+```bash
+node obrava-cert.mjs muestras-estado
+```
+
+Cuando el portal deje de decir `POR REVISAR`, declarar el cumplimiento:
+
+```bash
+node obrava-cert.mjs cerrar
+```
+
+Si el SII responde que aún está en `DOCUMENTOS IMPRESOS`, no es un error: todavía no terminó la revisión manual.
+
+### Respaldo del runner
+
+Dejé una copia durable (no versionada) en `storage/app/private/sii/certificacion/backup/`:
+
+- `obrava-cert.mjs`
+- `package.json` (fija `@devlas/dte-sii@2.29.1`)
+- `data/` (CAFs, sesión y debug del SII)
+
+Si `/tmp/sii-lookup` ya no existe, se reconstruye con:
+
+```bash
+mkdir -p /tmp/sii-lookup && cd /tmp/sii-lookup
+cp /Users/thomaslanderos/Desktop/Obrava/storage/app/private/sii/certificacion/backup/package.json .
+npm install
+cp /Users/thomaslanderos/Desktop/Obrava/storage/app/private/sii/certificacion/backup/obrava-cert.mjs .
+cp -R /Users/thomaslanderos/Desktop/Obrava/storage/app/private/sii/certificacion/backup/data .data
+```
+
+El estado de la certificación (TrackIDs, folios, sesión) vive igualmente en `storage/app/private/sii/certificacion/state/`.
+
+## Reglas que evitaron los rechazos
+
+1. **No ejecutar `cafs` como etapa separada.** Deja los CAF en disco; al arrancar `basico` la librería los anula por falta de cupo y luego reutiliza el CAF anulado, produciendo `Folio DTE Anulado`. Cada etapa debe pedir y usar sus CAF en el mismo proceso.
+2. **La simulación usa solo `setBasico` + `setGuiaDespacho`.** Incluir factura exenta (34) y factura de compra (46) exige 4 folios 56 y el SII autoriza 3. El giro solo usa 33, 61, 56 y 52.
+3. **Carátula de certificación:** `FchResol = 2026-12-02` (fecha de postulación) y `NroResol = 0`. `2026-11-25` produce `RCT`.
+4. **Dirección aceptada:** `AV NUEVA PROVIDENCIA 1945 OF 807`.
+
+## Datos del emisor
+
+- RUT: `78.565.593-1` — OBRAVA SPA.
+- Dirección: `AV NUEVA PROVIDENCIA 1945 OF 807`, PROVIDENCIA, SANTIAGO.
+- Certificado: Víctor Nicolás Silva Mansilla, RUT `18.558.982-K`, vence `2027-11-25`.
+- Ambiente: `certificacion` (Maullín).
+- En la base local: `resolucion_fecha = 2026-12-02`, `resolucion_numero = 0`, `environment = certificacion`.
+
+## Pendientes después de la certificación
+
+1. **Declaración de Cumplimiento** cuando el SII apruebe las muestras.
+2. **Producción:** cargar CAF reales, cambiar `environment` a `produccion`, usar la resolución real de la empresa y `SII_ENABLED=true`.
+3. **Boletas 39:** no se certificaron. La postulación tiene un set de boletas pendiente, pero el plazo de 24 h no empezó porque no se descargó CAF 39. El canal de venta es solo empresas; dejar boletas fuera salvo decisión contraria.
+4. Los sets opcionales de **factura exenta (34)** y **factura de compra (46)** quedaron sin certificar; el portal no los exigió para avanzar.
 
 ## Archivos y notas clave
 
-- `app/Services/Sii/SiiDteService.php`
-- `app/Filament/Pages/ManageSiiSettings.php`
-- `app/Filament/Resources/InvoiceRefResource.php`
-- `config/sii.php`
-- `database/migrations/2026_11_30_000001_create_sii_dte_tables_and_upgrade_invoices.php`
+- `/tmp/sii-lookup/obrava-cert.mjs` — runner de certificación por etapas (fuera del repo).
+- `storage/app/private/sii/certificacion/state/` — estado, TrackIDs, folios usados y anulados.
+- `storage/app/private/sii/certificacion/run/` — XML, PDFs, muestras y rastro HTTP.
+- `storage/app/private/sii/certificacion/certificado.pfx` y `.cert-password`.
+- [[2026-12-02 Certificación SII facturas]] — bitácora detallada.
 - [[SII y DTE con LibreDTE]]
 - [[Checklist de producción]]
-- [[Migraciones 2026-12-02]]
 
 ## Reglas para la sesión
 
@@ -76,10 +110,11 @@ Luego, en el admin:
 - **No** emitir documentos reales sin certificación y respaldo.
 - **No** commitear `.pfx`, `.p12`, CAF ni contraseñas.
 - Probar primero en **certificación** (Maullín) y con CAF de prueba.
-- Documentar en esta misma nota o en una bitácora lo que se avance.
+- Documentar en esta misma nota o en la bitácora lo que se avance.
 
 ## Relacionado
 
+- [[2026-12-02 Certificación SII facturas]]
 - [[SII y DTE con LibreDTE]]
 - [[Checklist de producción]]
 - [[2026-12-02 Integración MiniMax]]

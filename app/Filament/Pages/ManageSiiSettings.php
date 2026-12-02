@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Enums\UserRole;
 use App\Models\SiiEmitter;
 use App\Rules\ValidRut;
+use App\Services\Sii\SiiCafRequestService;
 use App\Services\Sii\SiiDteService;
 use BackedEnum;
 use Filament\Forms\Components\DatePicker;
@@ -19,6 +20,9 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Throwable;
 use UnitEnum;
 
 class ManageSiiSettings extends Page implements HasForms
@@ -29,9 +33,9 @@ class ManageSiiSettings extends Page implements HasForms
 
     protected static string|UnitEnum|null $navigationGroup = 'Facturación SII';
 
-    protected static ?string $navigationLabel = 'Emisor y Firma Digital';
+    protected static ?string $navigationLabel = 'Emisor, Certificado y CAF';
 
-    protected static ?string $title = 'Configuración Tributaria SII y Certificado Digital (.pfx)';
+    protected static ?string $title = 'Facturación Electrónica: Emisor, Certificado Digital y Folios CAF';
 
     protected string $view = 'filament.pages.manage-sii-settings';
 
@@ -39,6 +43,10 @@ class ManageSiiSettings extends Page implements HasForms
      * @var array<string, mixed>|null
      */
     public ?array $data = [];
+
+    public string $cafDteType = '33';
+
+    public string $cafQuantity = '50';
 
     public static function canAccess(): bool
     {
@@ -48,6 +56,7 @@ class ManageSiiSettings extends Page implements HasForms
     public function mount(SiiDteService $sii): void
     {
         $emitter = $sii->activeEmitter();
+        $this->cafQuantity = (string) config('sii.caf_request.default_folios', 50);
 
         $this->form->fill([
             'environment' => $emitter->environment,
@@ -191,6 +200,72 @@ class ManageSiiSettings extends Page implements HasForms
 
         Notification::make()
             ->title('Configuración tributaria SII guardada correctamente')
+            ->success()
+            ->send();
+    }
+
+    /**
+     * @return array<int, array{type: int, label: string, remaining: int, can_request: bool, message: string}>
+     */
+    public function cafStatus(): array
+    {
+        return app(SiiCafRequestService::class)->status($this->emitter);
+    }
+
+    public function requestCaf(): void
+    {
+        $maximum = max(1, (int) config('sii.caf_request.max_folios', 200));
+
+        $validator = Validator::make(
+            ['dte_type' => $this->cafDteType, 'quantity' => $this->cafQuantity],
+            [
+                'dte_type' => ['required', 'integer', Rule::in(SiiCafRequestService::REQUESTABLE_TYPES)],
+                'quantity' => ['required', 'integer', 'min:1', "max:{$maximum}"],
+            ],
+            [
+                'dte_type.in' => 'Selecciona un tipo de documento válido.',
+                'quantity.*' => "La cantidad de folios debe estar entre 1 y {$maximum}.",
+            ],
+        );
+
+        if ($validator->fails()) {
+            Notification::make()
+                ->title('Revisa los datos de la solicitud')
+                ->body((string) $validator->errors()->first())
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $data = $validator->validated();
+
+        try {
+            $caf = app(SiiCafRequestService::class)->request(
+                (int) $data['dte_type'],
+                (int) $data['quantity'],
+                auth()->id(),
+            );
+        } catch (Throwable $exception) {
+            Notification::make()
+                ->title('No se pudo solicitar el CAF al SII')
+                ->body($exception->getMessage())
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $granted = ($caf->folio_hasta - $caf->folio_desde) + 1;
+        $message = "Tipo {$caf->dte_type}: folios {$caf->folio_desde} al {$caf->folio_hasta}.";
+
+        if ($granted < (int) $data['quantity']) {
+            $message .= " El SII autorizó {$granted} de {$data['quantity']} folios solicitados.";
+        }
+
+        Notification::make()
+            ->title('CAF solicitado y registrado')
+            ->body($message)
             ->success()
             ->send();
     }

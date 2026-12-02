@@ -57,7 +57,7 @@ El emisor se crea automáticamente desde `config('sii.*')` si no existe uno acti
 - Guarda el archivo en `storage/app/private/sii/certs` y la contraseña cifrada.
 - Deja auditoría.
 
-La página **Admin → Facturación SII → Emisor y Firma Digital** permite cargar o renovar el certificado y editar los datos legales y las automatizaciones.
+La página **Admin → Facturación SII → Emisor, Certificado y CAF** permite cargar o renovar el certificado, editar los datos legales y las automatizaciones, y solicitar folios CAF directamente al SII.
 
 ## Carga de CAF
 
@@ -70,6 +70,19 @@ La página **Admin → Facturación SII → Emisor y Firma Digital** permite car
 - Deja auditoría.
 
 Los folios se muestran en **Admin → Folios CAF SII** con rango, próximo folio, disponibles y vencimiento.
+
+### Solicitud directa de folios al SII
+
+Desde **Admin → Facturación SII → Emisor, Certificado y CAF** se puede pedir un CAF nuevo directamente al portal del SII usando el certificado ya cargado, sin intermediarios ni Node.
+
+- **Regla:** solo se permite solicitar cuando el tipo de documento tiene **1 o 0 folios disponibles**. Con 2 o más, la interfaz y `SiiCafRequestService` bloquean la operación para evitar que el SII racione folios o bloquee el timbraje.
+- **Implementación:** `SiiCafRequestService` coordina la regla y el registro; `SiiCafSolicitor` replica el formulario del portal y `SiiPortalHttpClient` hace el transporte HTTPS con mTLS. Viven en `app/Services/Sii/Caf/`.
+- **Flujo:** sesión con certificado → selección de tipo → confirmación de folio inicial → descarga del XML → `registerCafXml()` → `AuditEvent`.
+- **Sesión:** la cookie del SII se reutiliza hasta 90 minutos en `storage/app/private/sii/sessions`. Si la sesión expira o el SII limita las sesiones, se limpia y se informa.
+- **Diagnóstico:** el HTML de cada paso se guarda en `storage/app/private/sii/caf-requests/` (no versionado).
+- **Tipos habilitados:** 33, 34, 52, 56 y 61.
+- **Variables:** `SII_CAF_MAX_FOLIOS`, `SII_CAF_DEFAULT_FOLIOS`, `SII_CAF_REQUEST_TIMEOUT`, `SII_CAF_CONNECT_TIMEOUT`, `SII_CAF_MAX_EXECUTION_SECONDS`.
+- Si el SII responde “rango ya autorizado”, se intenta recuperar el XML automáticamente; si no se puede, el mensaje indica descargarlo desde el portal y subirlo.
 
 ## Emisión de DTE
 
@@ -142,7 +155,7 @@ Montos: para DTE 33 usa neto; para 39 usa bruto. El servicio detecta si los íte
 
 > [!warning] Antes de certificar
 > - **Boletas 39:** el canal REST está implementado; falta probarlo contra `pangal` con un CAF de certificación.
-> - **Certificación SII:** no hay evidencia en el repositorio de sets de prueba, libros de compras/ventas ni declaración de cumplimiento.
+> - **Certificación SII:** en curso (2026-12-02): sets básico y guías conformes, libros aprobados, simulación aprobada e intercambio confirmado. Muestras impresas en revisión manual; falta la Declaración de Cumplimiento.
 > - **Reintentos:** el envío tiene 3 reintentos, pero no hay cola ni job programado para reintentar sobres fallidos.
 > - **Monitoreo:** no hay alerta automática por folios bajos, certificado por vencer o DTE rechazado (solo señales visuales en el admin).
 > - **Resolución:** el número de resolución debe ser > 0 en producción; el default es 0.
@@ -184,6 +197,30 @@ Cambios de comportamiento:
 - **Migración**: `2026_12_02_000001_add_cedible_pdf_to_invoice_refs.php` agrega `private_cedible_pdf_path`.
 
 Pendiente de los siguientes bloques: jobs de envío/reintento y monitoreo (C), y CLI de certificación (D). El descuento global se emite como monto (`$`), no como porcentaje.
+
+## Actualización 2026-12-02 · certificación SII en curso (33/61/56/52)
+
+Se ejecutó la certificación real en Maullín con el emisor `78.565.593-1` y el certificado de Víctor Silva (`18.558.982-K`). El runner por etapas vive fuera del repositorio (`/tmp/sii-lookup/obrava-cert.mjs`) y el estado en `storage/app/private/sii/certificacion/state/`.
+
+| Etapa | TrackID / revisión | Estado |
+|---|---|---|
+| Set básico (33×4, 61×3, 56×1) | `0265080916` | REVISADO CONFORME |
+| Set guía de despacho (52×3) | `0265081184` | REVISADO CONFORME |
+| Libro ventas / compras / guías | `0265081282` / `0265081280` / `0265081284` | Aprobados (LOK) |
+| Simulación (33×4, 61×3, 56×1, 52×3) | `0265082022` | Aprobada (11/11) |
+| Intercambio | 3 XML | Confirmado; avanzó a DOCUMENTOS IMPRESOS |
+| Muestras impresas | Revisión `281834` (34 PDFs) | POR REVISAR (manual, 1-3 días) |
+
+Datos ajustados en el emisor:
+
+- `resolucion_fecha = 2026-12-02` (fecha de postulación) y `resolucion_numero = 0`. Con `2026-11-25` el SII rechazaba la carátula con `RCT`.
+- `direccion_origen = AV NUEVA PROVIDENCIA 1945 OF 807`, la que el SII aceptó.
+- Los sets opcionales de factura exenta (34) y factura de compra (46) quedaron sin certificar; el giro solo usa 33/61/56/52.
+
+Pendiente:
+
+- Esperar la revisión manual de muestras y ejecutar la Declaración de Cumplimiento (`pe_avance7`). El SII la bloquea hasta aprobar las muestras.
+- Antes de emitir en producción: cargar CAF de producción, cambiar `environment` a `produccion` y usar la resolución real de la empresa.
 
 ## Guía de despacho (DTE 52)
 

@@ -106,12 +106,16 @@ class SiiCafService
             ->where('rut_emisor', $rutEmisor)
             ->where('is_active', true)
             ->whereColumn('next_folio', '<=', 'folio_hasta')
+            ->where(static function ($query): void {
+                $query->whereNull('expires_date')
+                    ->orWhereDate('expires_date', '>=', now()->toDateString());
+            })
             ->orderBy('folio_desde')
             ->lockForUpdate()
             ->first();
 
         if (! $caf || ! $caf->isUsable()) {
-            throw new DomainException("No hay folios CAF vigentes disponibles para DTE {$dteType} en ambiente [{$emitter->environment}] (RUT {$rutEmisor}). Carga un archivo CAF XML en Administración → Folios CAF SII.");
+            throw new DomainException("No hay folios CAF vigentes disponibles para DTE {$dteType} en ambiente [{$emitter->environment}] (RUT {$rutEmisor}). Solicítalos al SII en Administración → Facturación SII o carga el XML manualmente.");
         }
 
         $allocatedFolio = $caf->next_folio;

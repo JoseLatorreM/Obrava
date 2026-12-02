@@ -19,8 +19,11 @@ Mapa de la plataforma B2B de abastecimiento industrial: producto, arquitectura, 
 >
 > **IA integrada con MiniMax** en tres frentes: interpretación de RFQ (texto y PDF), chat BRAVO por empresa y búsqueda de catálogo en lenguaje natural. El cliente es OpenAI-compatible, usa `MiniMax-M3.1-Flash` y cae a modo determinístico si falla. Ver [[IA y BRAVO]].
 
-> [!todo] Próxima sesión · 2026-12-03
-> Continuamos con **SII / DTE**: certificado, CAF, certificación y boletas 39. Ver [[Continuación SII 2026-12-03]].
+> [!todo] Próxima sesión
+> **SII / DTE:** facturas 33/61/56 y guías 52 ya certificadas hasta **muestras impresas**. Falta la revisión manual del SII y la Declaración de Cumplimiento. Ver [[Continuación SII 2026-12-03]].
+
+> [!success] CAF directo al SII
+> El panel admin ya permite **solicitar folios CAF directamente al SII** con el certificado cargado, sin Node ni intermediarios. Solo se habilita cuando el tipo de documento tiene **1 o 0 folios disponibles**. Ver [[SII y DTE con LibreDTE]].
 
 ## 01 Producto
 
