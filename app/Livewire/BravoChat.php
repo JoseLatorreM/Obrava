@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Services\Ai\Chat\BravoChatService;
+use App\Services\Ai\Rfq\Contracts\RfqLineInterpreter;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Component;
@@ -79,6 +80,109 @@ class BravoChat extends Component
         $this->messages = [];
         $this->error = null;
         $this->dispatch('bravo-message-added');
+    }
+
+    public function sendToQuoter(BravoChatService $chat, RfqLineInterpreter $interpreter): void
+    {
+        $user = auth()->user();
+        $company = $user?->activeCompany();
+        $membership = $user?->activeMembership();
+
+        abort_unless($user && $company && $membership, 403);
+
+        if (! $membership->role->canCreateRfq()) {
+            $this->error = 'Tu rol actual no permite crear requerimientos.';
+
+            return;
+        }
+
+        $conversation = $chat->conversationFor($user, $company);
+
+        $transcript = $chat->messagesFor($conversation)
+            ->filter(fn ($message): bool => trim($message->content) !== '')
+            ->slice(-10)
+            ->map(fn ($message): string => ($message->role === 'user' ? 'USUARIO: ' : 'BRAVO: ').$message->content)
+            ->implode("\n\n");
+
+        if (trim($transcript) === '') {
+            $this->error = 'Todavía no hay una conversación para convertir en requerimiento.';
+
+            return;
+        }
+
+        $rateKey = 'bravo-quote:'.$user->id;
+
+        if (RateLimiter::tooManyAttempts($rateKey, 10)) {
+            $this->error = 'Has preparado demasiadas cotizaciones seguidas. Espera un minuto.';
+
+            return;
+        }
+
+        RateLimiter::hit($rateKey, 60);
+        $this->error = null;
+
+        try {
+            $lines = $interpreter->interpret($transcript, $company->business_name);
+
+            if ($lines === []) {
+                $this->error = 'No pude identificar productos en la conversación. Indícame cantidades y productos y vuelve a intentarlo.';
+
+                return;
+            }
+
+            $draft = collect($lines)
+                ->map(fn (array $line): string => $this->formatQuoteLine($line))
+                ->filter()
+                ->implode("\n");
+
+            session()->put("bravo_quote_text_{$company->id}", $draft);
+
+            $this->redirect(route('portal.cotizador'));
+        } catch (Throwable $e) {
+            report($e);
+            $this->error = 'No pude preparar el requerimiento. Intenta nuevamente o usa el Cotizador manual.';
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $line
+     */
+    private function formatQuoteLine(array $line): string
+    {
+        $description = trim((string) ($line['description'] ?? ''));
+
+        if ($description === '') {
+            return '';
+        }
+
+        $quantity = max(1, (int) ($line['quantity'] ?? 1));
+        $unit = trim((string) ($line['unit'] ?? 'unidad')) ?: 'unidad';
+        $sku = trim((string) ($line['sku'] ?? ''));
+        $brand = trim((string) ($line['brand'] ?? ''));
+        $model = trim((string) ($line['model'] ?? ''));
+        $specs = trim((string) ($line['specs'] ?? ''));
+
+        $parts = [(string) $quantity, $unit];
+
+        if ($sku !== '') {
+            $parts[] = $sku;
+        }
+
+        $parts[] = $description;
+
+        if ($brand !== '') {
+            $parts[] = $brand;
+        }
+
+        if ($model !== '' && ! str_contains(mb_strtolower($description), mb_strtolower($model))) {
+            $parts[] = $model;
+        }
+
+        if ($specs !== '' && ! str_contains(mb_strtolower($description), mb_strtolower($specs))) {
+            $parts[] = $specs;
+        }
+
+        return trim(implode(' ', $parts));
     }
 
     public function useSuggestion(string $text): void

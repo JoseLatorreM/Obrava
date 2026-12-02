@@ -69,6 +69,7 @@ Métricas calculadas en servidor por empresa:
 - Contexto: empresa, rol, visibilidad de precios, conteos de RFQ/cotizaciones/órdenes, últimas órdenes y hasta 5 productos del catálogo.
 - Rate limit 20 mensajes/min; máximo 2.000 caracteres por mensaje.
 - No crea RFQ ni órdenes: guía al Cotizador.
+- Botón **“Preparar cotización”**: convierte la conversación en un listado editable y precarga el Cotizador.
 - Ver [[IA y BRAVO]].
 
 ## Mis productos (vender en OBRAVA)

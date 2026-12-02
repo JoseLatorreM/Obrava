@@ -105,6 +105,22 @@ flowchart LR
 - Rate limit: **30 búsquedas/minuto por usuario**.
 - No hay embeddings ni búsqueda semántica vectorial: es interpretación de intención + SQL.
 
+## 4. Enviar al Cotizador
+
+- En el chat aparece **“Preparar cotización →”** cuando hay mensajes y el rol puede crear requerimientos.
+- BRAVO toma los últimos 10 mensajes (usuario + respuestas), los interpreta con el mismo `RfqLineInterpreter` y genera un listado editable:
+  ```
+  {cantidad} {unidad} {SKU} {descripción} {marca} {modelo} {norma}
+  ```
+- El listado se guarda en sesión por empresa (`bravo_quote_text_{company_id}`) y redirige a `/mi-empresa/cotizador`.
+- El Cotizador lo carga en el textarea, muestra un aviso de revisión y **no envía nada automáticamente**.
+- Si el rol no puede crear RFQ, el botón no aparece y la acción responde con error.
+- Rate limit: 10 preparaciones/min por usuario.
+- La IA no inventa precios ni stock: el texto solo describe cantidades y productos; el Cotizador y el backend validan todo.
+
+> [!warning] Revisión humana
+> El texto generado es un borrador. El usuario debe confirmar cantidades, unidades, medidas y códigos antes de enviar el requerimiento.
+
 ## Configuración
 
 ```dotenv

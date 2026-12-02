@@ -46,6 +46,7 @@ La migración original `2026_11_26_000000_add_p0_commercial_settings.php` **se d
 - Nueva sección **BRAVO IA** en el sidebar del portal.
 - Ruta `GET /mi-empresa/bravo`.
 - Componente Livewire `BravoChat` con historial, sugerencias, limpiar y estados de carga/error.
+- Botón **“Preparar cotización”**: extrae líneas de la conversación y precarga el Cotizador.
 - Componente Livewire `AiCatalogSearch` embebido en `/mi-empresa/catalogo`.
 - Etiquetas de estado actualizadas en Resumen y Cotizador.
 

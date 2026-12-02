@@ -69,6 +69,22 @@
         </div>
     @endif
 
+    @if (count($messages) > 0 && (auth()->user()?->activeMembership()?->role->canCreateRfq() ?? false))
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#CBD5E1] bg-[#FFF7D9] px-4 py-3 sm:px-5">
+            <p class="text-[11px] font-medium text-[#64748B]">
+                BRAVO puede convertir esta conversación en un requerimiento editable para el Cotizador.
+            </p>
+            <button type="button"
+                    wire:click="sendToQuoter"
+                    wire:loading.attr="disabled"
+                    wire:target="sendToQuoter"
+                    class="cursor-pointer inline-flex items-center rounded-lg bg-[#F4C542] px-4 py-2 text-xs font-extrabold text-[#0B1F3B] hover:bg-[#E9B834] disabled:opacity-50">
+                <span wire:loading.remove wire:target="sendToQuoter">Preparar cotización →</span>
+                <span wire:loading wire:target="sendToQuoter">Preparando…</span>
+            </button>
+        </div>
+    @endif
+
     <form wire:submit="send" class="border-t border-[#CBD5E1] bg-white px-4 py-4 sm:px-5">
         <label for="bravo_message" class="sr-only">Mensaje para BRAVO</label>
         <div class="flex items-end gap-2">

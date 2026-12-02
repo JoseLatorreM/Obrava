@@ -12,6 +12,15 @@
                     Tu rol actual (<strong>{{ $membership->role->label() }}</strong>) es de consulta y no permite ingresar nuevos requerimientos.
                 </div>
             @else
+                @if (! empty($bravoDraftApplied))
+                    <div class="mb-5 rounded-lg border border-[#F4C542] bg-[#FFF7D9] px-4 py-3">
+                        <p class="text-sm font-extrabold text-[#0B1F3B]">BRAVO preparó este requerimiento</p>
+                        <p class="mt-1 text-xs text-[#64748B]">
+                            Revisa cantidades, unidades, medidas y códigos antes de enviarlo. Puedes editar el listado o adjuntar una planilla.
+                        </p>
+                    </div>
+                @endif
+
                 <form method="POST" action="{{ route('portal.rfq.store') }}" enctype="multipart/form-data" class="space-y-5">
                     @csrf
 

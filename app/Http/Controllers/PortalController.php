@@ -180,11 +180,18 @@ class PortalController extends Controller
             $prefillLines[] = "{$item['qty']} {$item['unit']} {$item['obrava_sku']} {$item['name']}";
         }
 
+        $bravoDraft = trim((string) $request->session()->pull("bravo_quote_text_{$company->id}", ''));
+        $prefillText = trim(implode("\n", array_filter([
+            $bravoDraft,
+            implode("\n", $prefillLines),
+        ], fn (string $value): bool => trim($value) !== '')));
+
         return view('portal.cotizador.cotizador', [
             'company' => $company,
             'membership' => $membership,
             'departments' => $company->departments()->where('is_active', true)->get(),
-            'prefillText' => implode("\n", $prefillLines),
+            'prefillText' => $prefillText,
+            'bravoDraftApplied' => $bravoDraft !== '',
             'settings' => app(SiteSettings::class),
         ]);
     }
