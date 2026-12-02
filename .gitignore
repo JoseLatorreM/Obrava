@@ -39,6 +39,7 @@ Thumbs.db
 /.claude/
 /boost.json
 /var/
+/obrava-boveda/
 
 # Archivos sensibles, certificados, respaldos BD y archivos locales
 /database/*.sqlite
