@@ -78,6 +78,7 @@ flowchart LR
 - Ruta: `GET /mi-empresa/bravo` (`portal.bravo`).
 - Componente Livewire: `BravoChat`.
 - Conversación persistida por **usuario + empresa** en `ai_conversations` y `ai_messages`.
+- **El proveedor y el modelo no se muestran en la UI del cliente**; solo aparecen en admin, logs y comandos internos.
 - Historial máximo: 16 mensajes (configurable).
 - Contexto enviado al modelo:
   - Empresa, RUT, región y estado.

@@ -6,7 +6,7 @@
             <div class="flex flex-wrap items-center gap-2">
                 <h2 class="text-sm font-extrabold text-[#0B1F3B]">Buscar en catálogo con lenguaje natural</h2>
                 <span class="rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase {{ $aiActive ? 'bg-[#F4C542] text-[#0B1F3B]' : 'bg-[#F8FAFC] text-[#64748B] border border-[#CBD5E1]' }}">
-                    {{ $aiActive ? 'MiniMax' : 'Determinístico' }}
+                    {{ $aiActive ? 'IA' : 'Búsqueda directa' }}
                 </span>
             </div>
             <p class="mt-1 text-xs text-[#64748B]">

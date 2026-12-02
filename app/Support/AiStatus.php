@@ -38,7 +38,7 @@ final class AiStatus
 
     public static function label(): string
     {
-        return self::enabled() ? 'IA MiniMax activa' : 'Modo determinístico validado';
+        return self::enabled() ? 'IA activa' : 'Modo determinístico';
     }
 
     public static function shortLabel(): string

@@ -16,7 +16,7 @@
                     <span class="inline-flex rounded bg-[#0B1F3B] px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#F4C542]">IA en configuración</span>
                     <h2 class="mt-3 text-lg font-extrabold text-[#0B1F3B]">BRAVO todavía no tiene IA conectada</h2>
                     <p class="mt-2 text-sm text-[#64748B]">
-                        El asistente conversacional se habilita cuando OBRAVA activa MiniMax. Mientras tanto, puedes usar el
+                        El asistente conversacional se habilita cuando OBRAVA activa la IA. Mientras tanto, puedes usar el
                         <a href="{{ route('portal.cotizador') }}" class="font-bold text-[#0B1F3B] underline">Cotizador</a>
                         y la búsqueda del catálogo, que funcionan en modo determinístico.
                     </p>
@@ -45,9 +45,8 @@
             </div>
 
             <div class="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-5 text-xs text-[#64748B]">
-                <p class="font-bold text-[#0B1F3B]">Modelo</p>
-                <p class="mt-1 font-mono">{{ \App\Support\AiStatus::model() }}</p>
-                <p class="mt-1">Proveedor: {{ ucfirst(\App\Support\AiStatus::provider()) }}</p>
+                <p class="font-bold text-[#0B1F3B]">Privacidad</p>
+                <p class="mt-1">BRAVO usa solo datos de tu empresa y del catálogo. No comparte información con otras empresas.</p>
             </div>
         </aside>
     </div>

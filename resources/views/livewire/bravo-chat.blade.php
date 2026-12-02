@@ -9,7 +9,7 @@
             <div>
                 <p class="text-sm font-extrabold">BRAVO · Asistente de abastecimiento</p>
                 <p class="text-[11px] font-semibold {{ $aiActive ? 'text-[#F4C542]' : 'text-slate-300' }}">
-                    {{ $aiActive ? 'MiniMax conectado · '.\App\Support\AiStatus::model() : 'Modo determinístico · IA no configurada' }}
+                    {{ $aiActive ? 'Asistente disponible' : 'Modo determinístico · IA no configurada' }}
                 </p>
             </div>
         </div>

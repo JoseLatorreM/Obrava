@@ -120,14 +120,14 @@ Variantes: `neutral`, `azul`, `amarillo`, `success`, `danger`.
 
 ### Búsqueda IA de catálogo
 
-- Tarjeta con input en lenguaje natural, badge `MiniMax` o `Determinístico`.
+- Tarjeta con input en lenguaje natural, badge `IA` o `Búsqueda directa`.
 - Estado de carga en el botón ("Buscando…").
 - Resumen de interpretación y grilla de resultados con precio, stock y CTA a requerimiento.
 - Estado vacío con enlace al Cotizador.
 
 ### Estado de IA
 
-`AiStatus::enabled()` decide entre "IA MiniMax activa" y "Modo determinístico validado". Se usa en Resumen, Cotizador y páginas de BRAVO.
+`AiStatus::enabled()` decide entre "IA activa" y "Modo determinístico". Se usa en Resumen, Cotizador y páginas de BRAVO. **El proveedor y el modelo no se muestran al cliente**; son datos internos de operación.
 
 ## Navegación
 

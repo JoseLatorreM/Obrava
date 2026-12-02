@@ -134,7 +134,7 @@
                     <div>
                         <p class="text-sm font-extrabold">Guía de BRAVO</p>
                         <p class="text-[11px] text-[#F4C542] font-semibold">
-                            {{ \App\Support\AiStatus::enabled() ? 'Asistencia MiniMax activa' : 'Modo determinístico validado' }}
+                            {{ \App\Support\AiStatus::enabled() ? 'Asistencia IA activa' : 'Modo determinístico validado' }}
                         </p>
                     </div>
                 </div>
