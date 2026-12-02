@@ -36,6 +36,19 @@ El `.env.example` ya incluye el bloque de IA MiniMax. **Siguen faltando** las va
 | `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` | Servidor. |
 | `DB_USERNAME` / `DB_PASSWORD` | — | Credenciales. |
 
+Para producción con MySQL:
+
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=obrava
+DB_USERNAME=obrava
+DB_PASSWORD=...
+```
+
+El `.env` local actual usa SQLite porque no había MySQL instalado en el equipo. Las migraciones son compatibles con MySQL 5.7+ (`json`, FKs InnoDB, `utf8mb4`), pero **deben probarse en staging MySQL** antes de producción.
+
 ## Sesión, cola y caché
 
 | Variable | Default | Uso |

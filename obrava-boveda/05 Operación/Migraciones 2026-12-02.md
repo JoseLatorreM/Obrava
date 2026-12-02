@@ -40,6 +40,9 @@ Crea:
 > [!warning] Migración anterior intacta
 > `2026_11_26_000000_add_p0_commercial_settings.php` se dejó como estaba (`false`) para no modificar una migración potencialmente ya aplicada. La activación va en la migración nueva.
 
+> [!warning] Verificación local vs. producción
+> Las migraciones se aplicaron y verificaron en **SQLite local**. Producción/MySQL **no se ha probado todavía** desde este equipo. Las migraciones son compatibles con MySQL 5.7+ (JSON, FKs InnoDB, `utf8mb4`), pero conviene ejecutarlas primero en staging MySQL y con respaldo.
+
 ## Antes de desplegar
 
 - [ ] **Respaldo de base de datos** (obligatorio).

@@ -75,7 +75,7 @@ La migración original `2026_11_26_000000_add_p0_commercial_settings.php` **se d
 - `composer update "filament/*" "symfony/*"` dejó **0 avisos de seguridad** (`composer audit`).
 - `npm install` y `npm run build` completaron; `public/build` generado.
 - `php artisan storage:link` ejecutado.
-- `php artisan migrate --seed --force` aplicó todas las migraciones, incluidas las de IA.
+- `php artisan migrate --seed --force` aplicó todas las migraciones, incluidas las de IA (**SQLite local**; MySQL de producción queda pendiente de verificar).
 - `site.ai_assistant_enabled` verificado en `true`; tablas `ai_conversations` y `ai_messages` existen.
 
 ## Verificación
