@@ -29,6 +29,9 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="OBRAVA_AI_ENABLED" value="false"/>
+        <env name="OBRAVA_PUBLIC_CHAT_ENABLED" value="false"/>
+        <ini name="memory_limit" value="512M"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

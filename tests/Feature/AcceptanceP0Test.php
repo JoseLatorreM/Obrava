@@ -12,6 +12,7 @@ use App\Models\Company;
 use App\Models\Membership;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ShippingZone;
 use App\Models\Supplier;
 use App\Models\SupplierOffer;
 use App\Models\User;
@@ -46,6 +47,55 @@ class AcceptanceP0Test extends TestCase
         config()->set('obrava.preview.webhooks_enabled', true);
         config()->set('sii.enabled', true);
         $this->seed(DatabaseSeeder::class);
+        $this->configureTestShippingZones();
+    }
+
+    /**
+     * Tarifas sintéticas exclusivas de la suite. No son costos de courier reales
+     * ni se cargan en el JSON publicado.
+     */
+    private function configureTestShippingZones(): void
+    {
+        ShippingZone::query()->updateOrCreate(['code' => ShippingZone::CODE_RM_STANDARD], [
+            'name' => 'RM estándar',
+            'region' => 'RM',
+            'communes' => [],
+            // Umbral alto para aislar el flujo de cotización; los umbrales oficiales
+            // se prueban en CommercialPolicyRev12Test.
+            'threshold_net' => 100000000,
+            'tariff_net' => 5000,
+            'cost_net' => 3000,
+            'requires_quote' => false,
+            'is_covered' => true,
+            'is_active' => true,
+            'sort_order' => 10,
+        ]);
+
+        ShippingZone::query()->updateOrCreate(['code' => ShippingZone::CODE_RM_EXTENDED], [
+            'name' => 'RM extendida',
+            'region' => 'RM',
+            'communes' => ['Tiltil'],
+            'threshold_net' => 100000000,
+            'tariff_net' => 8000,
+            'cost_net' => 5000,
+            'requires_quote' => false,
+            'is_covered' => true,
+            'is_active' => true,
+            'sort_order' => 20,
+        ]);
+
+        ShippingZone::query()->updateOrCreate(['code' => ShippingZone::CODE_REST], [
+            'name' => 'Resto / servicio especial',
+            'region' => null,
+            'communes' => [],
+            'threshold_net' => null,
+            'tariff_net' => null,
+            'cost_net' => null,
+            'requires_quote' => true,
+            'is_covered' => true,
+            'is_active' => true,
+            'sort_order' => 30,
+        ]);
     }
 
     public function test_ac01_b2b_company_registration_privacy_and_anti_idor(): void
@@ -138,7 +188,13 @@ class AcceptanceP0Test extends TestCase
             actor: $adminEmpresaA,
         );
         Mail::fake();
-        $quoteA = app(QuoteWorkflowService::class)->issueFromRfq($rfqA, User::where('role', UserRole::Admin)->first());
+        $admin = User::where('role', UserRole::Admin)->first();
+        $quoteA = app(QuoteWorkflowService::class)->issueFromRfq(
+            $rfqA,
+            $admin,
+            supervisorOverride: true,
+            overrideReason: 'Prueba de flujo: revisión de Dirección por costos directos.',
+        );
 
         $companyB->update(['status' => CompanyStatus::Activa]);
         $this->actingAs($userB->fresh())->get(route('portal.rfq.show', $rfqA))->assertNotFound();
@@ -415,7 +471,12 @@ class AcceptanceP0Test extends TestCase
         );
 
         // 1. Issue V1 and inspect PDF privacy (never leaks internal cost 68.000)
-        $v1 = $workflow->issueFromRfq($rfq, $admin);
+        $v1 = $workflow->issueFromRfq(
+            $rfq,
+            $admin,
+            supervisorOverride: true,
+            overrideReason: 'Prueba de flujo: revisión de Dirección por costos directos.',
+        );
         $this->assertSame(1, $v1->version);
 
         $pdfHtml = view('cotizacion.pdf', ['quote' => $v1->load('items'), 'settings' => app(SiteSettings::class)])->render();
@@ -429,7 +490,12 @@ class AcceptanceP0Test extends TestCase
             ->assertHeader('content-type', 'application/pdf');
 
         // 2. Issuing V2 supersedes V1; approving V1 fails
-        $v2 = $workflow->issueFromRfq($rfq->fresh(), $admin);
+        $v2 = $workflow->issueFromRfq(
+            $rfq->fresh(),
+            $admin,
+            supervisorOverride: true,
+            overrideReason: 'Prueba de flujo: revisión de Dirección por costos directos.',
+        );
         $this->assertSame(2, $v2->version);
         $this->assertSame(QuoteStatus::Sustituida, $v1->fresh()->status);
 
@@ -454,7 +520,12 @@ class AcceptanceP0Test extends TestCase
             company: $cliente->activeCompany(),
             actor: $cliente,
         );
-        $quoteMutated = $workflow->issueFromRfq($rfq2, $admin);
+        $quoteMutated = $workflow->issueFromRfq(
+            $rfq2,
+            $admin,
+            supervisorOverride: true,
+            overrideReason: 'Prueba de flujo: revisión de Dirección por costos directos.',
+        );
 
         // Mutate supplier stock to 0 before customer clicks approve
         $offerId = $quoteMutated->items->first()->supplier_offer_id;

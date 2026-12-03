@@ -13,6 +13,7 @@ use App\Models\InvoiceRef;
 use App\Models\Membership;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\ShippingZone;
 use App\Models\User;
 use App\Services\Payment\Contracts\PaymentGateway;
 use App\Services\QuoteWorkflowService;
@@ -35,6 +36,40 @@ class SiiAndWebpayIntegrationTest extends TestCase
         config()->set('transbank.enabled', true);
         config()->set('sii.enabled', true);
         $this->seed(DatabaseSeeder::class);
+        $this->configureTestShippingZones();
+    }
+
+    /**
+     * Tarifas sintéticas de suite para aislar la integración SII/Webpay.
+     * No representan costos reales de courier.
+     */
+    private function configureTestShippingZones(): void
+    {
+        ShippingZone::query()->updateOrCreate(['code' => ShippingZone::CODE_RM_STANDARD], [
+            'name' => 'RM estándar',
+            'region' => 'RM',
+            'communes' => [],
+            'threshold_net' => 100000000,
+            'tariff_net' => 5000,
+            'cost_net' => 3000,
+            'requires_quote' => false,
+            'is_covered' => true,
+            'is_active' => true,
+            'sort_order' => 10,
+        ]);
+
+        ShippingZone::query()->updateOrCreate(['code' => ShippingZone::CODE_REST], [
+            'name' => 'Resto / servicio especial',
+            'region' => null,
+            'communes' => [],
+            'threshold_net' => null,
+            'tariff_net' => null,
+            'cost_net' => null,
+            'requires_quote' => true,
+            'is_covered' => true,
+            'is_active' => true,
+            'sort_order' => 30,
+        ]);
     }
 
     public function test_b2b_order_webpay_sdk_payment_auto_issues_xsd_valid_signed_dte_33_and_credit_note_61(): void
@@ -64,7 +99,15 @@ class SiiAndWebpayIntegrationTest extends TestCase
         $pkeyObj = openssl_pkey_get_private($pkeyPem);
         $this->assertNotFalse($pkeyObj);
 
-        $sslConfig = ['config' => getenv('OPENSSL_CONF') ?: 'C:\\php\\extras\\ssl\\openssl.cnf'];
+        $sslConfig = ['digest_alg' => 'sha256'];
+        $openSslConf = getenv('OPENSSL_CONF');
+
+        if (is_string($openSslConf) && $openSslConf !== '') {
+            $sslConfig['config'] = $openSslConf;
+        } elseif (PHP_OS_FAMILY === 'Windows') {
+            $sslConfig['config'] = 'C:\\php\\extras\\ssl\\openssl.cnf';
+        }
+
         $csr = openssl_csr_new([
             'countryName' => 'CL',
             'organizationName' => 'OBRAVA SPA',
@@ -113,7 +156,12 @@ class SiiAndWebpayIntegrationTest extends TestCase
             actor: $cliente,
         );
 
-        $quote = app(QuoteWorkflowService::class)->issueFromRfq($rfq, $admin);
+        $quote = app(QuoteWorkflowService::class)->issueFromRfq(
+            $rfq,
+            $admin,
+            supervisorOverride: true,
+            overrideReason: 'Prueba SII: revisión de Dirección por costos directos.',
+        );
         $approval = app(QuoteWorkflowService::class)->approveAndCreateOrder($quote, $cliente, 'OC-2026-7788');
         $this->assertTrue($approval['ok']);
 

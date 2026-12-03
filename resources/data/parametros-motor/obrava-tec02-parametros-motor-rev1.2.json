@@ -1,40 +1,67 @@
 {
   "document": "OBRAVA_TEC02_Parametros_Motor",
   "version": "1.2",
-  "policy_version": 2,
-  "status": "borrador",
-  "published_at": "2026-12-02",
+  "policy_version": 3,
+  "status": "publicado",
+  "published_at": "2026-12-03",
   "currency": "CLP",
-  "source": "Bóveda OBRAVA: Cotizador omnicanal BRAVO AI, Reglas comerciales y pricing y Política de despacho Rev 1.2",
-  "notes": "Borrador generado desde la bóveda porque el JSON oficial TEC02 no estaba disponible. Reemplazar por el archivo oficial cuando exista; la estructura debe mantenerse.",
+  "source": "Regla vigente de precios; Adenda de márgenes Rev. 1.1; Adenda de despacho Rev. 1.2",
+  "notes": "Rev. 1.2 publicada con modelo de decisión M=K/R: 30% cumple objetivo, 20–30% revisión de Dirección, 15–20% revisión estratégica con anticipo, 8–15% revisión bajo margen y 0–8% revisión de excepción. Contribución mínima por pedido $10.000. Sin piso ni techo porcentual absoluto. Despacho cobrado por defecto, negociable solo sobre los umbrales y con aprobación. No se activan costos de courier ni comisiones de pasarela no confirmados.",
   "profitability": {
     "target_margin_percent": 30.0,
     "monthly_average_margin_percent": 25.0,
     "min_contribution_amount": 10000,
     "min_contribution_percent": 8.0,
+    "min_contribution_percent_is_hard_floor": false,
+    "strategic_review_below_margin_percent": 20.0,
+    "low_margin_review_below_margin_percent": 15.0,
     "strategic_reference_margin_percent": 8.0,
-    "block_by_percentage": true,
-    "block_below_contribution": true
+    "review_reference_margin_percent": 8.0,
+    "absolute_margin_floor_percent": null,
+    "absolute_margin_ceiling_percent": null,
+    "block_by_percentage": false,
+    "block_below_contribution": true,
+    "block_negative_lines": true,
+    "requires_review_below_strategic_threshold": true
   },
   "orders": {
     "min_order_amount": 50000,
     "threshold_base": "net"
   },
   "discounts": {
+    "levels": {
+      "public": 0,
+      "registered": 3,
+      "recurring": 5,
+      "preferred": 7,
+      "strategic": 10
+    },
     "levels_percent": [0, 3, 5, 7, 10],
     "requires_approved_level": true,
-    "automatic_accumulation": false
+    "automatic_accumulation": false,
+    "apply_before_minimums": true,
+    "control_after_discounts_and_variable_costs": true
   },
   "partners": {
     "standard_percent": 3.0,
     "min_percent": 2.0,
     "max_percent": 5.0,
-    "base": "eligible_net_merchandise"
+    "base": "eligible_net_merchandise",
+    "confirmed": true
+  },
+  "costs": {
+    "courier_cost_confirmed": false,
+    "payment_gateway_fee_confirmed": false,
+    "payment_gateway_fee_percent": null,
+    "flat_cost_multiplier_applied": false
   },
   "shipping": {
     "revision": "1.2",
     "charged_by_default": true,
     "automatic_free_shipping": false,
+    "negotiable_only_over_threshold": true,
+    "requires_direction_approval": true,
+    "threshold_basis": "eligible_net_merchandise_after_discounts",
     "threshold_comparison": ">",
     "zones": {
       "rm_standard": {
@@ -55,5 +82,27 @@
     "enabled_by_default": false,
     "requires_cash_approval": true,
     "requires_tax_file_review": true
+  },
+  "catalog_import": {
+    "require_brand": true,
+    "require_manufacturer_sku": true,
+    "require_supplier_sku": true,
+    "require_unit": true,
+    "require_category": true,
+    "require_net_cost": true,
+    "require_iva": true,
+    "require_stock_and_date": true,
+    "require_source": true,
+    "require_photos": false,
+    "require_technical_documents": false,
+    "homologate_by": ["gtin", "brand_mpn"],
+    "preserve_supplier_offers": true,
+    "prevent_duplicates": true,
+    "checkout_requires_confirmed_cost": true,
+    "checkout_requires_availability": true,
+    "checkout_requires_publication_authorization": true,
+    "checkout_requires_contribution": true,
+    "unconfirmed_cost_status": "borrador_o_cotizacion",
+    "publish_unverified_epp": false
   }
 }

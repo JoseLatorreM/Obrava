@@ -1,0 +1,66 @@
+@props(['product'])
+
+@php
+    $code = $product->obrava_sku ?: $product->sku;
+    $categoryName = $product->category?->name ?? 'Catálogo';
+    $categorySlug = $product->category?->slug ?? '';
+    $unit = $product->unit ?: 'unidad';
+    $quoteUrl = route('rfq.public.create', ['producto' => trim($code.' - '.$product->name)]);
+    $imageUrl = $product->primaryImageUrl();
+@endphp
+
+<article data-product-card
+         data-category="{{ $categorySlug }}"
+         data-search="{{ $product->name.' '.$code.' '.$categoryName.' '.($product->mpn ?? '') }}"
+         class="ob-product-card group flex h-full flex-col overflow-hidden rounded-xl border border-obrava-linea bg-white">
+    <div class="ob-card-visual relative flex aspect-[4/3] items-center justify-center overflow-hidden border-b border-obrava-linea/70 bg-[#edf1f6]">
+        <span class="absolute left-4 top-4 z-10 rounded border border-obrava-linea bg-white/95 px-2 py-1 font-mono text-[11px] font-semibold tracking-wide text-obrava-acero">
+            {{ $code ?: 'S/C' }}
+        </span>
+
+        @if ($imageUrl)
+            <img src="{{ $imageUrl }}"
+                 alt="{{ $product->name }}"
+                 loading="lazy"
+                 decoding="async"
+                 class="ob-card-icon h-full w-full object-contain p-10">
+        @else
+            <x-category-icon :slug="$categorySlug"
+                             class="ob-card-icon h-20 w-20 text-obrava-azul/70 transition-transform duration-300" />
+            <span class="absolute bottom-4 right-4 h-2.5 w-2.5 rounded-sm bg-obrava-amarillo" aria-hidden="true"></span>
+        @endif
+    </div>
+
+    <div class="flex flex-1 flex-col p-5">
+        <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-obrava-acero">
+            {{ $categoryName }}
+        </p>
+
+        <h3 class="mt-2 text-base font-bold leading-snug text-obrava-azul">
+            <a href="{{ route('producto.show', $product->slug) }}"
+               class="rounded-sm transition-colors hover:text-obrava-azul-800 hover:underline hover:decoration-obrava-amarillo hover:decoration-2 hover:underline-offset-4">
+                {{ $product->name }}
+            </a>
+        </h3>
+
+        <p class="mt-3 text-xs text-obrava-acero">
+            Unidad de venta: <span class="font-semibold text-obrava-azul">{{ $unit }}</span>
+        </p>
+
+        <div class="mt-auto flex items-center justify-between gap-3 border-t border-obrava-linea/70 pt-4">
+            <a href="{{ $quoteUrl }}"
+               aria-label="Cotizar {{ $product->name }}"
+               class="ob-quote-link inline-flex min-h-11 items-center gap-2 rounded-md bg-obrava-amarillo px-4 py-2.5 text-sm font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600">
+                <span>Cotizar</span>
+                <svg class="ob-quote-arrow h-4 w-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M4 12h15m-5-5 5 5-5 5"/>
+                </svg>
+            </a>
+
+            <a href="{{ route('producto.show', $product->slug) }}"
+               class="inline-flex min-h-11 items-center rounded-md px-2 text-xs font-bold text-obrava-acero underline decoration-obrava-linea underline-offset-4 transition-colors hover:text-obrava-azul hover:decoration-obrava-azul">
+                Ver ficha
+            </a>
+        </div>
+    </div>
+</article>

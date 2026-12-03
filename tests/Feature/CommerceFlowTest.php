@@ -13,7 +13,6 @@ use App\Models\Product;
 use App\Models\Quote;
 use App\Models\User;
 use App\Services\CartService;
-use App\Services\QuoteService;
 use Database\Seeders\DatabaseSeeder;
 use Filament\Panel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -56,7 +55,7 @@ class CommerceFlowTest extends TestCase
         $this->get('/sitemap.xml')->assertOk();
     }
 
-    public function test_quote_creation_pdf_and_conversion_to_order(): void
+    public function test_quote_creation_and_pdf(): void
     {
         Mail::fake();
 
@@ -85,9 +84,9 @@ class CommerceFlowTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
 
-        $order = app(QuoteService::class)->convertToOrder($quote);
-        $this->assertSame($quote->total, $order->total);
-        $this->assertSame(QuoteStatus::Aceptada, $quote->fresh()->status);
+        // El flujo público es una solicitud de cotización: no convierte a orden
+        // ni omite la revisión comercial, el despacho y la aprobación B2B.
+        $this->assertSame(QuoteStatus::Nueva, $quote->fresh()->status);
     }
 
     public function test_checkout_webpay_return_approves_order(): void

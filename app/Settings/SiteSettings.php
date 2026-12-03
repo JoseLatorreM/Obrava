@@ -35,8 +35,13 @@ class SiteSettings extends Settings
 
     public bool $thresholds_base_approved;
 
+    /**
+     * @deprecated Rev. 1.1: no existe umbral global de despacho gratuito.
+     * La condición se resuelve por zona en shipping_zones y TEC02.
+     */
     public int $free_shipping_threshold;
 
+    /** @deprecated Rev. 1.1: usar ShippingPolicyService. */
     public string $free_shipping_operator;
 
     public string $launch_region;

@@ -214,6 +214,7 @@ class ShippingApprovalActions
                 ShippingStatus::Negociable,
                 ShippingStatus::BeneficioRechazado,
                 ShippingStatus::BeneficioAprobado,
+                ShippingStatus::RevisionRentabilidad,
             ], true);
     }
 

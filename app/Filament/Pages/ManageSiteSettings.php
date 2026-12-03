@@ -48,13 +48,19 @@ class ManageSiteSettings extends SettingsPage
                     Placeholder::make('policy_target_margin')
                         ->label('Margen objetivo')
                         ->content(fn (): string => number_format(app(CommercialParameters::class)->policy()->targetMarginPercent, 1, ',', '.').' %'),
+                    Placeholder::make('policy_monthly_margin')
+                        ->label('Objetivo mensual')
+                        ->content(fn (): string => number_format(app(CommercialParameters::class)->policy()->monthlyAverageMarginPercent, 1, ',', '.').' %'),
                     Placeholder::make('policy_min_contribution')
-                        ->label('Contribución mínima')
+                        ->label('Contribución mínima por pedido')
                         ->content(fn (): string => sprintf(
-                            '$%s / %s%%',
+                            '$%s (referencia de revisión %s%%)',
                             number_format(app(CommercialParameters::class)->policy()->minContributionAmount, 0, ',', '.'),
-                            number_format(app(CommercialParameters::class)->policy()->minContributionPercent, 1, ',', '.'),
+                            number_format(app(CommercialParameters::class)->policy()->reviewReferenceMarginPercent, 1, ',', '.'),
                         )),
+                    Placeholder::make('policy_strategic_review')
+                        ->label('Revisión estratégica bajo')
+                        ->content(fn (): string => number_format(app(CommercialParameters::class)->policy()->strategicReviewBelowMarginPercent, 1, ',', '.').' %'),
                     Placeholder::make('policy_min_order')
                         ->label('Pedido mínimo')
                         ->content(fn (): string => sprintf(

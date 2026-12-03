@@ -3,6 +3,7 @@
 namespace App\Services\Shipping;
 
 use App\Enums\DeliveryMethod;
+use App\Enums\PricingDecision;
 use App\Enums\ShippingStatus;
 use App\Models\Quote;
 use App\Models\User;
@@ -46,6 +47,13 @@ class ShippingApprovalService
             ];
         }
 
+        if ($status === ShippingStatus::RevisionRentabilidad) {
+            return [
+                'ok' => false,
+                'message' => 'El despacho está en revisión de rentabilidad: el beneficio solicitado no cumple la contribución mínima.',
+            ];
+        }
+
         if ($status->blocksConfirmation()) {
             return [
                 'ok' => false,
@@ -65,11 +73,9 @@ class ShippingApprovalService
             return [
                 'ok' => false,
                 'message' => sprintf(
-                    'La contribución con el despacho actual es $%s (%s%%), bajo el mínimo de $%s / %s%%.',
+                    'La contribución con el despacho actual es $%s, bajo el mínimo por pedido de $%s.',
                     number_format($simulation['contribution_net'], 0, ',', '.'),
-                    number_format($simulation['contribution_percent'], 1, ',', '.'),
                     number_format($policy->minContributionAmount, 0, ',', '.'),
-                    number_format($policy->minContributionPercent, 1, ',', '.'),
                 ),
             ];
         }
@@ -84,6 +90,11 @@ class ShippingApprovalService
      *   net_revenue: int,
      *   contribution_net: int,
      *   contribution_percent: float,
+     *   decision: string,
+     *   decision_label: string,
+     *   requires_approval: bool,
+     *   requires_down_payment: bool,
+     *   below_review_reference: bool,
      *   meets_minimum: bool
      * }
      */
@@ -93,19 +104,39 @@ class ShippingApprovalService
         $benefit = max(0, min($benefitNet, $tariff));
         $charged = max(0, $tariff - $benefit);
 
-        $netProducts = max(0, (int) $quote->items()->sum('line_net_total') - (int) $quote->discounts_net);
+        $items = $quote->items()->get();
+        $netProducts = max(0, (int) $items->sum('line_net_total') - (int) $quote->discounts_net);
         $netRevenue = $netProducts + $charged;
 
         $variableCosts = (int) $quote->internal_variable_costs;
         $merchandiseCost = (int) $quote->internal_cost_net;
 
+        $hasNegativeLine = $items->contains(function ($item): bool {
+            $lineCost = (int) $item->internal_unit_cost * (int) $item->quantity;
+
+            return (int) $item->line_net_total < $lineCost;
+        });
+
         $contribution = $netRevenue - $merchandiseCost - $variableCosts;
         $percent = $netRevenue > 0 ? round(($contribution / $netRevenue) * 100, 2) : 0.0;
         $policy = $this->parameters->policy();
 
+        $decision = PricingDecision::fromFinancials(
+            dataInvalid: $netRevenue <= 0,
+            dataPending: false,
+            contributionNet: $contribution,
+            marginPercent: $percent,
+            hasNegativeLine: $policy->blockNegativeLines && $hasNegativeLine,
+            minContributionAmount: $policy->minContributionAmount,
+            targetMarginPercent: $policy->targetMarginPercent,
+            strategicReviewBelowPercent: $policy->strategicReviewBelowMarginPercent,
+            lowMarginReviewBelowPercent: $policy->lowMarginReviewBelowMarginPercent,
+            exceptionReviewBelowPercent: $policy->reviewReferenceMarginPercent,
+        );
+
+        // El mínimo es por monto. El porcentaje solo determina el tramo de revisión.
         $meetsMinimum = $contribution > 0
-            && $contribution >= $policy->minContributionAmount
-            && $percent >= $policy->minContributionPercent;
+            && $contribution >= $policy->minContributionAmount;
 
         return [
             'benefit_net' => $benefit,
@@ -113,6 +144,11 @@ class ShippingApprovalService
             'net_revenue' => $netRevenue,
             'contribution_net' => $contribution,
             'contribution_percent' => $percent,
+            'decision' => $decision->value,
+            'decision_label' => $decision->label(),
+            'requires_approval' => $decision->requiresApproval(),
+            'requires_down_payment' => $decision->requiresDownPayment(),
+            'below_review_reference' => $percent < $policy->reviewReferenceMarginPercent,
             'meets_minimum' => $meetsMinimum,
         ];
     }
@@ -130,7 +166,12 @@ class ShippingApprovalService
             throw new DomainException('Las cotizaciones con retiro en bodega no requieren aprobación de despacho.');
         }
 
-        if (! in_array($quote->shipping_status, [ShippingStatus::Negociable, ShippingStatus::BeneficioRechazado, ShippingStatus::BeneficioAprobado], true)) {
+        if (! in_array($quote->shipping_status, [
+            ShippingStatus::Negociable,
+            ShippingStatus::BeneficioRechazado,
+            ShippingStatus::BeneficioAprobado,
+            ShippingStatus::RevisionRentabilidad,
+        ], true)) {
             throw new DomainException('Esta cotización no está en una condición de despacho que requiera aprobación.');
         }
 
@@ -141,12 +182,12 @@ class ShippingApprovalService
         $simulation = $this->simulate($quote, $benefitNet);
 
         if (! $simulation['meets_minimum']) {
+            $this->markProfitabilityReview($quote, $actor, $simulation, $benefitNet, $notes);
+
             throw new DomainException(sprintf(
-                'No se puede aprobar: la contribución resultante es $%s (%s%%), bajo el mínimo de $%s / %s%%.',
+                'No se puede aprobar: la contribución resultante es $%s, bajo el mínimo por pedido de $%s. La cotización queda en revisión de rentabilidad.',
                 number_format($simulation['contribution_net'], 0, ',', '.'),
-                number_format($simulation['contribution_percent'], 1, ',', '.'),
                 number_format($this->parameters->policy()->minContributionAmount, 0, ',', '.'),
-                number_format($this->parameters->policy()->minContributionPercent, 1, ',', '.'),
             ));
         }
 
@@ -160,6 +201,8 @@ class ShippingApprovalService
                 'charged_net' => $simulation['charged_net'],
                 'contribution_net' => $simulation['contribution_net'],
                 'contribution_percent' => $simulation['contribution_percent'],
+                'decision' => $simulation['decision'],
+                'requires_down_payment' => $simulation['requires_down_payment'],
                 'notes' => $notes,
             ];
 
@@ -235,6 +278,7 @@ class ShippingApprovalService
             $snapshot = (array) ($quote->shipping_snapshot ?? []);
             $snapshot['legacy'] = false;
             $snapshot['policy_revision'] = $this->parameters->revision();
+            $snapshot['policy_sequence'] = $this->parameters->policyVersion();
             $snapshot['manual_resolution'] = [
                 'resolved_by' => $actor->id,
                 'resolved_by_name' => $actor->name,
@@ -326,6 +370,59 @@ class ShippingApprovalService
                 actorId: $actor->id,
             );
         });
+    }
+
+    /**
+     * El beneficio solicitado no cumple la contribución mínima: se mantiene el cargo
+     * y la cotización queda en revisión de rentabilidad (TEC03 S12-06).
+     *
+     * @param  array<string, mixed>  $simulation
+     */
+    private function markProfitabilityReview(
+        Quote $quote,
+        User $actor,
+        array $simulation,
+        int $requestedBenefitNet,
+        ?string $notes,
+    ): void {
+        $tariff = max(0, (int) $quote->shipping_tariff_net);
+        $snapshot = (array) ($quote->shipping_snapshot ?? []);
+        $snapshot['profitability_review'] = [
+            'requested_benefit_net' => $requestedBenefitNet,
+            'contribution_net' => $simulation['contribution_net'],
+            'contribution_percent' => $simulation['contribution_percent'],
+            'decision' => $simulation['decision'],
+            'reviewed_by' => $actor->id,
+            'reviewed_by_name' => $actor->name,
+            'reviewed_at' => now()->toIso8601String(),
+            'notes' => $notes,
+        ];
+
+        $quote->update([
+            'shipping_benefit_net' => 0,
+            'shipping_cost' => $tariff,
+            'shipping_status' => ShippingStatus::RevisionRentabilidad,
+            'shipping_approval_notes' => $notes,
+            'shipping_snapshot' => $snapshot,
+            'internal_contribution_net' => $simulation['contribution_net'],
+            'internal_contribution_percent' => $simulation['contribution_percent'],
+        ]);
+
+        $quote->recalculateTotals($this->settings->tax_rate);
+
+        $this->audit->log(
+            eventType: 'quote.shipping_profitability_review',
+            auditable: $quote,
+            after: [
+                'requested_benefit_net' => $requestedBenefitNet,
+                'contribution_net' => $simulation['contribution_net'],
+                'contribution_percent' => $simulation['contribution_percent'],
+                'decision' => $simulation['decision'],
+            ],
+            reason: $notes,
+            companyId: $quote->company_id,
+            actorId: $actor->id,
+        );
     }
 
     private function isLegacy(Quote $quote): bool

@@ -112,6 +112,8 @@ class QuoteWorkflowService
             pickupCostsNet: array_sum($pickupCostsBySupplier),
             absorbedFreightNet: $shipping['carrier_cost_net'],
             shippingChargedNet: $shipping['charged_net'],
+            stockConfirmed: $eligibleLines->every(fn ($line): bool => $line->selectedOffer?->effectiveStock() !== null),
+            costConfirmed: $eligibleLines->every(fn ($line): bool => ($line->selectedOffer?->net_cost ?? 0) > 0),
         );
 
         if ($shipping['status'] === ShippingStatus::PendienteDespacho) {
@@ -178,6 +180,7 @@ class QuoteWorkflowService
                 'shipping_cost_net' => $shipping['carrier_cost_net'],
                 'shipping_snapshot' => array_merge($shipping['snapshot'], [
                     'price_policy_version' => $this->parameters->version(),
+                    'price_policy_sequence' => $this->parameters->policyVersion(),
                 ]),
                 'free_shipping_applied' => false,
                 'total' => $evaluation['total_gross'],
@@ -189,7 +192,13 @@ class QuoteWorkflowService
                 'internal_contribution_percent' => $evaluation['contribution_percent'],
                 'price_rule_snapshot' => [
                     'policy_version' => $this->parameters->version(),
+                    'policy_sequence' => $this->parameters->policyVersion(),
                     'policy_status' => $this->parameters->policy()->status,
+                    'decision' => $evaluation['decision'],
+                    'decision_label' => $evaluation['decision_label'],
+                    'requires_approval' => $evaluation['requires_approval'],
+                    'requires_down_payment' => $evaluation['requires_down_payment'],
+                    'monthly_target_percent' => $evaluation['monthly_target_percent'],
                     'evaluated_at' => now()->toIso8601String(),
                 ],
                 'issued_at' => now(),

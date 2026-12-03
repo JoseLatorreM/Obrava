@@ -157,6 +157,17 @@ final class CommercialParameters
             creditEnabledByDefault: $this->settings->credit_default === 'enabled',
             creditRequiresCashApproval: $this->settings->credit_requires_cash_approval,
             creditRequiresTaxFileReview: $this->settings->credit_requires_tax_file_review,
+            minContributionPercentIsHardFloor: false,
+            strategicReviewBelowMarginPercent: 20.0,
+            lowMarginReviewBelowMarginPercent: 15.0,
+            reviewReferenceMarginPercent: $this->settings->min_contribution_percent,
+            blockNegativeLines: true,
+            courierCostConfirmed: false,
+            paymentGatewayFeeConfirmed: false,
+            flatCostMultiplierApplied: false,
+            shippingNegotiableOnlyOverThreshold: true,
+            shippingRequiresDirectionApproval: true,
+            shippingThresholdBasis: 'eligible_net_merchandise_after_discounts',
         );
     }
 }

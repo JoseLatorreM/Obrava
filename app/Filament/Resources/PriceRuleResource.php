@@ -69,7 +69,7 @@ class PriceRuleResource extends Resource
                         ->label('Margen objetivo m (%)')
                         ->numeric()
                         ->suffix('%')
-                        ->default(20)
+                        ->default(30)
                         ->required(),
                     TextInput::make('discount_percent')
                         ->label('Descuento comercial (%)')

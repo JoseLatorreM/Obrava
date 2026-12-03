@@ -8,6 +8,10 @@ use Illuminate\Contracts\View\View;
 
 class HomeController extends Controller
 {
+    /**
+     * Home pública: selección de catálogo + categorías activas.
+     * El catálogo completo sigue viviendo en /productos con Livewire.
+     */
     public function index(): View
     {
         $categories = Category::query()
@@ -18,25 +22,18 @@ class HomeController extends Controller
             ->limit(6)
             ->get();
 
-        $featuredProducts = Product::query()
+        $products = Product::query()
             ->where('is_active', true)
-            ->where('is_featured', true)
             ->with(['category', 'images'])
-            ->limit(8)
+            ->orderByDesc('is_featured')
+            ->orderBy('name')
+            ->limit(24)
             ->get();
-
-        if ($featuredProducts->isEmpty()) {
-            $featuredProducts = Product::query()
-                ->where('is_active', true)
-                ->with(['category', 'images'])
-                ->latest()
-                ->limit(8)
-                ->get();
-        }
 
         return view('inicio.inicio', [
             'categories' => $categories,
-            'featuredProducts' => $featuredProducts,
+            'products' => $products,
+            'catalogTotal' => Product::query()->where('is_active', true)->count(),
         ]);
     }
 }

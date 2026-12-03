@@ -6,69 +6,96 @@
         ->orderBy('sort_order')
         ->limit(6)
         ->get();
+    $phoneHref = preg_replace('/[^\d+]/', '', $siteSettings->contact_phone);
 @endphp
 
-<footer class="bg-obrava-azul text-white mt-14 border-t-4 border-obrava-amarillo">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
-        <div class="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
-            <div class="space-y-4">
-                <a href="{{ route('inicio') }}" class="inline-block" aria-label="OBRAVA.CL">
+<footer class="border-t-4 border-obrava-amarillo bg-obrava-azul text-white">
+    <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+                <a href="{{ route('inicio') }}" class="inline-block rounded-sm" aria-label="OBRAVA.CL — Inicio">
                     <img src="{{ asset('images/brand/logos/Horizontal_Color_fondo_azul.svg') }}"
-                         alt="OBRAVA.CL — Soluciones industriales. Tu aliado de abastecimiento."
-                         class="h-14 w-auto">
+                         alt="OBRAVA.CL — Soluciones industriales"
+                         class="h-12 w-auto">
                 </a>
-                <p class="text-sm text-white/75 leading-relaxed">
+                <p class="mt-4 max-w-xs text-sm leading-relaxed text-white/70">
                     Centralizamos oferta de proveedores industriales. Buscamos, cotizamos y coordinamos requerimientos para obras y empresas.
+                </p>
+                <p class="mt-4 text-xs leading-relaxed text-white/65">
+                    {{ $siteSettings->delivery_notice }}
                 </p>
             </div>
 
-            <div>
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo mb-4">Categorías</h3>
-                <ul class="space-y-2 text-sm text-white/80">
-                    <li><a href="{{ route('catalogo') }}" class="hover:text-obrava-amarillo transition">Ver todo el catálogo</a></li>
+            <nav aria-label="Navegación del sitio">
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo">Navegación</h2>
+                <ul class="mt-4 space-y-2.5 text-sm text-white/75">
+                    <li><a href="{{ route('catalogo') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Catálogo</a></li>
+                    <li><a href="{{ route('inicio') }}#como-cotizar" class="rounded-sm transition-colors hover:text-obrava-amarillo">Cómo cotizar</a></li>
+                    <li><a href="{{ route('empresas.info') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">OBRAVA Empresas</a></li>
+                    <li><a href="{{ route('conocenos') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Conócenos</a></li>
+                    <li><a href="{{ route('contacto') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Contacto</a></li>
+                    <li><a href="{{ route('rfq.public.create') }}" class="rounded-sm font-semibold text-obrava-amarillo transition-colors hover:underline">Solicitar cotización</a></li>
+                </ul>
+            </nav>
+
+            <nav aria-label="Categorías del catálogo">
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo">Categorías</h2>
+                <ul class="mt-4 space-y-2.5 text-sm text-white/75">
                     @foreach ($footerCategories as $category)
                         <li>
-                            <a href="{{ route('categoria.show', $category->slug) }}" class="hover:text-obrava-amarillo transition">
+                            <a href="{{ route('categoria.show', $category->slug) }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">
                                 {{ $category->name }}
                             </a>
                         </li>
                     @endforeach
+                    <li>
+                        <a href="{{ route('catalogo') }}" class="rounded-sm font-semibold text-white transition-colors hover:text-obrava-amarillo">
+                            Ver todo el catálogo
+                        </a>
+                    </li>
                 </ul>
-            </div>
+            </nav>
 
             <div>
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo mb-4">Plataforma B2B</h3>
-                <ul class="space-y-2 text-sm text-white/80">
-                    @if (config('obrava.preview.company_registration_enabled', false))
-                        <li><a href="{{ route('empresa.registro') }}" class="hover:text-obrava-amarillo transition">Crear cuenta empresa (RUT)</a></li>
-                    @else
-                        <li><a href="{{ route('contacto') }}" class="hover:text-obrava-amarillo transition">Solicitar acceso empresa</a></li>
-                    @endif
-                    <li><a href="{{ route('rfq.public.create') }}" class="hover:text-obrava-amarillo transition">Solicitar cotización / fuera de catálogo</a></li>
-                    <li><a href="{{ route('empresas.info') }}" class="hover:text-obrava-amarillo transition">OBRAVA Empresas</a></li>
-                    <li><a href="{{ route('conocenos') }}" class="hover:text-obrava-amarillo transition">Conócenos</a></li>
-                    <li><a href="{{ route('legal.terminos') }}" class="hover:text-obrava-amarillo transition">Términos y condiciones</a></li>
-                    <li><a href="{{ route('legal.politicas') }}" class="hover:text-obrava-amarillo transition">Políticas de privacidad y despacho</a></li>
-                </ul>
-            </div>
-
-            <div>
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo mb-4">Contacto comercial</h3>
-                <ul class="space-y-2 text-sm text-white/80">
-                    <li><span class="text-white/55">Correo:</span> <a href="mailto:{{ $siteSettings->contact_email }}" class="hover:text-obrava-amarillo">{{ $siteSettings->contact_email }}</a></li>
-                    <li><span class="text-white/55">Ventas:</span> <a href="mailto:{{ $siteSettings->sales_email }}" class="hover:text-obrava-amarillo">{{ $siteSettings->sales_email }}</a></li>
-                    <li><span class="text-white/55">Teléfono:</span> {{ $siteSettings->contact_phone }}</li>
-                    <li><span class="text-white/55">Horario:</span> {{ $siteSettings->business_hours }}</li>
-                    <li><span class="text-white/55">Operación:</span> {{ $siteSettings->address }}</li>
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo">Contacto comercial</h2>
+                <ul class="mt-4 space-y-3 text-sm text-white/75">
+                    <li>
+                        <span class="block text-[11px] uppercase tracking-wide text-white/65">Correo general</span>
+                        <a href="mailto:{{ $siteSettings->contact_email }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">{{ $siteSettings->contact_email }}</a>
+                    </li>
+                    <li>
+                        <span class="block text-[11px] uppercase tracking-wide text-white/65">Ventas y cotizaciones</span>
+                        <a href="mailto:{{ $siteSettings->sales_email }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">{{ $siteSettings->sales_email }}</a>
+                    </li>
+                    <li>
+                        <span class="block text-[11px] uppercase tracking-wide text-white/65">Teléfono</span>
+                        <a href="tel:{{ $phoneHref }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">{{ $siteSettings->contact_phone }}</a>
+                    </li>
+                    <li>
+                        <span class="block text-[11px] uppercase tracking-wide text-white/65">Horario</span>
+                        {{ $siteSettings->business_hours }}
+                    </li>
+                    <li>
+                        <span class="block text-[11px] uppercase tracking-wide text-white/65">Operación</span>
+                        {{ $siteSettings->address }}
+                    </li>
                 </ul>
             </div>
         </div>
     </div>
 
     <div class="border-t border-white/15">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/70">
-            <strong>OBRAVA.CL · Soluciones industriales</strong>
-            <span>Tu aliado de abastecimiento.</span>
+        <div class="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 px-4 py-5 text-xs text-white/60 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+            <p><strong class="font-semibold text-white/80">OBRAVA.CL</strong> · Soluciones industriales · {{ now()->year }}</p>
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <a href="{{ route('legal.terminos') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Términos y condiciones</a>
+                <a href="{{ route('legal.politicas') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Políticas de privacidad</a>
+                @if (config('obrava.preview.company_registration_enabled', false))
+                    <a href="{{ route('empresa.registro') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Crear cuenta empresa</a>
+                @else
+                    <a href="{{ route('contacto') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Solicitar acceso empresa</a>
+                @endif
+            </div>
         </div>
     </div>
 </footer>

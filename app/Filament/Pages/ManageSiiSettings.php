@@ -50,7 +50,8 @@ class ManageSiiSettings extends Page implements HasForms
 
     public static function canAccess(): bool
     {
-        return in_array(auth()->user()?->role, [UserRole::Admin, UserRole::Finanzas, UserRole::Supervisor], true);
+        return (bool) config('sii.enabled', false)
+            && in_array(auth()->user()?->role, [UserRole::Admin, UserRole::Finanzas, UserRole::Supervisor], true);
     }
 
     public function mount(SiiDteService $sii): void
@@ -146,7 +147,18 @@ class ManageSiiSettings extends Page implements HasForms
                             ->label('Archivo Certificado (.pfx o .p12)')
                             ->disk('local')
                             ->directory('sii/temp_uploads')
-                            ->acceptedFileTypes(['application/x-pkcs12', 'application/pkcs12', '.pfx', '.p12'])
+                            // Laravel valida MIME reales, no extensiones. Algunos .pfx
+                            // se detectan como application/octet-stream; el servicio
+                            // igual valida el PKCS#12 y la contraseña con OpenSSL.
+                            ->acceptedFileTypes([
+                                'application/x-pkcs12',
+                                'application/pkcs12',
+                                'application/octet-stream',
+                            ])
+                            ->validationMessages([
+                                'mimetypes' => 'El archivo debe ser un certificado .pfx o .p12 válido.',
+                            ])
+                            ->helperText('Si solo vas a cambiar el ambiente, deja este campo vacío: el certificado actual se conserva.')
                             ->maxSize(5120)
                             ->visibility('private'),
                         TextInput::make('pfx_password')

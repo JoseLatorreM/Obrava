@@ -25,7 +25,9 @@ final readonly class CommercialPolicy
 
     /**
      * @param  list<float>  $discountLevelsPercent
+     * @param  array<string, float>  $discountLevels
      * @param  array<string, array{label: string, threshold_net: ?int}>  $shippingZones
+     * @param  array<string, mixed>  $catalogImport
      */
     public function __construct(
         public string $document,
@@ -58,6 +60,22 @@ final readonly class CommercialPolicy
         public bool $creditEnabledByDefault,
         public bool $creditRequiresCashApproval,
         public bool $creditRequiresTaxFileReview,
+        public array $discountLevels = [],
+        public bool $minContributionPercentIsHardFloor = false,
+        public float $strategicReviewBelowMarginPercent = 20.0,
+        public float $lowMarginReviewBelowMarginPercent = 15.0,
+        public float $reviewReferenceMarginPercent = 8.0,
+        public ?float $absoluteMarginFloorPercent = null,
+        public ?float $absoluteMarginCeilingPercent = null,
+        public bool $blockNegativeLines = true,
+        public bool $courierCostConfirmed = false,
+        public bool $paymentGatewayFeeConfirmed = false,
+        public ?float $paymentGatewayFeePercent = null,
+        public bool $flatCostMultiplierApplied = false,
+        public bool $shippingNegotiableOnlyOverThreshold = true,
+        public bool $shippingRequiresDirectionApproval = true,
+        public string $shippingThresholdBasis = 'eligible_net_merchandise_after_discounts',
+        public array $catalogImport = [],
     ) {}
 
     /**
@@ -84,6 +102,13 @@ final readonly class CommercialPolicy
         }
 
         [$partnerMin, $partnerStandard, $partnerMax] = self::partnerRange($data);
+
+        $absoluteFloor = self::nullableDecimal($data, 'profitability.absolute_margin_floor_percent', 0, 95);
+        $absoluteCeiling = self::nullableDecimal($data, 'profitability.absolute_margin_ceiling_percent', 0, 95);
+
+        if ($absoluteFloor !== null && $absoluteCeiling !== null && $absoluteFloor > $absoluteCeiling) {
+            throw new InvalidArgumentException('El piso porcentual no puede ser mayor que el techo porcentual.');
+        }
 
         return new self(
             document: self::text($data, 'document'),
@@ -116,6 +141,22 @@ final readonly class CommercialPolicy
             creditEnabledByDefault: self::boolean($data, 'credit.enabled_by_default'),
             creditRequiresCashApproval: self::boolean($data, 'credit.requires_cash_approval'),
             creditRequiresTaxFileReview: self::boolean($data, 'credit.requires_tax_file_review'),
+            discountLevels: self::discountLevels($data),
+            minContributionPercentIsHardFloor: self::optionalBoolean($data, 'profitability.min_contribution_percent_is_hard_floor', false),
+            strategicReviewBelowMarginPercent: self::optionalDecimal($data, 'profitability.strategic_review_below_margin_percent', 20.0, 0, 95),
+            lowMarginReviewBelowMarginPercent: self::optionalDecimal($data, 'profitability.low_margin_review_below_margin_percent', 15.0, 0, 95),
+            reviewReferenceMarginPercent: self::optionalDecimal($data, 'profitability.review_reference_margin_percent', self::decimal($data, 'profitability.min_contribution_percent', 0, 100), 0, 100),
+            absoluteMarginFloorPercent: $absoluteFloor,
+            absoluteMarginCeilingPercent: $absoluteCeiling,
+            blockNegativeLines: self::optionalBoolean($data, 'profitability.block_negative_lines', true),
+            courierCostConfirmed: self::optionalBoolean($data, 'costs.courier_cost_confirmed', false),
+            paymentGatewayFeeConfirmed: self::optionalBoolean($data, 'costs.payment_gateway_fee_confirmed', false),
+            paymentGatewayFeePercent: self::nullableDecimal($data, 'costs.payment_gateway_fee_percent', 0, 100),
+            flatCostMultiplierApplied: self::optionalBoolean($data, 'costs.flat_cost_multiplier_applied', false),
+            shippingNegotiableOnlyOverThreshold: self::optionalBoolean($data, 'shipping.negotiable_only_over_threshold', true),
+            shippingRequiresDirectionApproval: self::optionalBoolean($data, 'shipping.requires_direction_approval', true),
+            shippingThresholdBasis: self::optionalText($data, 'shipping.threshold_basis', 'eligible_net_merchandise_after_discounts'),
+            catalogImport: self::optionalArray($data, 'catalog_import', []),
         );
     }
 
@@ -173,6 +214,106 @@ final readonly class CommercialPolicy
         }
 
         return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, float>
+     */
+    private static function discountLevels(array $data): array
+    {
+        $levels = Arr::get($data, 'discounts.levels');
+
+        if (! is_array($levels) || $levels === []) {
+            return [];
+        }
+
+        $result = [];
+
+        foreach ($levels as $name => $value) {
+            if (! is_string($name) || (! is_int($value) && ! is_float($value))) {
+                throw new InvalidArgumentException('Los niveles de descuento con nombre deben ser numéricos.');
+            }
+
+            $result[$name] = (float) $value;
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function optionalText(array $data, string $path, string $default): string
+    {
+        $value = Arr::get($data, $path, $default);
+
+        if (! is_string($value) || trim($value) === '') {
+            throw new InvalidArgumentException("El parámetro de texto {$path} es inválido.");
+        }
+
+        return trim($value);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function optionalArray(array $data, string $path, array $default): array
+    {
+        $value = Arr::get($data, $path, $default);
+
+        if (! is_array($value)) {
+            throw new InvalidArgumentException("El parámetro {$path} debe ser un arreglo.");
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function optionalBoolean(array $data, string $path, bool $default): bool
+    {
+        $value = Arr::get($data, $path, $default);
+
+        if (! is_bool($value)) {
+            throw new InvalidArgumentException("El parámetro {$path} debe ser booleano.");
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function optionalDecimal(array $data, string $path, float $default, float $min = 0, ?float $max = null): float
+    {
+        $value = Arr::get($data, $path, $default);
+
+        if ((! is_int($value) && ! is_float($value)) || $value < $min || ($max !== null && $value > $max)) {
+            throw new InvalidArgumentException("El parámetro {$path} debe ser un decimal válido.");
+        }
+
+        return (float) $value;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function nullableDecimal(array $data, string $path, float $min = 0, ?float $max = null): ?float
+    {
+        $value = Arr::get($data, $path);
+
+        if ($value === null) {
+            return null;
+        }
+
+        if ((! is_int($value) && ! is_float($value)) || $value < $min || ($max !== null && $value > $max)) {
+            throw new InvalidArgumentException("El parámetro {$path} debe ser un decimal válido o nulo.");
+        }
+
+        return (float) $value;
     }
 
     /**

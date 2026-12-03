@@ -6,6 +6,7 @@ use App\Enums\DeliveryMethod;
 use App\Enums\ShippingStatus;
 use App\Models\ShippingZone;
 use App\Services\Commercial\CommercialParameters;
+use App\Services\Commercial\Data\CommercialPolicy;
 use Illuminate\Support\Str;
 
 /**
@@ -21,6 +22,7 @@ class ShippingPolicyService
     /**
      * @return array{
      *   status: ShippingStatus,
+     *   status_code: string,
      *   zone_id: ?int,
      *   zone_code: ?string,
      *   zone_name: ?string,
@@ -108,8 +110,10 @@ class ShippingPolicyService
             );
         }
 
-        $status = $zone->threshold_net !== null
-            && $this->exceedsThreshold($baseNet, (int) $zone->threshold_net, $policy->shippingThresholdComparison)
+        $threshold = $this->effectiveThreshold($zone, $policy);
+
+        $status = $threshold !== null
+            && $this->exceedsThreshold($baseNet, $threshold, $policy->shippingThresholdComparison)
             ? ShippingStatus::Negociable
             : ShippingStatus::Cotizado;
 
@@ -207,17 +211,19 @@ class ShippingPolicyService
         $tariff = (int) ($zone?->tariff_net ?? 0);
         $carrierCost = (int) ($zone?->cost_net ?? 0);
         $policy = $this->parameters->policy();
+        $threshold = $this->effectiveThreshold($zone, $policy);
         $isChargeable = ! in_array($status, [ShippingStatus::NoAplica, ShippingStatus::PendienteDespacho], true);
         $chargedNet = $isChargeable ? $tariff : 0;
         $carrierCostNet = $isChargeable ? $carrierCost : 0;
 
         return [
             'status' => $status,
+            'status_code' => $status->code(),
             'zone_id' => $zone?->id,
             'zone_code' => $zone?->code,
             'zone_name' => $zone?->name,
             'base_net' => $baseNet,
-            'threshold_net' => $zone?->threshold_net,
+            'threshold_net' => $threshold,
             'tariff_net' => $tariff,
             'carrier_cost_net' => $carrierCostNet,
             'benefit_net' => 0,
@@ -228,15 +234,21 @@ class ShippingPolicyService
                 'legacy' => false,
                 'policy_revision' => $policy->shippingRevision,
                 'policy_version' => $policy->version,
+                'policy_sequence' => $policy->policyVersion,
                 'evaluated_at' => now()->toIso8601String(),
                 'status' => $status->value,
+                'status_code' => $status->code(),
                 'zone_code' => $zone?->code,
                 'zone_name' => $zone?->name,
                 'region' => $region,
                 'commune' => $commune,
                 'base_net' => $baseNet,
-                'threshold_net' => $zone?->threshold_net,
+                'threshold_net' => $threshold,
+                'threshold_basis' => $policy->shippingThresholdBasis,
                 'comparison' => $policy->shippingThresholdComparison,
+                'negotiable_only_over_threshold' => $policy->shippingNegotiableOnlyOverThreshold,
+                'requires_direction_approval' => $policy->shippingRequiresDirectionApproval,
+                'automatic_free_shipping' => $policy->shippingAutomaticFreeShipping,
                 'tariff_net' => $tariff,
                 'carrier_cost_net' => $carrierCostNet,
                 'benefit_net' => 0,
@@ -244,6 +256,25 @@ class ShippingPolicyService
                 'pending_reason' => $pendingReason,
             ],
         ];
+    }
+
+    /**
+     * El umbral publicado en TEC02 es el respaldo si la zona administrativa aún no lo tiene.
+     */
+    private function effectiveThreshold(?ShippingZone $zone, CommercialPolicy $policy): ?int
+    {
+        if (! $zone) {
+            return null;
+        }
+
+        // Un umbral $0 no puede omitir el control Rev 1.2; se usa el publicado.
+        if ($zone->threshold_net !== null && $zone->threshold_net > 0) {
+            return (int) $zone->threshold_net;
+        }
+
+        return isset($policy->shippingZones[$zone->code])
+            ? $policy->shippingZones[$zone->code]['threshold_net']
+            : null;
     }
 
     private function normalize(?string $value): string
