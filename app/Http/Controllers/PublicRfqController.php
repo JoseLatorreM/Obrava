@@ -15,8 +15,11 @@ class PublicRfqController extends Controller
 {
     public function create(Request $request): View
     {
+        $prefillText = session()->pull('rfq_prefill_text', '');
+
         return view('rfq.solicitar', [
             'prefillProduct' => $request->query('producto'),
+            'prefillText' => is_string($prefillText) ? $prefillText : '',
         ]);
     }
 

@@ -83,6 +83,11 @@ El `.env` local actual usa SQLite porque no había MySQL instalado en el equipo.
 | `OBRAVA_AI_TIMEOUT` | `45` | Segundos por llamada. |
 | `OBRAVA_AI_MAX_LINES` | `120` | Máximo de líneas interpretadas por RFQ. |
 | `OBRAVA_AI_CHAT_HISTORY` | `16` | Mensajes de contexto en BRAVO. |
+| `OBRAVA_PUBLIC_CHAT_ENABLED` | `true` | Muestra el chat público de BRAVO en la landing. |
+| `OBRAVA_PUBLIC_CHAT_HISTORY` | `12` | Mensajes de contexto del chat público. |
+| `OBRAVA_PUBLIC_CHAT_RATE` | `20` | Mensajes por minuto por sesión + IP. |
+| `OBRAVA_PUBLIC_QUOTE_RATE` | `6` | Cotizaciones referenciales por minuto. |
+| `OBRAVA_PUBLIC_QUOTE_TTL` | `60` | Minutos de vigencia del enlace de la cotización. |
 | `MINIMAX_BASE_URL` | `https://api.minimax.io/v1` | Endpoint OpenAI-compatible. |
 | `MINIMAX_API_KEY` | vacío | Clave de MiniMax. **Solo en `.env`.** |
 | `MINIMAX_MODEL` | `MiniMax-M3.1-Flash` | Modelo. |

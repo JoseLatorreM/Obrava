@@ -28,6 +28,9 @@ Todas las rutas web están en `routes/web.php` y `routes/admin.php`. Las de aute
 | GET | `/solicitar-cotizacion` | `rfq.public.create` | Formulario RFQ. |
 | POST | `/solicitar-cotizacion` | `rfq.public.store` | Throttle 10/min. |
 | GET | `/solicitud-recibida` | `rfq.recibida` | Confirmación por folio. |
+| GET | `/cotizacion-publica/{token}` | `cotizacion.publica.show` | Cotización referencial de BRAVO, ligada a sesión. |
+| GET | `/cotizacion-publica/{token}/pdf` | `cotizacion.publica.pdf` | PDF referencial con precios netos de referencia. |
+| POST | `/cotizacion-publica/{token}/requerimiento` | `cotizacion.publica.rfq` | Precarga el formulario público. |
 | GET | `/registro-empresa` | `empresa.registro` | Solo si el flag está activo. |
 | POST | `/registro-empresa` | `empresa.registro.store` | Throttle 6/min. |
 | GET | `/invitacion/{token}` | `empresa.invitacion.show` | Enlace válido 7 días. |

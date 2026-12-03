@@ -31,6 +31,17 @@
                            class="inline-flex items-center justify-center rounded-[8px] border border-white/45 px-5 py-3.5 text-sm font-bold text-white hover:bg-white/10 transition">
                             Solicitar cotización
                         </a>
+                        @if (config('obrava.ai.public_chat.enabled', true))
+                            <button type="button"
+                                    x-data
+                                    @click="$dispatch('open-bravo-chat')"
+                                    class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-obrava-amarillo/70 px-5 py-3.5 text-sm font-bold text-obrava-amarillo hover:bg-white/10 transition">
+                                <img src="{{ asset('images/brand/bravo/Avatar_chat_320.webp') }}"
+                                     alt=""
+                                     class="h-6 w-6 rounded-full border border-obrava-amarillo object-cover">
+                                Preguntar a BRAVO
+                            </button>
+                        @endif
                     </div>
                 </div>
 
@@ -174,4 +185,8 @@
             </article>
         </div>
     </section>
+
+    @if (config('obrava.ai.public_chat.enabled', true))
+        <livewire:public-bravo-chat />
+    @endif
 @endsection

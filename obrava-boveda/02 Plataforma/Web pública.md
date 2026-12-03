@@ -27,6 +27,9 @@ Sitio comercial en Blade + Livewire bajo el layout `layouts.app`, con identidad 
 | `/empresas` | `empresas.info` | `PublicRfqController@empresas` | Propuesta "OBRAVA Empresas". |
 | `/solicitar-cotizacion` | `rfq.public.create` | `PublicRfqController@create` | Formulario público de requerimiento. |
 | `/solicitud-recibida` | `rfq.recibida` | `PublicRfqController@recibida` | Confirmación con folio. |
+| `/cotizacion-publica/{token}` | `cotizacion.publica.show` | `PublicQuoteController@show` | Cotización referencial de BRAVO con precios netos de referencia. |
+| `/cotizacion-publica/{token}/pdf` | `cotizacion.publica.pdf` | `PublicQuoteController@pdf` | PDF de la cotización referencial. |
+| `POST /cotizacion-publica/{token}/requerimiento` | `cotizacion.publica.rfq` | `PublicQuoteController@toRfq` | Precarga el listado en el formulario público. |
 | `/conocenos` | `conocenos` | `InstitutionalController@conocenos` | Página CMS (`pages`). |
 | `/contacto` | `contacto` | `InstitutionalController@contacto` | Formulario y canales. |
 | `/terminos-y-condiciones` | `legal.terminos` | `InstitutionalController@terminos` | Página CMS. |
@@ -48,10 +51,13 @@ Las rutas de autenticación las registra Fortify (`/login`, `/register`, `/forgo
 | `add-to-cart-button` | Agregar producto (solo si hay precio visible). |
 | `catalog-browser` | Filtros y paginación del catálogo. |
 | `cart-manager` | Edición de cantidades y totales. |
+| `public-bravo-chat` | Chat flotante de BRAVO en `/`: 3 guías, precios netos y cotización referencial. |
 
 ## Visibilidad de precios
 
 `SiteSettings::public_prices_enabled` decide si el público ve precios. Si está apagado (default), las tarjetas muestran "Precio B2B empresas verificadas" y el CTA es **Cotizar**, no comprar. Los usuarios con `canViewPrivatePrices()` ven precio aunque el flag público esté apagado.
+
+BRAVO público muestra **precios netos de referencia (+ IVA)** del catálogo, incluso si `public_prices_enabled` está apagado, y deriva al registro de empresa para acceder a **descuentos y condiciones especiales**. Su cotización referencial y su PDF incluyen neto unitario, subtotal, IVA y total referencial. El chat vive en `/` y se controla con `OBRAVA_PUBLIC_CHAT_ENABLED`.
 
 ## Requerimiento público
 
