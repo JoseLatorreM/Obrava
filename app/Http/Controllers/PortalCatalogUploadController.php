@@ -6,8 +6,10 @@ use App\Models\CatalogImport;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Membership;
+use App\Models\ProductImage;
 use App\Models\SupplierOffer;
 use App\Services\Catalog\CompanyCatalogImportService;
+use App\Services\Media\CloudinaryService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -158,13 +160,14 @@ class PortalCatalogUploadController extends Controller
         ]);
     }
 
-    public function store(Request $request, CompanyCatalogImportService $importer): RedirectResponse
+    public function store(Request $request, CompanyCatalogImportService $importer, CloudinaryService $cloudinary): RedirectResponse
     {
         [$company, $membership] = $this->context($request);
         abort_unless($membership->role->canManageCatalog(), 403);
 
         $validated = $this->validateProductPayload($request, isEdit: false);
         $offer = $importer->saveSingleProduct($company, $request->user(), $validated);
+        $this->attachUploadedImage($request, $offer, $cloudinary);
 
         $statusMsg = $offer->needs_review
             ? "Producto {$offer->external_sku} guardado en revisión."
@@ -191,7 +194,7 @@ class PortalCatalogUploadController extends Controller
         ]);
     }
 
-    public function update(Request $request, SupplierOffer $offer, CompanyCatalogImportService $importer): RedirectResponse
+    public function update(Request $request, SupplierOffer $offer, CompanyCatalogImportService $importer, CloudinaryService $cloudinary): RedirectResponse
     {
         [$company, $membership] = $this->context($request);
         abort_unless($membership->role->canManageCatalog(), 403);
@@ -201,9 +204,26 @@ class PortalCatalogUploadController extends Controller
 
         $validated = $this->validateProductPayload($request, isEdit: true);
         $updated = $importer->saveSingleProduct($company, $request->user(), $validated, $offer);
+        $this->attachUploadedImage($request, $updated, $cloudinary);
 
         return redirect()->route('portal.mis-productos.index')
             ->with('status', "Producto {$updated->external_sku} actualizado correctamente.");
+    }
+
+    private function attachUploadedImage(Request $request, SupplierOffer $offer, CloudinaryService $cloudinary): void
+    {
+        if (! $request->hasFile('image') || ! $offer->product_id || ! $cloudinary->isConfigured()) {
+            return;
+        }
+
+        $uploaded = $cloudinary->upload($request->file('image'));
+
+        ProductImage::updateOrCreate(
+            ['product_id' => $offer->product_id, 'sort_order' => 0],
+            ['source_url' => $uploaded['secure_url'], 'path' => null]
+        );
+
+        $offer->product()->update(['has_authorized_image' => true]);
     }
 
     /**
@@ -238,6 +258,7 @@ class PortalCatalogUploadController extends Controller
             'norm_standard' => ['nullable', 'string', 'max:120'],
             'short_description' => ['nullable', 'string', 'max:500'],
             'is_active' => ['nullable', 'boolean'],
+            'image' => ['nullable', 'image', 'max:5120'],
         ];
 
         $validated = $request->validate($rules);

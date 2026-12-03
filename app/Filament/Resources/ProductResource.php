@@ -4,22 +4,27 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProductResource\Pages;
 use App\Models\Product;
+use App\Services\Media\CloudinaryService;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use UnitEnum;
 
 class ProductResource extends Resource
@@ -121,6 +126,58 @@ class ProductResource extends Resource
                         ->schema([
                             TextInput::make('name')->label('Atributo')->required(),
                             TextInput::make('value')->label('Valor')->required(),
+                        ])
+                        ->defaultItems(0),
+                ]),
+            Section::make('Imágenes del producto (Cloudinary)')
+                ->schema([
+                    Toggle::make('has_authorized_image')
+                        ->label('Mostrar imagen autorizada en catálogo')
+                        ->default(true),
+                    Repeater::make('images')
+                        ->relationship('images')
+                        ->label('Imágenes')
+                        ->columns(3)
+                        ->schema([
+                            FileUpload::make('cloudinary_upload')
+                                ->label('Subir a Cloudinary')
+                                ->image()
+                                ->maxSize(5120)
+                                ->live()
+                                ->dehydrated(false)
+                                ->afterStateUpdated(function (mixed $state, Set $set): void {
+                                    $file = is_array($state) ? reset($state) : $state;
+                                    if (! $file instanceof TemporaryUploadedFile) {
+                                        return;
+                                    }
+
+                                    try {
+                                        $uploaded = app(CloudinaryService::class)->upload($file);
+                                        $set('source_url', $uploaded['secure_url']);
+                                        $set('path', null);
+                                        $set('cloudinary_upload', null);
+
+                                        Notification::make()
+                                            ->success()
+                                            ->title('Imagen subida a Cloudinary')
+                                            ->send();
+                                    } catch (\Throwable $e) {
+                                        Notification::make()
+                                            ->danger()
+                                            ->title('Error al subir imagen a Cloudinary')
+                                            ->body($e->getMessage())
+                                            ->send();
+                                    }
+                                }),
+                            TextInput::make('source_url')
+                                ->label('URL de imagen (se llena sola al subir)')
+                                ->url()
+                                ->required()
+                                ->maxLength(1000),
+                            TextInput::make('sort_order')
+                                ->label('Orden')
+                                ->numeric()
+                                ->default(0),
                         ])
                         ->defaultItems(0),
                 ]),

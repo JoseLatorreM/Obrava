@@ -21,6 +21,7 @@
          class="max-w-4xl">
         <form method="POST"
               action="{{ $offer ? route('portal.mis-productos.update', $offer) : route('portal.mis-productos.store') }}"
+              enctype="multipart/form-data"
               class="space-y-6">
             @csrf
             @if ($offer)
@@ -213,7 +214,7 @@
                     </div>
                 </div>
 
-                @if ($offer)
+                    @if ($offer)
                     <div class="border-t border-[#CBD5E1] pt-3">
                         <label class="inline-flex items-center gap-2 text-xs font-bold text-[#0B1F3B] cursor-pointer">
                             <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $offer->is_active)) class="rounded border-[#CBD5E1]">
@@ -221,6 +222,18 @@
                         </label>
                     </div>
                 @endif
+
+                <div class="border-t border-[#CBD5E1] pt-4 space-y-2">
+                    <label class="block text-xs font-bold text-[#0B1F3B]">Imagen referencial del producto (opcional, máx. 5 MB)</label>
+                    @if ($offer?->product?->primaryImageUrl())
+                        <div class="flex items-center gap-3 pb-1">
+                            <img src="{{ $offer->product->primaryImageUrl() }}" alt="{{ $offer->external_name }}" class="h-14 w-14 rounded border border-[#CBD5E1] object-cover">
+                            <span class="text-xs text-[#64748B]">Imagen actual cargada. Sube otra para reemplazarla.</span>
+                        </div>
+                    @endif
+                    <input type="file" name="image" accept="image/jpeg,image/png,image/webp"
+                           class="block w-full text-xs text-[#64748B] file:mr-3 file:rounded-lg file:border-0 file:bg-[#0B1F3B] file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-[#132F57]">
+                </div>
             </section>
 
             <div class="flex items-center justify-between gap-4">
