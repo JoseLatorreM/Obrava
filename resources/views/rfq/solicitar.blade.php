@@ -61,8 +61,13 @@
 
             <div>
                 <label class="block text-xs font-bold text-obrava-azul mb-1">Listado de productos o requerimiento</label>
+                @php
+                    $prefill = $prefillProduct
+                        ? '1 unidad '.$prefillProduct
+                        : ($prefillText ?? '');
+                @endphp
                 <textarea name="raw_text" rows="5" placeholder="Ej:&#10;10 unidades EPP-001 Casco de seguridad&#10;20 pares EPP-002 Guante anticorte"
-                          class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">{{ old('raw_text', $prefillProduct ? '1 unidad '.$prefillProduct : '') }}</textarea>
+                          class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">{{ old('raw_text', $prefill) }}</textarea>
             </div>
 
             <div>

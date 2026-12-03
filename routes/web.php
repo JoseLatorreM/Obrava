@@ -11,6 +11,7 @@ use App\Http\Controllers\PortalBankTransferController;
 use App\Http\Controllers\PortalBravoController;
 use App\Http\Controllers\PortalCatalogUploadController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\PublicQuoteController;
 use App\Http\Controllers\PublicRfqController;
 use App\Http\Controllers\QuoteController;
 use App\Http\Middleware\EnsureActiveCompanyMembership;
@@ -28,6 +29,15 @@ Route::get('/empresas', [PublicRfqController::class, 'empresas'])->name('empresa
 Route::get('/solicitar-cotizacion', [PublicRfqController::class, 'create'])->name('rfq.public.create');
 Route::post('/solicitar-cotizacion', [PublicRfqController::class, 'store'])->middleware('throttle:10,1')->name('rfq.public.store');
 Route::get('/solicitud-recibida', [PublicRfqController::class, 'recibida'])->name('rfq.recibida');
+
+// Cotización referencial generada por BRAVO en la landing (precios netos de referencia, ligada a la sesión)
+Route::get('/cotizacion-publica/{token}', [PublicQuoteController::class, 'show'])->name('cotizacion.publica.show');
+Route::get('/cotizacion-publica/{token}/pdf', [PublicQuoteController::class, 'pdf'])
+    ->middleware('throttle:20,1')
+    ->name('cotizacion.publica.pdf');
+Route::post('/cotizacion-publica/{token}/requerimiento', [PublicQuoteController::class, 'toRfq'])
+    ->middleware('throttle:10,1')
+    ->name('cotizacion.publica.rfq');
 
 // Registro empresarial por RUT e invitaciones por departamento (RF-01)
 Route::redirect('/register', '/registro-empresa')->name('register');

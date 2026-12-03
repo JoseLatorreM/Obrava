@@ -71,14 +71,15 @@ final class CommercialParameters
      * Contexto apto para BRAVO: solo condiciones que el cliente ya conoce.
      * Jamás incluye márgenes, costos ni niveles de descuento internos.
      */
-    public function publicContext(): string
+    public function publicContext(bool $includeStatus = true): string
     {
         $policy = $this->policy();
         $base = $policy->minOrderBase === 'gross' ? 'brutos' : 'netos';
-        $status = $policy->isDraft() ? 'borrador' : 'publicada';
 
         $lines = [
-            "Política comercial {$policy->version} ({$status}).",
+            $includeStatus
+                ? 'Política comercial '.$policy->version.' ('.($policy->isDraft() ? 'borrador' : 'publicada').').'
+                : 'Condiciones comerciales publicadas.',
             'Pedido mínimo: $'.number_format($policy->minOrderAmount, 0, ',', '.')." {$base}.",
         ];
 

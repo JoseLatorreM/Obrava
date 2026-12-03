@@ -13,6 +13,13 @@ return [
         'timeout_seconds' => (int) env('OBRAVA_AI_TIMEOUT', 45),
         'max_lines' => (int) env('OBRAVA_AI_MAX_LINES', 120),
         'chat_history' => (int) env('OBRAVA_AI_CHAT_HISTORY', 16),
+        'public_chat' => [
+            'enabled' => (bool) env('OBRAVA_PUBLIC_CHAT_ENABLED', true),
+            'history' => (int) env('OBRAVA_PUBLIC_CHAT_HISTORY', 12),
+            'max_messages_per_minute' => (int) env('OBRAVA_PUBLIC_CHAT_RATE', 20),
+            'max_quotes_per_minute' => (int) env('OBRAVA_PUBLIC_QUOTE_RATE', 6),
+            'draft_ttl_minutes' => (int) env('OBRAVA_PUBLIC_QUOTE_TTL', 60),
+        ],
         'minimax' => [
             'base_url' => (string) env('MINIMAX_BASE_URL', 'https://api.minimax.io/v1'),
             'api_key' => env('MINIMAX_API_KEY'),

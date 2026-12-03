@@ -1,0 +1,225 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Services\Ai\Chat\PublicBravoChatService;
+use App\Services\PublicQuote\PublicQuoteService;
+use App\Support\AiStatus;
+use App\Support\PublicGuides;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\RateLimiter;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Throwable;
+
+class PublicBravoChat extends Component
+{
+    private const SESSION_KEY = 'public_bravo_chat_messages';
+
+    private const MAX_STORED_MESSAGES = 20;
+
+    /** @var list<array{role: string, content: string, at: ?string}> */
+    #[Locked]
+    public array $messages = [];
+
+    public string $draft = '';
+
+    public ?string $error = null;
+
+    public function mount(): void
+    {
+        $this->ensureEnabled();
+
+        $stored = session()->get(self::SESSION_KEY, []);
+        $stored = is_array($stored)
+            ? array_filter($stored, fn (mixed $item): bool => is_array($item)
+                && in_array($item['role'] ?? null, ['user', 'assistant'], true)
+                && isset($item['content']))
+            : [];
+
+        $this->messages = array_slice(array_values($stored), -self::MAX_STORED_MESSAGES);
+    }
+
+    public function send(PublicBravoChatService $chat): void
+    {
+        $this->ensureEnabled();
+
+        $this->validate([
+            'draft' => ['required', 'string', 'min:2', 'max:1000'],
+        ]);
+
+        $this->error = null;
+        $limit = max(5, (int) config('obrava.ai.public_chat.max_messages_per_minute', 20));
+        $rateKey = $this->rateKey('message');
+
+        if (RateLimiter::tooManyAttempts($rateKey, $limit)) {
+            $this->error = 'Has enviado muchos mensajes seguidos. Espera un minuto e inténtalo de nuevo.';
+
+            return;
+        }
+
+        RateLimiter::hit($rateKey, 60);
+
+        $message = trim($this->draft);
+        $history = $this->historyForModel();
+
+        $this->messages[] = [
+            'role' => 'user',
+            'content' => $message,
+            'at' => now()->format('H:i'),
+        ];
+        $this->draft = '';
+
+        try {
+            $reply = $chat->reply($history, $message);
+
+            $this->messages[] = [
+                'role' => 'assistant',
+                'content' => $reply,
+                'at' => now()->format('H:i'),
+            ];
+        } catch (Throwable $exception) {
+            report($exception);
+            $this->error = 'BRAVO no pudo responder ahora. Intenta nuevamente en unos segundos.';
+        } finally {
+            $this->persist();
+            $this->dispatch('public-bravo-message');
+        }
+    }
+
+    public function openGuide(string $id): void
+    {
+        $this->ensureEnabled();
+
+        $guide = PublicGuides::find($id);
+
+        if ($guide === null) {
+            return;
+        }
+
+        $content = $guide['summary']."\n\n".implode("\n", array_map(
+            fn (string $step): string => '• '.$step,
+            $guide['steps'],
+        ));
+
+        $this->messages[] = [
+            'role' => 'assistant',
+            'content' => $guide['title']."\n".$content,
+            'at' => now()->format('H:i'),
+        ];
+        $this->error = null;
+        $this->resetValidation();
+
+        $this->persist();
+        $this->dispatch('public-bravo-message');
+    }
+
+    public function generateQuote(PublicQuoteService $quotes): void
+    {
+        $this->ensureEnabled();
+
+        $this->error = null;
+        $transcript = $this->userTranscript();
+
+        if ($transcript === '') {
+            $this->error = 'Primero dime qué productos y cantidades necesitas. Ejemplo: 20 cascos dieléctricos y 10 pares de guantes anticorte.';
+
+            return;
+        }
+
+        $limit = max(2, (int) config('obrava.ai.public_chat.max_quotes_per_minute', 6));
+        $rateKey = $this->rateKey('quote');
+
+        if (RateLimiter::tooManyAttempts($rateKey, $limit)) {
+            $this->error = 'Has generado demasiadas cotizaciones seguidas. Espera un minuto.';
+
+            return;
+        }
+
+        RateLimiter::hit($rateKey, 60);
+
+        try {
+            $draft = $quotes->build($transcript);
+
+            if ($draft === null) {
+                $this->error = 'No pude identificar productos en la conversación. Indícame cantidades y productos y vuelve a intentarlo.';
+
+                return;
+            }
+
+            $this->messages[] = [
+                'role' => 'assistant',
+                'content' => "Listo. Preparé la cotización referencial {$draft->folio()} con precios netos de referencia. "
+                    .'Al registrar tu empresa accedes a descuentos y condiciones especiales.',
+                'at' => now()->format('H:i'),
+            ];
+
+            $this->persist();
+            $this->redirectRoute('cotizacion.publica.show', ['token' => $draft->token]);
+        } catch (Throwable $exception) {
+            report($exception);
+            $this->error = 'No pude generar la cotización. Intenta nuevamente o envía tu listado desde el formulario.';
+        }
+    }
+
+    public function clear(): void
+    {
+        $this->messages = [];
+        $this->draft = '';
+        $this->error = null;
+        $this->resetValidation();
+
+        session()->forget(self::SESSION_KEY);
+        $this->dispatch('public-bravo-cleared');
+    }
+
+    public function render(): View
+    {
+        return view('livewire.public-bravo-chat', [
+            'guides' => PublicGuides::all(),
+            'registration' => PublicGuides::registrationCta(),
+            'aiActive' => AiStatus::enabled(),
+            'canQuote' => $this->userTranscript() !== '',
+        ]);
+    }
+
+    private function historyForModel(): array
+    {
+        return collect($this->messages)
+            ->filter(fn (array $item): bool => in_array($item['role'] ?? null, ['user', 'assistant'], true))
+            ->map(fn (array $item): array => [
+                'role' => (string) $item['role'],
+                'content' => (string) $item['content'],
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function userTranscript(): string
+    {
+        return collect($this->messages)
+            ->where('role', 'user')
+            ->slice(-10)
+            ->map(fn (array $item): string => trim((string) ($item['content'] ?? '')))
+            ->filter()
+            ->implode("\n");
+    }
+
+    private function persist(): void
+    {
+        session()->put(
+            self::SESSION_KEY,
+            array_slice($this->messages, -self::MAX_STORED_MESSAGES),
+        );
+    }
+
+    private function rateKey(string $action): string
+    {
+        return 'public-bravo-'.$action.':'.sha1(session()->getId().'|'.request()->ip());
+    }
+
+    private function ensureEnabled(): void
+    {
+        abort_unless(config('obrava.ai.public_chat.enabled', true), 404);
+    }
+}
