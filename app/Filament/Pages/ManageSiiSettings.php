@@ -147,18 +147,11 @@ class ManageSiiSettings extends Page implements HasForms
                             ->label('Archivo Certificado (.pfx o .p12)')
                             ->disk('local')
                             ->directory('sii/temp_uploads')
-                            // Laravel valida MIME reales, no extensiones. Algunos .pfx
-                            // se detectan como application/octet-stream; el servicio
-                            // igual valida el PKCS#12 y la contraseña con OpenSSL.
-                            ->acceptedFileTypes([
-                                'application/x-pkcs12',
-                                'application/pkcs12',
-                                'application/octet-stream',
-                            ])
-                            ->validationMessages([
-                                'mimetypes' => 'El archivo debe ser un certificado .pfx o .p12 válido.',
-                            ])
-                            ->helperText('Si solo vas a cambiar el ambiente, deja este campo vacío: el certificado actual se conserva.')
+                            // Sin filtro MIME: macOS/Windows reportan .pfx de formas
+                            // distintas (a veces vacío u octet-stream) y el navegador
+                            // bloquea el archivo antes de subirlo. El servicio valida
+                            // el PKCS#12 y la contraseña con OpenSSL.
+                            ->helperText('Formatos aceptados: .pfx y .p12 (máx. 5 MB).')
                             ->maxSize(5120)
                             ->visibility('private'),
                         TextInput::make('pfx_password')

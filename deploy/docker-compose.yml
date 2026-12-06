@@ -1,0 +1,95 @@
+name: obrava
+
+x-app: &app
+  build:
+    context: ./docker/php
+  image: obrava/php:8.5
+  volumes:
+    - ./app:/var/www/html
+    - ./shared/storage:/var/www/html/storage
+    - ./shared/.env:/var/www/html/.env
+    - composer-cache:/tmp/composer
+  environment:
+    COMPOSER_HOME: /tmp/composer
+  depends_on:
+    mysql:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  php:
+    <<: *app
+    command: ["php-fpm"]
+
+  queue:
+    <<: *app
+    user: "33:33"
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--timeout=180", "--max-time=3600"]
+
+  scheduler:
+    <<: *app
+    user: "33:33"
+    command: ["php", "artisan", "schedule:work"]
+
+  web:
+    image: nginx:stable-alpine
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./app:/var/www/html:ro
+      - ./shared/storage:/var/www/html/storage:ro
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./certbot:/var/www/certbot:ro
+      - ./letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      - php
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.4
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-obrava}
+      MYSQL_USER: ${DB_USER:-obrava}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  node:
+    image: node:24-alpine
+    profiles: ["tools"]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /var/www/html
+    volumes:
+      - ./app:/var/www/html
+      - npm-cache:/tmp/npm
+    environment:
+      NPM_CONFIG_CACHE: /tmp/npm
+
+  certbot:
+    image: certbot/certbot:latest
+    profiles: ["tools"]
+    volumes:
+      - ./letsencrypt:/etc/letsencrypt
+      - ./certbot:/var/www/certbot
+
+volumes:
+  composer-cache:
+    external: true
+    name: obrava-composer-cache
+  npm-cache:
+    external: true
+    name: obrava-npm-cache
+  mysql-data:
+    name: obrava-mysql-data

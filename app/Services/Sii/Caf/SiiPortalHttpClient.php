@@ -89,6 +89,7 @@ final class SiiPortalHttpClient
         $response = $this->request($targetUrl);
         $redirected = $this->followRedirects($response);
         $response = $redirected['response'];
+        $response = $this->handleSessionBootstrap($response);
 
         if ($this->hasTooManySessions($response['body'])) {
             $response = $this->retryAfterClosingSessions($targetUrl, $response['body']);
@@ -105,7 +106,7 @@ final class SiiPortalHttpClient
             $login = $this->loginWithCertificate($redirected['lastLocationUrl']);
 
             if ($login !== null) {
-                $response = $login;
+                $response = $this->handleSessionBootstrap($login);
 
                 if ($this->hasTooManySessions($response['body'])) {
                     $response = $this->retryAfterClosingSessions($targetUrl, $response['body']);
@@ -140,6 +141,48 @@ final class SiiPortalHttpClient
             || str_contains($body, 'autInicioDTE.cgi')
             || str_contains($body, 'cgi_AUT2000')
             || str_contains($body, '302 Found');
+    }
+
+    /**
+     * El portal SII devuelve una página AUT2000 que setea la cookie
+     * NETSCAPE_LIVEWIRE.locexp con JavaScript y redirige con location.replace.
+     * cURL no ejecuta JS, así que emulamos ambos pasos.
+     *
+     * @param  array{status: int, headers: array<string, string>, body: string, url: string}  $response
+     * @return array{status: int, headers: array<string, string>, body: string, url: string}
+     */
+    private function handleSessionBootstrap(array $response): array
+    {
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $body = $response['body'];
+
+            // Solo la página AUT2000 que inicializa la cookie de sesión.
+            // IngresoCertificado.html también trae un location.replace de
+            // fallback a http://www.sii.cl y no debe seguirse.
+            if (! str_contains($body, 'NETSCAPE_LIVEWIRE.locexp')) {
+                return $response;
+            }
+
+            if (preg_match('/location\.replace\(\s*[\'"]([^\'"]+)[\'"]\s*\)/i', $body, $matches) !== 1) {
+                return $response;
+            }
+
+            $nextUrl = html_entity_decode($matches[1]);
+
+            if (! str_contains($nextUrl, 'sii.cl')) {
+                return $response;
+            }
+
+            $cookies = trim($this->cookieJar());
+            $this->setCookieJar(
+                ($cookies !== '' ? $cookies.'; ' : '')
+                .'NETSCAPE_LIVEWIRE.locexp='.gmdate('D, d M Y H:i:s \G\M\T', time() + 7200)
+            );
+
+            $response = $this->followRedirects($this->request($nextUrl))['response'];
+        }
+
+        return $response;
     }
 
     /**
