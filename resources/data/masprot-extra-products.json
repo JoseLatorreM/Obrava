@@ -1,0 +1,23 @@
+[
+    {
+        "code": "2062421299",
+        "name": "LENS COVER PACK 2 EN 1 - FULL FACE M8500",
+        "price": null,
+        "unit": "unidad",
+        "category": "Accesorios"
+    },
+    {
+        "code": "2010102499",
+        "name": "ADAPTADOR M611 - PARA PAD P100",
+        "price": 2278,
+        "unit": "par",
+        "category": "Accesorios"
+    },
+    {
+        "code": "2010110299",
+        "name": "ADAPTADOR M612 - PARA PAD N95",
+        "price": 2072,
+        "unit": "par",
+        "category": "Accesorios"
+    }
+]
