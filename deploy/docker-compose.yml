@@ -24,7 +24,7 @@ services:
   queue:
     <<: *app
     user: "33:33"
-    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--timeout=180", "--max-time=3600"]
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--timeout=1800", "--max-time=3600"]
 
   scheduler:
     <<: *app
