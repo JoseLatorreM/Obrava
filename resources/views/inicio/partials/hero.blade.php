@@ -1,4 +1,4 @@
-{{-- Carrusel del hero: mensajes indexables, imagen de ambiente y controles accesibles. --}}
+{{-- Carrusel del hero: mensajes indexables, imagen de ambiente y avance automático. --}}
 @php
     $siteSettings = app(\App\Settings\SiteSettings::class);
 
@@ -59,11 +59,10 @@
 @endphp
 
 <section data-hero-carousel
-         class="ob-hero-carousel text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-obrava-amarillo"
+         class="ob-hero-carousel text-white"
          role="region"
          aria-roledescription="carrusel"
-         aria-label="Destacados de OBRAVA.CL"
-         tabindex="0">
+         aria-label="Destacados de OBRAVA.CL">
     <div class="ob-hero-slides">
         @foreach ($slides as $index => $slide)
             <article data-hero-slide
@@ -87,7 +86,7 @@
                     <div class="ob-home-hero-grid absolute inset-0 opacity-70"></div>
                 </div>
 
-                <div class="relative mx-auto flex min-h-[600px] max-w-7xl items-center px-4 py-14 sm:min-h-[640px] sm:px-6 sm:py-16 lg:min-h-[680px] lg:px-8">
+                <div class="ob-hero-content relative mx-auto flex min-h-[600px] max-w-7xl items-center px-4 py-14 sm:min-h-[640px] sm:px-6 sm:py-16 lg:min-h-[680px] lg:px-8">
                     <div class="w-full max-w-xl lg:max-w-[34rem]">
                         <p class="inline-flex items-center gap-3 text-[11px] font-extrabold uppercase tracking-[0.18em] text-obrava-amarillo">
                             <span class="h-px w-8 bg-obrava-amarillo" aria-hidden="true"></span>
@@ -108,10 +107,10 @@
                             {{ $slide['body'] }}
                         </p>
 
-                        <ul class="mt-6 flex flex-wrap gap-2">
+                        <ul class="mt-6 flex flex-wrap gap-x-5 gap-y-2">
                             @foreach ($slide['points'] as $point)
-                                <li class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-white/80">
-                                    <svg class="h-3 w-3 text-obrava-amarillo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true">
+                                <li class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/75">
+                                    <svg class="h-3 w-3 shrink-0 text-obrava-amarillo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true">
                                         <path d="m5 12 4 4 10-10"/>
                                     </svg>
                                     {{ $point }}
@@ -121,14 +120,14 @@
 
                         <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                             <a href="{{ $slide['primary']['url'] }}"
-                               class="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-md bg-obrava-amarillo px-6 py-3.5 text-sm font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obrava-amarillo">
+                               class="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-md bg-obrava-amarillo px-6 py-3.5 text-sm font-extrabold text-obrava-azul transition hover:bg-obrava-amarillo-600 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obrava-amarillo">
                                 {{ $slide['primary']['label'] }}
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                     <path d="M5 12h14m-5-5 5 5-5 5"/>
                                 </svg>
                             </a>
                             <a href="{{ $slide['secondary']['url'] }}"
-                               class="inline-flex min-h-12 items-center justify-center rounded-md border border-white/40 px-6 py-3.5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                               class="inline-flex min-h-12 items-center justify-center rounded-md border border-white/40 px-6 py-3.5 text-sm font-bold text-white transition hover:border-white hover:bg-white/10 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                                 {{ $slide['secondary']['label'] }}
                             </a>
                         </div>
@@ -147,60 +146,4 @@
             </article>
         @endforeach
     </div>
-
-    <div class="relative z-20 border-t border-white/15 bg-obrava-azul">
-        <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-            <div class="flex items-center gap-4">
-                <span class="font-mono text-[11px] tracking-widest text-white/60">
-                    <span data-hero-current>01</span> / {{ str_pad((string) count($slides), 2, '0', STR_PAD_LEFT) }}
-                </span>
-
-                <div class="flex items-center gap-1.5" role="group" aria-label="Ir a una diapositiva">
-                    @foreach ($slides as $index => $slide)
-                        <button type="button"
-                                data-hero-dot
-                                class="ob-hero-dot h-1.5 w-1.5 rounded-full bg-white/35 transition-all {{ $index === 0 ? 'is-active' : '' }}"
-                                aria-label="Ir a la diapositiva {{ $index + 1 }}"
-                                aria-current="{{ $index === 0 ? 'true' : 'false' }}"></button>
-                    @endforeach
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <button type="button"
-                        data-hero-pause
-                        data-paused="false"
-                        aria-pressed="false"
-                        aria-label="Pausar carrusel"
-                        class="grid h-10 w-10 place-items-center rounded-md border border-white/25 text-white transition-colors hover:border-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                    <svg data-pause-icon class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <rect x="6" y="4" width="4" height="16" rx="1"/>
-                        <rect x="14" y="4" width="4" height="16" rx="1"/>
-                    </svg>
-                    <svg data-play-icon class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M8 5v14l11-7z"/>
-                    </svg>
-                </button>
-
-                <button type="button"
-                        data-hero-prev
-                        aria-label="Diapositiva anterior"
-                        class="grid h-10 w-10 place-items-center rounded-md border border-white/25 text-white transition-colors hover:border-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path d="M19 12H5m5-5-5 5 5 5"/>
-                    </svg>
-                </button>
-                <button type="button"
-                        data-hero-next
-                        aria-label="Siguiente diapositiva"
-                        class="grid h-10 w-10 place-items-center rounded-md border border-white/25 text-white transition-colors hover:border-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path d="M5 12h14m-5-5 5 5-5 5"/>
-                    </svg>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <p data-hero-live class="sr-only" aria-live="off"></p>
 </section>
