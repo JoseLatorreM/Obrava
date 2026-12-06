@@ -83,7 +83,6 @@
                          class="h-full w-full object-cover object-[68%_center]">
                     <div class="absolute inset-0 bg-obrava-azul/20"></div>
                     <div class="absolute inset-0 bg-linear-to-r from-obrava-azul via-obrava-azul/95 to-obrava-azul/80 sm:via-obrava-azul/85 sm:to-obrava-azul/25"></div>
-                    <div class="ob-home-hero-grid absolute inset-0 opacity-70"></div>
                 </div>
 
                 <div class="ob-hero-content relative mx-auto flex min-h-[600px] max-w-7xl items-center px-4 py-14 sm:min-h-[640px] sm:px-6 sm:py-16 lg:min-h-[680px] lg:px-8">
