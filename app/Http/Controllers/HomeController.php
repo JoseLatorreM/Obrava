@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\StructuredData;
 use Illuminate\Contracts\View\View;
 
 class HomeController extends Controller
@@ -34,6 +35,15 @@ class HomeController extends Controller
             'categories' => $categories,
             'products' => $products,
             'catalogTotal' => Product::query()->where('is_active', true)->count(),
+            'seo' => [
+                'full_title' => (string) config('seo.home_title'),
+                'description' => (string) config('seo.default_description'),
+                'canonical' => route('inicio'),
+                'json_ld' => [
+                    StructuredData::organization(),
+                    StructuredData::website(),
+                ],
+            ],
         ]);
     }
 }

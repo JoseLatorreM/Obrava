@@ -6,6 +6,7 @@ use App\Rules\ValidRut;
 use App\Services\Rfq\RfqIntakeService;
 use App\Services\WebhookIngestionService;
 use App\Support\Rut;
+use App\Support\StructuredData;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,15 @@ class PublicRfqController extends Controller
         return view('rfq.solicitar', [
             'prefillProduct' => $request->query('producto'),
             'prefillText' => is_string($prefillText) ? $prefillText : '',
+            'seo' => [
+                'title' => 'Solicitar cotización o requerimiento',
+                'description' => 'Envía tu lista de compras o requerimiento fuera de catálogo. Cotización formal para empresas con facturación, pago y despacho en Chile.',
+                'canonical' => route('rfq.public.create'),
+                'json_ld' => StructuredData::breadcrumbs([
+                    ['name' => 'Inicio', 'url' => route('inicio')],
+                    ['name' => 'Solicitar cotización', 'url' => route('rfq.public.create')],
+                ]),
+            ],
         ]);
     }
 
@@ -74,7 +84,17 @@ class PublicRfqController extends Controller
 
     public function empresas(): View
     {
-        return view('empresas.empresas');
+        return view('empresas.empresas', [
+            'seo' => [
+                'title' => 'OBRAVA Empresas — Abastecimiento y compras externalizadas',
+                'description' => 'Externaliza tus compras industriales: catálogo multi-proveedor, cotización, pago, facturación electrónica y despacho coordinado para tu empresa.',
+                'canonical' => route('empresas.info'),
+                'json_ld' => StructuredData::breadcrumbs([
+                    ['name' => 'Inicio', 'url' => route('inicio')],
+                    ['name' => 'OBRAVA Empresas', 'url' => route('empresas.info')],
+                ]),
+            ],
+        ]);
     }
 
     public function webhook(

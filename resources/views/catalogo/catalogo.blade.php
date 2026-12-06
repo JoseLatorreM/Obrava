@@ -1,4 +1,4 @@
-@extends('layouts.app', ['title' => 'Catálogo de productos'])
+@extends('layouts.app', ['seo' => $seo])
 
 @section('content')
     <div class="bg-obrava-azul text-white py-10">

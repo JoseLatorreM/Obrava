@@ -1,4 +1,4 @@
-@extends('layouts.app', ['title' => $product->name, 'metaDescription' => $product->short_description])
+@extends('layouts.app', ['seo' => $seo])
 
 @php
     $settings = app(\App\Settings\SiteSettings::class);
@@ -23,7 +23,7 @@
             <div class="lg:col-span-6">
                 <div class="aspect-square rounded-[8px] border border-obrava-linea bg-white flex items-center justify-center p-8">
                     @if ($product->primaryImageUrl())
-                        <img src="{{ $product->primaryImageUrl() }}" alt="{{ $product->name }}" class="max-h-full max-w-full object-contain">
+                        <img src="{{ $product->primaryImageUrl() }}" alt="{{ $product->name }}" fetchpriority="high" decoding="async" class="max-h-full max-w-full object-contain">
                     @else
                         <div class="flex flex-col items-center gap-3 text-obrava-acero">
                             <img src="{{ asset('images/brand/isotipo/Isotipo_Color_claro.svg') }}" alt="OBRAVA.CL" class="h-20 w-20 opacity-45">

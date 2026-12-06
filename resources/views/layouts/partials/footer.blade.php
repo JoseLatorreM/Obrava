@@ -31,6 +31,7 @@
                 <ul class="mt-4 space-y-2.5 text-sm text-white/75">
                     <li><a href="{{ route('catalogo') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Catálogo</a></li>
                     <li><a href="{{ route('inicio') }}#como-cotizar" class="rounded-sm transition-colors hover:text-obrava-amarillo">Cómo cotizar</a></li>
+                    <li><a href="{{ route('guias.index') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Guías</a></li>
                     <li><a href="{{ route('empresas.info') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">OBRAVA Empresas</a></li>
                     <li><a href="{{ route('conocenos') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Conócenos</a></li>
                     <li><a href="{{ route('contacto') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Contacto</a></li>

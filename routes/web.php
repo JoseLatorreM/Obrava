@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CompanyRegistrationController;
+use App\Http\Controllers\GuideController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InstitutionalController;
 use App\Http\Controllers\PortalBankTransferController;
@@ -24,6 +26,9 @@ Route::get('/productos', [CatalogController::class, 'index'])->name('catalogo');
 Route::get('/categoria/{slug}', [CatalogController::class, 'category'])->name('categoria.show');
 Route::get('/producto/{slug}', [CatalogController::class, 'product'])->name('producto.show');
 Route::get('/empresas', [PublicRfqController::class, 'empresas'])->name('empresas.info');
+Route::get('/guias', [GuideController::class, 'index'])->name('guias.index');
+Route::get('/guias/{guide}', [GuideController::class, 'show'])->name('guias.show');
+Route::get('/marca/{slug}', [BrandController::class, 'show'])->name('marca.show');
 
 // Solicitud pública de requerimiento / fuera de catálogo (RFQ)
 Route::get('/solicitar-cotizacion', [PublicRfqController::class, 'create'])->name('rfq.public.create');
@@ -138,10 +143,6 @@ Route::post('/contacto', [InstitutionalController::class, 'storeContacto'])->mid
 Route::get('/terminos-y-condiciones', [InstitutionalController::class, 'terminos'])->name('legal.terminos');
 Route::get('/politicas', [InstitutionalController::class, 'politicas'])->name('legal.politicas');
 Route::get('/sitemap.xml', [InstitutionalController::class, 'sitemap'])->name('sitemap');
-Route::get('/robots.txt', function () {
-    $body = config('obrava.preview.noindex', true)
-        ? "User-agent: *\nDisallow: /\n"
-        : "User-agent: *\nAllow: /\nSitemap: ".url('/sitemap.xml')."\n";
-
-    return response($body, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
-})->name('robots');
+Route::get('/robots.txt', [InstitutionalController::class, 'robots'])->name('robots');
+Route::get('/llms.txt', [InstitutionalController::class, 'llms'])->name('llms');
+Route::get('/llm.txt', [InstitutionalController::class, 'llms']);

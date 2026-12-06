@@ -1,4 +1,4 @@
-@extends('layouts.app', ['title' => 'Solicitar cotización o requerimiento'])
+@extends('layouts.app', ['seo' => $seo])
 
 @section('content')
     <div class="bg-obrava-azul text-white py-10 border-b-4 border-obrava-amarillo">

@@ -11,6 +11,7 @@
             <img src="{{ $product->primaryImageUrl() }}"
                  alt="{{ $product->name }}"
                  loading="lazy"
+                 decoding="async"
                  class="h-full w-full object-contain group-hover:scale-105 transition duration-300">
         @else
             <div class="flex flex-col items-center justify-center text-obrava-acero gap-2">

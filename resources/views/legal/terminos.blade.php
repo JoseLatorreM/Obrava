@@ -1,4 +1,4 @@
-@extends('layouts.app', ['title' => $page?->title ?? 'Términos y condiciones', 'metaDescription' => $page?->meta_description])
+@extends('layouts.app', ['seo' => $seo])
 
 @section('content')
     <div class="bg-obrava-azul text-white py-10 border-b-4 border-obrava-amarillo">

@@ -59,3 +59,9 @@ Thumbs.db
 *.key
 *.crt
 *.sql
+
+# SEO generado por `php artisan obrava:generate-seo`
+/public/sitemap.xml
+/public/robots.txt
+/public/llms.txt
+/public/llm.txt

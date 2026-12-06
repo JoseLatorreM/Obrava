@@ -3,18 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Mail\ContactMessageReceivedMail;
-use App\Models\Category;
 use App\Models\ContactMessage;
 use App\Models\Page;
-use App\Models\Product;
+use App\Services\Seo\SeoFileGenerator;
 use App\Settings\SiteSettings;
+use App\Support\StructuredData;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Mail;
-use Spatie\Sitemap\Sitemap;
-use Spatie\Sitemap\Tags\Url;
 
 class InstitutionalController extends Controller
 {
@@ -24,6 +22,15 @@ class InstitutionalController extends Controller
 
         return view('conocenos.conocenos', [
             'page' => $page,
+            'seo' => [
+                'title' => $page?->title ?? 'Conócenos',
+                'description' => $page?->meta_description,
+                'canonical' => route('conocenos'),
+                'json_ld' => StructuredData::breadcrumbs([
+                    ['name' => 'Inicio', 'url' => route('inicio')],
+                    ['name' => 'Conócenos', 'url' => route('conocenos')],
+                ]),
+            ],
         ]);
     }
 
@@ -31,6 +38,15 @@ class InstitutionalController extends Controller
     {
         return view('contacto.contacto', [
             'settings' => app(SiteSettings::class),
+            'seo' => [
+                'title' => 'Contacto comercial',
+                'description' => 'Habla con el equipo comercial de OBRAVA.CL. Cotizaciones, abastecimiento industrial y compras para empresas en Chile.',
+                'canonical' => route('contacto'),
+                'json_ld' => StructuredData::breadcrumbs([
+                    ['name' => 'Inicio', 'url' => route('inicio')],
+                    ['name' => 'Contacto', 'url' => route('contacto')],
+                ]),
+            ],
         ]);
     }
 
@@ -62,6 +78,15 @@ class InstitutionalController extends Controller
 
         return view('legal.terminos', [
             'page' => $page,
+            'seo' => [
+                'title' => $page?->title ?? 'Términos y condiciones',
+                'description' => $page?->meta_description,
+                'canonical' => route('legal.terminos'),
+                'json_ld' => StructuredData::breadcrumbs([
+                    ['name' => 'Inicio', 'url' => route('inicio')],
+                    ['name' => 'Términos y condiciones', 'url' => route('legal.terminos')],
+                ]),
+            ],
         ]);
     }
 
@@ -71,27 +96,30 @@ class InstitutionalController extends Controller
 
         return view('legal.politicas', [
             'page' => $page,
+            'seo' => [
+                'title' => $page?->title ?? 'Políticas de privacidad y despacho',
+                'description' => $page?->meta_description,
+                'canonical' => route('legal.politicas'),
+                'json_ld' => StructuredData::breadcrumbs([
+                    ['name' => 'Inicio', 'url' => route('inicio')],
+                    ['name' => 'Políticas', 'url' => route('legal.politicas')],
+                ]),
+            ],
         ]);
     }
 
-    public function sitemap(): Response
+    public function sitemap(SeoFileGenerator $generator): Response
     {
-        $sitemap = Sitemap::create()
-            ->add(Url::create(route('inicio')))
-            ->add(Url::create(route('catalogo')))
-            ->add(Url::create(route('conocenos')))
-            ->add(Url::create(route('contacto')))
-            ->add(Url::create(route('legal.terminos')))
-            ->add(Url::create(route('legal.politicas')));
+        return response($generator->sitemap(), 200, ['Content-Type' => 'application/xml']);
+    }
 
-        Category::where('is_active', true)->each(function (Category $category) use ($sitemap): void {
-            $sitemap->add(Url::create(route('categoria.show', $category->slug)));
-        });
+    public function robots(SeoFileGenerator $generator): Response
+    {
+        return response($generator->robots(), 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
 
-        Product::where('is_active', true)->each(function (Product $product) use ($sitemap): void {
-            $sitemap->add(Url::create(route('producto.show', $product->slug)));
-        });
-
-        return response($sitemap->render(), 200, ['Content-Type' => 'application/xml']);
+    public function llms(SeoFileGenerator $generator): Response
+    {
+        return response($generator->llms(), 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 }

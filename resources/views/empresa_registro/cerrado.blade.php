@@ -1,4 +1,4 @@
-@extends('layouts.app', ['title' => 'Acceso empresas por invitación'])
+@extends('layouts.app', ['seo' => $seo])
 
 @section('content')
     <div class="mx-auto max-w-2xl px-4 py-14">

@@ -4,13 +4,25 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Settings\SiteSettings;
+use App\Support\StructuredData;
 use Illuminate\Contracts\View\View;
 
 class CatalogController extends Controller
 {
     public function index(): View
     {
-        return view('catalogo.catalogo');
+        return view('catalogo.catalogo', [
+            'seo' => [
+                'title' => 'Catálogo de productos industriales',
+                'description' => 'Explora herramientas, EPP, pernos, consumibles, materiales y maquinaria para empresas. Cotiza online o solicita un requerimiento a medida.',
+                'canonical' => route('catalogo'),
+                'json_ld' => StructuredData::breadcrumbs([
+                    ['name' => 'Inicio', 'url' => route('inicio')],
+                    ['name' => 'Catálogo', 'url' => route('catalogo')],
+                ]),
+            ],
+        ]);
     }
 
     public function category(string $slug): View
@@ -23,7 +35,39 @@ class CatalogController extends Controller
 
         return view('categoria.categoria', [
             'category' => $category,
+            'seo' => [
+                'title' => $category->name,
+                'description' => $category->description
+                    ?: 'Productos de '.$category->name.' para empresas en Chile. Revisa disponibilidad y solicita cotización formal con facturación y despacho.',
+                'canonical' => route('categoria.show', $category->slug),
+                'json_ld' => [
+                    StructuredData::itemList($this->categoryProducts($category)),
+                    StructuredData::breadcrumbs([
+                        ['name' => 'Inicio', 'url' => route('inicio')],
+                        ['name' => 'Catálogo', 'url' => route('catalogo')],
+                        ['name' => $category->name, 'url' => route('categoria.show', $category->slug)],
+                    ]),
+                ],
+            ],
         ]);
+    }
+
+    /**
+     * Muestra acotada para datos estructurados; el listado real lo carga Livewire.
+     *
+     * @return \Illuminate\Support\Collection<int, Product>
+     */
+    private function categoryProducts(Category $category): \Illuminate\Support\Collection
+    {
+        $categoryIds = array_merge([$category->id], $category->children->pluck('id')->all());
+
+        return Product::query()
+            ->whereIn('category_id', $categoryIds)
+            ->where('is_active', true)
+            ->orderByDesc('is_featured')
+            ->orderBy('name')
+            ->limit(20)
+            ->get();
     }
 
     public function product(string $slug): View
@@ -42,9 +86,41 @@ class CatalogController extends Controller
             ->limit(4)
             ->get();
 
+        $settings = app(SiteSettings::class);
+        $showPrice = $settings->public_prices_enabled
+            || (auth()->user()?->canViewPrivatePrices() ?? false);
+
+        $breadcrumbs = [
+            ['name' => 'Inicio', 'url' => route('inicio')],
+            ['name' => 'Catálogo', 'url' => route('catalogo')],
+        ];
+
+        if ($product->category) {
+            $breadcrumbs[] = [
+                'name' => $product->category->name,
+                'url' => route('categoria.show', $product->category->slug),
+            ];
+        }
+
+        $breadcrumbs[] = [
+            'name' => $product->name,
+            'url' => route('producto.show', $product->slug),
+        ];
+
         return view('producto.producto', [
             'product' => $product,
             'related' => $related,
+            'seo' => [
+                'title' => $product->name,
+                'description' => $product->short_description ?: null,
+                'canonical' => route('producto.show', $product->slug),
+                'image' => $product->primaryImageUrl(),
+                'type' => 'product',
+                'json_ld' => [
+                    StructuredData::product($product, $showPrice),
+                    StructuredData::breadcrumbs($breadcrumbs),
+                ],
+            ],
         ]);
     }
 }

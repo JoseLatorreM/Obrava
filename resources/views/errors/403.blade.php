@@ -1,4 +1,4 @@
-@extends('layouts.app', ['title' => 'Acceso restringido'])
+@extends('layouts.app', ['seo' => ['title' => 'Acceso restringido', 'robots' => 'noindex, nofollow']])
 
 @section('content')
     <div class="mx-auto max-w-2xl px-4 py-20 text-center space-y-5">

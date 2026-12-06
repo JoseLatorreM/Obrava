@@ -1,15 +1,11 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-CL">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    @if (config('obrava.preview.noindex', true))
-        <meta name="robots" content="noindex, nofollow, noarchive">
-    @endif
 
-    <title>{{ isset($title) ? $title . ' — OBRAVA.CL' : 'OBRAVA.CL — Soluciones industriales · Tu aliado de abastecimiento.' }}</title>
-    <meta name="description" content="{{ $metaDescription ?? 'OBRAVA.CL — Soluciones industriales. Tu aliado de abastecimiento empresarial B2B para herramientas, seguridad y EPP, pernos, consumibles, materiales y maquinaria.' }}">
+    @include('layouts.partials.seo', ['seo' => $seo ?? []])
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon_32.png') }}">

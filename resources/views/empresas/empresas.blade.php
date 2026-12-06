@@ -1,4 +1,4 @@
-@extends('layouts.app', ['title' => 'OBRAVA Empresas — Abastecimiento y compras externalizadas'])
+@extends('layouts.app', ['seo' => $seo])
 
 @section('content')
     <section class="bg-obrava-azul text-white py-14 border-b-4 border-obrava-amarillo">

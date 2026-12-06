@@ -61,8 +61,13 @@ compose_run php php artisan view:cache
 compose_run php php artisan event:cache
 # route:cache se omite: routes/web.php y routes/admin.php tienen closures.
 
+log "SEO"
+compose_run php php artisan obrava:generate-seo
+
 log "Permisos de lectura para Nginx"
 chmod -R a+rX app
+# El scheduler corre como 33:33 y debe poder regenerar sitemap/robots/llms en public/.
+chmod -R a+rwX public
 
 log "Levantando servicios"
 docker compose up -d --remove-orphans

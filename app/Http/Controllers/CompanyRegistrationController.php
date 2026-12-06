@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Rules\ValidRut;
 use App\Services\AuditLogger;
 use App\Support\Rut;
+use App\Support\StructuredData;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,10 +27,26 @@ class CompanyRegistrationController extends Controller
     public function create(): View
     {
         if (! config('obrava.preview.company_registration_enabled', false)) {
-            return view('empresa_registro.cerrado');
+            return view('empresa_registro.cerrado', [
+                'seo' => [
+                    'title' => 'Acceso empresas por invitación',
+                    'description' => 'El registro abierto de empresas está temporalmente cerrado. Solicita acceso o contáctanos para habilitar tu cuenta B2B.',
+                    'canonical' => route('empresa.registro'),
+                ],
+            ]);
         }
 
-        return view('empresa_registro.registro');
+        return view('empresa_registro.registro', [
+            'seo' => [
+                'title' => 'Registro empresarial B2B por RUT',
+                'description' => 'Registra tu empresa con RUT y accede a precios B2B, cotizaciones formales, facturación electrónica y despacho coordinado en Chile.',
+                'canonical' => route('empresa.registro'),
+                'json_ld' => StructuredData::breadcrumbs([
+                    ['name' => 'Inicio', 'url' => route('inicio')],
+                    ['name' => 'Registro de empresa', 'url' => route('empresa.registro')],
+                ]),
+            ],
+        ]);
     }
 
     /**

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.app', ['seo' => $seo])
 
 @section('content')
     @include('inicio.partials.hero')
