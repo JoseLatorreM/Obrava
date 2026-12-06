@@ -100,6 +100,9 @@ class SupplierImportPipeline
                 'mpn' => $mpn,
                 'gtin' => $gtin,
                 'net_cost' => $netCost,
+                'list_cost' => isset($raw['list_cost']) ? (int) $raw['list_cost'] : null,
+                'discount_percent' => (float) ($raw['discount_percent'] ?? 0),
+                'discount_condition' => $raw['discount_condition'] ?? null,
                 'stock_qty' => $stockQty,
                 'stock_status' => $stockStatus,
                 'moq' => (int) ($raw['moq'] ?? 1),
@@ -257,6 +260,13 @@ class SupplierImportPipeline
                     'gtin' => $gtin,
                     'unit' => $unit,
                     'net_cost' => $netCost,
+                    'list_cost' => isset($raw['list_cost']) ? (int) $raw['list_cost'] : null,
+                    'discount_percent' => (float) ($raw['discount_percent'] ?? 0),
+                    'discount_condition' => $raw['discount_condition'] ?? null,
+                    'cost_source' => $raw['cost_source'] ?? null,
+                    'cost_valid_from' => $raw['cost_valid_from'] ?? null,
+                    'cost_valid_until' => $raw['cost_valid_until'] ?? null,
+                    'cost_notes' => $raw['cost_notes'] ?? null,
                     'currency' => 'CLP',
                     'stock_qty' => $stockQty,
                     'stock_status' => $stockStatus,
@@ -286,7 +296,7 @@ class SupplierImportPipeline
 
                 $seenOfferIds[] = $offer->id;
 
-                if ($master) {
+                if ($master && $offer->is_active) {
                     $this->refreshMasterPublishedSnapshot($master);
                 }
             });

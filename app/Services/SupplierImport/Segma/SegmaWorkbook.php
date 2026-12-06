@@ -167,7 +167,7 @@ final class SegmaWorkbook
             }
 
             // Algunas filas traen el typo "Ver dcumentos".
-            if (stripos(trim($text), 'ver doc') === 0) {
+            if (stripos(trim($text), 'ver d') === 0) {
                 $urls[((int) $rowNode->nodeValue) + 1] = $target;
             }
         }
