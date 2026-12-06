@@ -103,6 +103,52 @@
         pointer-events: none;
     }
 
+    /* Home: carrusel del hero */
+    .ob-hero-carousel {
+        position: relative;
+        overflow: hidden;
+        background-color: #0b1f3b;
+    }
+
+    .ob-hero-slides {
+        display: grid;
+    }
+
+    .ob-hero-slide {
+        position: relative;
+        grid-area: 1 / 1;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 650ms cubic-bezier(0.23, 1, 0.32, 1), visibility 650ms;
+    }
+
+    .ob-hero-slide.is-active {
+        opacity: 1;
+        visibility: visible;
+        z-index: 10;
+    }
+
+    .ob-hero-slide:focus-visible {
+        outline: 2px solid #f4c542;
+        outline-offset: -2px;
+    }
+
+    .ob-hero-dot.is-active {
+        width: 1.5rem;
+        background-color: #f4c542;
+    }
+
+    [data-hero-pause][data-paused='true'] [data-pause-icon],
+    [data-hero-pause]:not([data-paused='true']) [data-play-icon] {
+        display: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ob-hero-slide {
+            transition: none;
+        }
+    }
+
     /* Home: retícula técnica del hero */
     .ob-home-hero-grid {
         background-image:
