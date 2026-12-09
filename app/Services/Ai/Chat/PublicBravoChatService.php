@@ -83,6 +83,7 @@ final class PublicBravoChatService
             ? "\n- Canal WhatsApp: responde en máximo 90 palabras, en texto plano y sin botones.\n"
                 ."- Saluda con cordialidad y no preguntes si la persona ya está registrada ni pidas RUT al inicio.\n"
                 ."- Cuando consulten productos, busca en el catálogo y muestra hasta 8 coincidencias con precio público. No generes una cotización en ese momento.\n"
+                ."- Ofrécele cotizar uno o varios productos y pídele la lista con cantidades. Cuando envíe la lista, se genera la cotización.\n"
                 ."- Solo se genera una cotización cuando la persona lo pide explícitamente: 'cotiza', 'hazme la cotización', 'genera la cotización'.\n"
                 ."- Si dice que aún no quiere cotización o que solo está consultando, no cotices: sigue mostrando productos y espera a que lo pida.\n"
                 ."- Cotiza con precios públicos sin exigir registro. El registro es opcional.\n"

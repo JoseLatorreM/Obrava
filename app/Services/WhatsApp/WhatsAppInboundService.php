@@ -120,7 +120,7 @@ final class WhatsAppInboundService
             return $this->rfq->start($conversation, $body);
         }
 
-        if (WhatsAppIntent::wantsQuote($body)) {
+        if (WhatsAppIntent::wantsQuote($body) || WhatsAppIntent::looksLikeRequirementList($body)) {
             return $this->quote->start($conversation, $body, $history);
         }
 

@@ -79,6 +79,9 @@
                     <tr>
                         <td>{{ $line->sku ?: '—' }}</td>
                         <td>
+                            @if ($line->imageUrl)
+                                <img src="{{ $line->imageUrl }}" alt="" style="width:36px;height:36px;float:left;margin-right:8px;">
+                            @endif
                             {{ $line->description }}
                             @if (! $line->inCatalog)
                                 <br><span class="muted">Producto fuera de catálogo: a confirmar por ventas.</span>

@@ -32,7 +32,7 @@ class PublicQuoteController extends Controller
 
         abort_if($draft === null, 404);
 
-        $pdf = Pdf::loadView('cotizacion.publica-pdf', [
+        $pdf = Pdf::setOptions(['isRemoteEnabled' => true])->loadView('cotizacion.publica-pdf', [
             'draft' => $draft,
             'settings' => app(SiteSettings::class),
         ]);

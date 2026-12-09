@@ -12,6 +12,7 @@ final readonly class PublicQuoteLine
         public ?int $unitPrice = null,
         public bool $inCatalog = false,
         public bool $available = false,
+        public ?string $imageUrl = null,
     ) {}
 
     public function quantityLabel(): string
@@ -60,6 +61,7 @@ final readonly class PublicQuoteLine
             'unit_price' => $this->unitPrice,
             'in_catalog' => $this->inCatalog,
             'available' => $this->available,
+            'image_url' => $this->imageUrl,
         ];
     }
 
@@ -82,6 +84,7 @@ final readonly class PublicQuoteLine
             unitPrice: $unitPrice,
             inCatalog: (bool) ($data['in_catalog'] ?? false),
             available: (bool) ($data['available'] ?? false),
+            imageUrl: isset($data['image_url']) ? (string) $data['image_url'] : null,
         );
     }
 }

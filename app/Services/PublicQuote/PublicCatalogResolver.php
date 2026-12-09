@@ -132,6 +132,7 @@ final class PublicCatalogResolver
             ->where('is_active', true)
             ->with([
                 'brand',
+                'images',
                 'offers' => fn ($query) => $query
                     ->where('is_active', true)
                     ->where('net_cost', '>', 0)

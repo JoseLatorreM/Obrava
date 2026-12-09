@@ -57,10 +57,20 @@
                             <tr class="align-top">
                                 <td class="px-4 py-3 font-mono text-xs text-obrava-acero">{{ $line->sku ?: '—' }}</td>
                                 <td class="px-4 py-3">
-                                    <p class="font-bold text-obrava-azul">{{ $line->description }}</p>
-                                    @if (! $line->inCatalog)
-                                        <p class="mt-0.5 text-[11px] font-semibold text-amber-700">Producto fuera de catálogo: lo valida un ejecutivo.</p>
-                                    @endif
+                                    <div class="flex items-center gap-3">
+                                        @if ($line->imageUrl)
+                                            <img src="{{ $line->imageUrl }}"
+                                                 alt=""
+                                                 loading="lazy"
+                                                 class="h-12 w-12 shrink-0 rounded border border-obrava-linea bg-white object-contain p-1">
+                                        @endif
+                                        <div>
+                                            <p class="font-bold text-obrava-azul">{{ $line->description }}</p>
+                                            @if (! $line->inCatalog)
+                                                <p class="mt-0.5 text-[11px] font-semibold text-amber-700">Producto fuera de catálogo: lo valida un ejecutivo.</p>
+                                            @endif
+                                        </div>
+                                    </div>
                                 </td>
                                 <td class="px-4 py-3 text-obrava-acero">{{ $line->unit }}</td>
                                 <td class="px-4 py-3 text-right font-bold text-obrava-azul">{{ $line->quantityLabel() }}</td>

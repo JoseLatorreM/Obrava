@@ -71,6 +71,7 @@ final class PublicQuoteService
                 unitPrice: $unitPrice,
                 inCatalog: $product !== null,
                 available: $product !== null && $this->catalog->hasStock($product),
+                imageUrl: $product?->primaryImageUrl(),
             );
 
             if (count($items) >= self::MAX_LINES) {
