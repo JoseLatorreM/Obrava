@@ -15,12 +15,12 @@
                 <livewire:bravo-chat />
             @else
                 <div class="rounded-lg border border-[#F4C542] bg-white p-6">
-                    <span class="inline-flex rounded bg-[#0B1F3B] px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#F4C542]">IA en configuración</span>
-                    <h2 class="mt-3 text-lg font-extrabold text-[#0B1F3B]">BRAVO todavía no tiene IA conectada</h2>
+                    <span class="inline-flex rounded bg-[#0B1F3B] px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#F4C542]">Modo básico</span>
+                    <h2 class="mt-3 text-lg font-extrabold text-[#0B1F3B]">BRAVO está en modo básico</h2>
                     <p class="mt-2 text-sm text-[#64748B]">
-                        El asistente conversacional se habilita cuando OBRAVA activa la IA. Mientras tanto, puedes usar el
+                        Mientras lo activamos, puedes usar el
                         <a href="{{ route('portal.cotizador') }}" class="font-bold text-[#0B1F3B] underline">Cotizador</a>
-                        y la búsqueda del catálogo, que funcionan en modo determinístico.
+                        y la búsqueda del catálogo.
                     </p>
                 </div>
             @endif

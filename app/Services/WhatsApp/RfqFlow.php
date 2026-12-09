@@ -34,15 +34,15 @@ final class RfqFlow
         $text = trim($text);
 
         if (! WhatsAppIntent::looksLikeRequirementList($text)) {
-            return 'Para preparar el requerimiento, envíame el listado completo en un solo mensaje, '
+            return 'Mándame el listado completo en un solo mensaje, '
                 ."con cantidades y productos. Ejemplo:\n20 cascos dieléctricos\n10 pares de guantes anticorte\n\n"
-                .'Cuando lo tengas, lo reviso contigo y te pido confirmación antes de registrarlo.';
+                .'Lo reviso contigo y te confirmo antes de registrarlo.';
         }
 
         $this->remember($conversation, $text, 'confirm');
 
-        return 'Recibí este listado:'."\n".$this->excerpt($text)."\n\n"
-            .'¿Confirmas que registre el requerimiento? Responde SÍ o NO.';
+        return 'Recibí esto:'."\n".$this->excerpt($text)."\n\n"
+            .'¿Lo registro como requerimiento? Responde SÍ o NO.';
     }
 
     public function handle(WhatsAppConversation $conversation, string $text): string
@@ -66,10 +66,10 @@ final class RfqFlow
         if (WhatsAppIntent::isNegative($text) || WhatsAppIntent::isCancel($text)) {
             $conversation->resetFlow();
 
-            return 'No registré ningún requerimiento. Si quieres retomarlo, envíame el listado nuevamente.';
+            return 'Listo, no registré nada. Si lo retomas, mándame el listado de nuevo.';
         }
 
-        return 'Responde SÍ para registrar el requerimiento o NO para cancelarlo.';
+        return 'Responde SÍ si lo registro o NO si lo dejamos.';
     }
 
     private function handleName(WhatsAppConversation $conversation, string $text): string
@@ -77,7 +77,7 @@ final class RfqFlow
         try {
             Validator::make(['value' => trim($text)], ['value' => ['required', 'string', 'min:3', 'max:255']])->validate();
         } catch (ValidationException $exception) {
-            return $exception->validator->errors()->first('value').' ¿Cuál es tu nombre completo?';
+            return $exception->validator->errors()->first('value').' ¿Me repites el nombre completo?';
         }
 
         $conversation->mergeContext(['contact_name' => trim($text)]);
@@ -92,7 +92,7 @@ final class RfqFlow
         try {
             Validator::make(['value' => $email], ['value' => ['required', 'email', 'max:255']])->validate();
         } catch (ValidationException $exception) {
-            return $exception->validator->errors()->first('value').' Indícame un correo válido para enviarte la cotización.';
+            return $exception->validator->errors()->first('value').' Indícame un correo válido para mandarte la cotización.';
         }
 
         $conversation->mergeContext(['contact_email' => $email]);
@@ -107,7 +107,7 @@ final class RfqFlow
         if (trim((string) ($context['contact_name'] ?? '')) === '') {
             $conversation->mergeContext(['await' => 'name']);
 
-            return '¿Cuál es tu nombre completo para el requerimiento?';
+            return '¿A nombre de quién queda el requerimiento? Nombre y apellido.';
         }
 
         if (trim((string) ($context['contact_email'] ?? '')) === '') {
@@ -121,7 +121,7 @@ final class RfqFlow
     {
         $conversation->mergeContext(['await' => 'email']);
 
-        return '¿A qué correo te enviamos la cotización?';
+        return '¿A qué correo te mando la cotización?';
     }
 
     private function create(WhatsAppConversation $conversation): string
@@ -132,7 +132,7 @@ final class RfqFlow
         if ($text === '') {
             $conversation->resetFlow();
 
-            return 'No encontré el listado del requerimiento. Envíamelo de nuevo, por favor.';
+            return 'No encuentro el listado. Mándamelo de nuevo, por favor.';
         }
 
         try {
@@ -149,14 +149,13 @@ final class RfqFlow
         } catch (Throwable $exception) {
             report($exception);
 
-            return 'No pude registrar el requerimiento en este momento. '
-                .'Puedes intentarlo otra vez respondiendo SÍ, o enviarlo desde '.route('rfq.public.create').'.';
+            return 'No pude registrarlo ahora. Responde SÍ para reintentar o mándalo desde '.route('rfq.public.create').'.';
         }
 
         $conversation->resetFlow();
 
-        return "Registré el requerimiento {$rfq->folio}.\n\n"
-            .'Un ejecutivo comercial revisará los productos, el stock y el despacho, y te enviará la cotización al correo indicado. '
+        return "Quedó el requerimiento {$rfq->folio}.\n\n"
+            .'Un ejecutivo revisa stock, precios y despacho, y te manda la cotización al correo. '
             .'La cotización formal no reserva inventario hasta que la apruebes.';
     }
 
@@ -164,7 +163,7 @@ final class RfqFlow
     {
         $conversation->resetFlow();
 
-        return 'Para crear un requerimiento, envíame el listado completo en un solo mensaje con cantidades y productos.';
+        return 'Mándame el listado completo en un solo mensaje, con cantidades y productos.';
     }
 
     private function remember(WhatsAppConversation $conversation, string $text, string $await): void

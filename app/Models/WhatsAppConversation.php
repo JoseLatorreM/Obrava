@@ -70,8 +70,11 @@ class WhatsAppConversation extends Model
 
     public function resetFlow(string $state = 'idle'): void
     {
+        $discovery = $this->contextData()['discovery'] ?? null;
+
         $this->state = $state;
-        $this->context = [];
+        // El flujo se reinicia; lo que la persona ya contó se conserva.
+        $this->context = is_array($discovery) ? ['discovery' => $discovery] : [];
         $this->save();
     }
 }

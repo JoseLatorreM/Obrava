@@ -27,9 +27,9 @@ final class QuoteFlow
         $draft = $this->quotes->build($this->source($text, $history));
 
         if ($draft === null) {
-            return 'Con gusto te ayudo. Envíame el listado completo en un solo mensaje, '
+            return 'Mándame el listado completo en un solo mensaje, '
                 ."con cantidades y productos. Ejemplo:\n20 cascos dieléctricos\n10 pares de guantes anticorte\n\n"
-                .'Con eso preparo una cotización referencial con precios públicos y te comparto el PDF.';
+                .'Con eso armo la cotización referencial y te paso el PDF.';
         }
 
         $this->store->share($draft);
@@ -54,13 +54,13 @@ final class QuoteFlow
             $lines[] = "• {$line->description} — {$quantity} — {$price}";
         }
 
-        return "Con gusto, te preparé una cotización referencial con precios públicos:\n\n"
+        return "Listo, te armé la cotización referencial:\n\n"
             .implode("\n", $lines)."\n\n"
             .'Neto: $'.number_format($net, 0, ',', '.').' · IVA: $'.number_format($tax, 0, ',', '.')
             .' · Total: $'.number_format($total, 0, ',', '.').$pending."\n\n"
             .'PDF: '.route('cotizacion.publica.pdf', ['token' => $draft->token])."\n\n"
-            .'Estos son precios públicos, sin descuentos. Si registras tu empresa accedes a 3%–10% de descuento: '
-            .$registration['url'].'. Si prefieres no registrarte, no hay problema: puedes seguir cotizando con precios públicos.';
+            .'Son precios públicos, sin descuentos, y no reservan stock. Si quieres descuentos de 3%–10%, registra la empresa acá: '
+            .$registration['url'].'. Si no, no hay problema: seguimos con precios públicos.';
     }
 
     /**

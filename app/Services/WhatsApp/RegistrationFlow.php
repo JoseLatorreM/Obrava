@@ -22,8 +22,6 @@ use Illuminate\Validation\ValidationException;
  */
 final class RegistrationFlow
 {
-    private const TOTAL_STEPS = 10;
-
     /** @var array<string, array{label: string, rules: list<string>}> */
     private const STEPS = [
         'business_name' => ['label' => 'razón social', 'rules' => ['required', 'string', 'min:2', 'max:255']],
@@ -49,8 +47,7 @@ final class RegistrationFlow
     public function start(WhatsAppConversation $conversation, ?string $initialText = null): string
     {
         if (! $this->enabled()) {
-            return 'El registro abierto de empresas está temporalmente cerrado. '
-                .'Escríbenos a '.config('mail.from.address', 'contacto@obrava.cl').' y te habilitamos el acceso.';
+            return $this->closedMessage();
         }
 
         $draft = $this->createDraft($conversation);
@@ -68,9 +65,9 @@ final class RegistrationFlow
             return $this->handleRut($conversation, $draft, $rut);
         }
 
-        return "Vamos a registrar tu empresa en OBRAVA. Te haré 10 preguntas y al final recibirás un enlace para definir tu contraseña y aceptar los términos.\n\n"
-            .'Al continuar, trataremos estos datos para crear tu cuenta según la política de privacidad: '.route('legal.politicas')."\n\n"
-            .'Puedes escribir CANCELAR en cualquier momento.'
+        return "Te ayudo a registrar la empresa. Son 10 datos, uno por mensaje, y al final te paso un enlace para poner la contraseña y aceptar los términos.\n\n"
+            .'Tratamos estos datos según la política de privacidad: '.route('legal.politicas')."\n\n"
+            .'Si quieres parar, escribe CANCELAR en cualquier momento.'
             ."\n\n".$this->prompt('rut');
     }
 
@@ -79,7 +76,7 @@ final class RegistrationFlow
         if (! $this->enabled()) {
             $conversation->resetFlow();
 
-            return 'El registro abierto de empresas está temporalmente cerrado. Contáctanos para habilitar tu cuenta.';
+            return $this->closedMessage();
         }
 
         $draft = $this->currentDraft($conversation);
@@ -87,7 +84,7 @@ final class RegistrationFlow
         if ($draft === null) {
             $conversation->resetFlow();
 
-            return 'El registro expiró o se perdió el avance. Escribe REGISTRAR para comenzar de nuevo.';
+            return 'Se perdió el avance del registro. Escribe REGISTRAR y partimos de nuevo.';
         }
 
         $step = (string) ($conversation->contextData()['step'] ?? 'rut');
@@ -107,7 +104,7 @@ final class RegistrationFlow
 
         $conversation->resetFlow();
 
-        return 'Registro cancelado. No se creó ninguna cuenta. Si quieres retomarlo, escribe REGISTRAR.';
+        return 'Listo, cancelé el registro y no se creó ninguna cuenta. Si lo retomas, escribe REGISTRAR.';
     }
 
     private function handleRut(WhatsAppConversation $conversation, CompanyRegistrationDraft $draft, string $text): string
@@ -126,8 +123,8 @@ final class RegistrationFlow
             $draft->update(['status' => CompanyRegistrationDraft::STATUS_EXPIRED, 'rut_norm' => $rutNorm]);
             $conversation->resetFlow();
 
-            return 'El RUT '.Rut::format($rut).' ya tiene una cuenta o solicitud en OBRAVA.CL. '
-                .'Si perteneces a esa empresa, inicia sesión en '.route('login').' o pide una invitación al administrador.';
+            return 'El RUT '.Rut::format($rut).' ya tiene cuenta o solicitud en OBRAVA. '
+                .'Si eres de esa empresa, entra a '.route('login').' o pide que te invite el administrador.';
         }
 
         $draft->update([
@@ -135,7 +132,7 @@ final class RegistrationFlow
             'rut_display' => Rut::format($rut),
         ]);
 
-        return $this->advance($conversation, 'business_name', 'Perfecto.');
+        return $this->advance($conversation, 'business_name', 'Listo.');
     }
 
     private function handleField(WhatsAppConversation $conversation, CompanyRegistrationDraft $draft, string $step, string $text): string
@@ -143,7 +140,7 @@ final class RegistrationFlow
         if (! isset(self::STEPS[$step])) {
             $conversation->resetFlow();
 
-            return 'No pude continuar el registro. Escribe REGISTRAR para comenzar de nuevo.';
+            return 'Se me perdió el registro. Escribe REGISTRAR y partimos de nuevo.';
         }
 
         $value = trim($text);
@@ -188,7 +185,7 @@ final class RegistrationFlow
                 if (trim((string) $draft->{$field}) === '') {
                     $conversation->mergeContext(['step' => $field]);
 
-                    return 'Falta un dato para terminar.'."\n\n".$this->prompt($field);
+                    return 'Me falta un dato para cerrar.'."\n\n".$this->prompt($field);
                 }
             }
         }
@@ -208,8 +205,8 @@ final class RegistrationFlow
 
         $url = route('empresa.registro.whatsapp', ['token' => $draft->token]);
 
-        return "Listo, tengo todos los datos de {$draft->business_name}.\n\n"
-            ."Confirma el registro y define tu contraseña aquí:\n{$url}\n\n"
+        return "Listo, tengo todo de {$draft->business_name}.\n\n"
+            ."Confirma y define tu contraseña acá:\n{$url}\n\n"
             .'El enlace vence en '.$this->ttlHours().' horas. Al confirmar aceptas los términos y la política de privacidad de OBRAVA.CL.';
     }
 
@@ -222,31 +219,19 @@ final class RegistrationFlow
 
     private function prompt(string $step): string
     {
-        $number = $this->stepNumber($step);
-
-        $question = match ($step) {
-            'rut' => "Paso {$number}/".self::TOTAL_STEPS.' — ¿Cuál es el RUT de la empresa? Ejemplo: 76.123.456-0',
-            'business_name' => "Paso {$number}/".self::TOTAL_STEPS.' — ¿Cuál es la razón social?',
-            'business_activity' => "Paso {$number}/".self::TOTAL_STEPS.' — ¿Cuál es el giro comercial? Ejemplo: construcción, ingeniería, manufactura.',
-            'contact_name' => "Paso {$number}/".self::TOTAL_STEPS.' — ¿Nombre completo de la persona de contacto?',
-            'contact_position' => "Paso {$number}/".self::TOTAL_STEPS.' — ¿Cuál es su cargo? Ejemplo: jefe de compras.',
-            'contact_email' => "Paso {$number}/".self::TOTAL_STEPS.' — ¿Correo corporativo para la cuenta?',
-            'region' => "Paso {$number}/".self::TOTAL_STEPS.' — ¿Región? Ejemplo: Región Metropolitana.',
-            'commune' => "Paso {$number}/".self::TOTAL_STEPS.' — ¿Comuna?',
-            'billing_address' => "Paso {$number}/".self::TOTAL_STEPS.' — ¿Dirección de facturación?',
-            'dispatch_address' => "Paso {$number}/".self::TOTAL_STEPS.' — ¿Dirección de despacho? Si es la misma, escribe MISMA.',
-            default => 'Continuemos con el registro.',
+        return match ($step) {
+            'rut' => '¿Cuál es el RUT de la empresa? Ejemplo: 76.123.456-0',
+            'business_name' => '¿Cuál es la razón social?',
+            'business_activity' => '¿A qué se dedica la empresa? Construcción, ingeniería, manufactura, lo que sea.',
+            'contact_name' => '¿A nombre de quién queda la cuenta? Nombre y apellido.',
+            'contact_position' => '¿Cuál es tu cargo? Por ejemplo jefe de compras o prevencionista.',
+            'contact_email' => '¿A qué correo corporativo te escribimos?',
+            'region' => '¿En qué región está la empresa?',
+            'commune' => '¿Y la comuna?',
+            'billing_address' => '¿Dirección de facturación?',
+            'dispatch_address' => '¿La despachamos al mismo lugar? Si es así, escribe MISMA.',
+            default => 'Sigamos con el registro.',
         };
-
-        return $question;
-    }
-
-    private function stepNumber(string $step): int
-    {
-        $order = ['rut', ...array_keys(self::STEPS)];
-        $index = array_search($step, $order, true);
-
-        return $index === false ? 1 : $index + 1;
     }
 
     private function nextStep(string $step): ?string
@@ -292,6 +277,12 @@ final class RegistrationFlow
         }
 
         return $draft;
+    }
+
+    private function closedMessage(): string
+    {
+        return 'El registro está cerrado por ahora. Escríbenos a '
+            .config('mail.from.address', 'contacto@obrava.cl').' y te habilitamos el acceso.';
     }
 
     private function enabled(): bool

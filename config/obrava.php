@@ -20,6 +20,27 @@ return [
             'max_quotes_per_minute' => (int) env('OBRAVA_PUBLIC_QUOTE_RATE', 6),
             'draft_ttl_minutes' => (int) env('OBRAVA_PUBLIC_QUOTE_TTL', 60),
         ],
+        // Largo y temperatura por canal: la landing puede extenderse, WhatsApp no.
+        'style' => [
+            'web' => [
+                'max_lines' => 4,
+                'max_words' => 70,
+                'temperature' => 0.60,
+                'max_tokens' => 600,
+            ],
+            'whatsapp' => [
+                'max_lines' => 3,
+                'max_words' => 55,
+                'temperature' => 0.65,
+                'max_tokens' => 500,
+            ],
+            'portal' => [
+                'max_lines' => 6,
+                'max_words' => 110,
+                'temperature' => 0.55,
+                'max_tokens' => 900,
+            ],
+        ],
         'minimax' => [
             'base_url' => (string) env('MINIMAX_BASE_URL', 'https://api.minimax.io/v1'),
             'api_key' => env('MINIMAX_API_KEY'),

@@ -11,7 +11,7 @@
             <div>
                 <p class="text-sm font-extrabold">BRAVO · Asistente de abastecimiento</p>
                 <p class="text-[11px] font-semibold {{ $aiActive ? 'text-[#F4C542]' : 'text-slate-300' }}">
-                    {{ $aiActive ? 'Asistente disponible' : 'Modo determinístico · IA no configurada' }}
+                    {{ $aiActive ? 'Disponible' : 'Respuestas básicas' }}
                 </p>
             </div>
         </div>
@@ -49,7 +49,7 @@
                 <p class="text-sm font-extrabold text-[#0B1F3B]">Hola, soy BRAVO</p>
                 <p class="mt-1 text-xs text-[#64748B]">
                     Te ayudo a encontrar insumos, revisar tus órdenes o preparar un requerimiento.
-                    Nunca invento precios ni stock: uso solo el catálogo y tus datos reales.
+                    Si algo no está en el catálogo, te lo digo; y si falta un dato, te pregunto.
                 </p>
                 <div class="mt-3 flex flex-wrap justify-center gap-2">
                     <button type="button" wire:click="useSuggestion('Busca cascos dieléctricos para faena')" class="cursor-pointer rounded-full border border-[#CBD5E1] px-3 py-1.5 text-[11px] font-bold text-[#0B1F3B] hover:border-[#0B1F3B]">Buscar cascos dieléctricos</button>
@@ -61,7 +61,7 @@
 
         <div wire:loading wire:target="send" class="flex items-center gap-2 text-xs font-semibold text-[#64748B]">
             <span class="inline-block h-2 w-2 animate-pulse rounded-full bg-[#F4C542]"></span>
-            BRAVO está analizando el catálogo y tus datos…
+            Revisando el catálogo y tus datos…
         </div>
     </div>
 
@@ -94,7 +94,7 @@
                       wire:model="draft"
                       rows="2"
                       maxlength="2000"
-                      placeholder="Escribe tu consulta: producto, medida, cantidad u orden…"
+                      placeholder="Qué necesitas: producto, medida, cantidad u orden…"
                       class="min-h-[3rem] w-full resize-y rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0B1F3B] placeholder-[#64748B] focus:border-[#0B1F3B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F4C542]"></textarea>
             <button type="submit"
                     wire:loading.attr="disabled"

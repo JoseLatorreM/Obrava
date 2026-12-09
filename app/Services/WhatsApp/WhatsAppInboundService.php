@@ -4,6 +4,7 @@ namespace App\Services\WhatsApp;
 
 use App\Models\Company;
 use App\Models\WhatsAppConversation;
+use App\Services\Ai\Chat\BravoDiscovery;
 use App\Services\Ai\Chat\PublicBravoChatService;
 use App\Services\WhatsApp\Contracts\WhatsAppGateway;
 use App\Settings\SiteSettings;
@@ -69,7 +70,8 @@ final class WhatsAppInboundService
 
         $history = $this->conversations->history($conversation);
         $inbound = $this->conversations->recordInbound($conversation, $body, $messageId, ['type' => $type]);
-        $reply = $this->respond($conversation, $history, $body);
+        $discovery = $this->rememberDiscovery($conversation, $body);
+        $reply = $this->respond($conversation, $history, $body, $discovery);
 
         $this->reply($conversation, $reply, 'obrava-'.$conversation->id.'-'.$inbound->id);
     }
@@ -77,7 +79,7 @@ final class WhatsAppInboundService
     /**
      * @param  list<array{role: string, content: string}>  $history
      */
-    private function respond(WhatsAppConversation $conversation, array $history, string $body): string
+    private function respond(WhatsAppConversation $conversation, array $history, string $body, ?string $discovery = null): string
     {
         if ($conversation->flow() !== null && WhatsAppIntent::isCancel($body)) {
             return $conversation->flow() === 'registration'
@@ -104,8 +106,8 @@ final class WhatsAppInboundService
         }
 
         if (WhatsAppIntent::wantsCompanyCheck($body)) {
-            return 'Indícame el RUT de tu empresa (por ejemplo 76.123.456-0) y reviso si ya tiene cuenta en OBRAVA. '
-                .'No puedo entregar pedidos, cotizaciones ni facturas por WhatsApp: esos datos se ven con sesión en Mi empresa.';
+            return 'Dime el RUT de tu empresa (por ejemplo 76.123.456-0) y veo si ya tiene cuenta. '
+                .'Por WhatsApp no puedo mostrar pedidos, cotizaciones ni facturas: eso se ve entrando a Mi empresa.';
         }
 
         if (WhatsAppIntent::wantsHuman($body)) {
@@ -113,7 +115,7 @@ final class WhatsAppInboundService
         }
 
         if (WhatsAppIntent::declinesQuote($body)) {
-            return $this->aiReply($history, $body);
+            return $this->aiReply($history, $body, $discovery);
         }
 
         if (preg_match('/\b(requerimiento|rfq|solicitud formal|orden de compra)\b/iu', $body) === 1) {
@@ -124,16 +126,16 @@ final class WhatsAppInboundService
             return $this->quote->start($conversation, $body, $history);
         }
 
-        return $this->aiReply($history, $body);
+        return $this->aiReply($history, $body, $discovery);
     }
 
     /**
      * @param  list<array{role: string, content: string}>  $history
      */
-    private function aiReply(array $history, string $body): string
+    private function aiReply(array $history, string $body, ?string $discovery = null): string
     {
         try {
-            $reply = trim($this->bravo->reply($history, $body, 'whatsapp'));
+            $reply = trim($this->bravo->reply($history, $body, 'whatsapp', $discovery));
 
             return $reply !== '' ? $reply : $this->fallbackReply();
         } catch (Throwable $exception) {
@@ -143,49 +145,62 @@ final class WhatsAppInboundService
         }
     }
 
+    private function rememberDiscovery(WhatsAppConversation $conversation, string $body): ?string
+    {
+        $known = (array) ($conversation->contextData()['discovery'] ?? []);
+        $fresh = BravoDiscovery::extract($body);
+
+        if ($fresh !== []) {
+            $known = BravoDiscovery::merge($known, $fresh);
+            $conversation->mergeContext(['discovery' => $known]);
+        }
+
+        return BravoDiscovery::describe($known);
+    }
+
     private function answerRut(string $rut): string
     {
         $company = Company::where('rut_norm', Rut::clean($rut))->first();
 
         if ($company === null) {
             return 'No veo una cuenta con el RUT '.Rut::format($rut).'. '
-                .'Puedo registrar la empresa ahora: escribe REGISTRAR y te guío paso a paso.';
+                .'Puedo registrar la empresa ahora: escribe REGISTRAR y te guío.';
         }
 
-        return 'El RUT '.Rut::format($rut).' ya tiene una cuenta o solicitud en OBRAVA.CL. '
-            .'Por este canal no puedo entregar datos de la cuenta. '
-            .'Inicia sesión en '.route('login').' o pide una invitación al administrador de tu empresa.';
+        return 'El RUT '.Rut::format($rut).' ya tiene cuenta o solicitud en OBRAVA. '
+            .'Por acá no puedo mostrar datos de la cuenta. '
+            .'Entra a '.route('login').' o pide que te invite el administrador de tu empresa.';
     }
 
     private function humanReply(): string
     {
         $email = $this->settings->contact_email ?: $this->settings->sales_email;
 
-        return 'Te derivo con el equipo comercial: '.$email.' · '.$this->settings->contact_phone
+        return 'Te paso con el equipo comercial: '.$email.' · '.$this->settings->contact_phone
             .' · '.$this->settings->business_hours.'. '
-            .'También puedes registrar tu empresa en '.route('empresa.registro').'.';
+            .'Si prefieres, registra la empresa en '.route('empresa.registro').'.';
     }
 
     private function mediaReply(): string
     {
-        return 'Por ahora solo puedo leer mensajes de texto. '
-            .'Si necesitas enviar una planilla, Excel, CSV o PDF, usa este formulario: '
+        return 'Por acá solo leo texto. '
+            .'Si necesitas mandar una planilla, Excel, CSV o PDF, usa este formulario: '
             .route('rfq.public.create').'.';
     }
 
     private function fallbackReply(): string
     {
-        return 'Hola, soy BRAVO, el asistente de OBRAVA. Con gusto te ayudo a cotizar con precios públicos, '
-            .'sin necesidad de registrarte. Envíame el listado en un solo mensaje con cantidades y productos. '
-            .'Si más adelante quieres acceder a descuentos de 3% a 10%, puedes registrar tu empresa, pero no es obligatorio. '
-            .'También puedo orientarte en despacho, pagos y facturación.';
+        return 'Soy BRAVO. Te ayudo a cotizar con precios públicos, sin registrarte: '
+            .'mándame el listado en un mensaje con cantidades y productos. '
+            .'Si después quieres descuentos de 3%–10%, puedes registrar la empresa, pero no es obligatorio. '
+            .'También te oriento en despacho, pagos y facturación.';
     }
 
     private function cancelRfq(WhatsAppConversation $conversation): string
     {
         $conversation->resetFlow();
 
-        return 'Requerimiento cancelado. No se registró nada. Si quieres retomarlo, envíame el listado nuevamente.';
+        return 'Cancelé el requerimiento y no se registró nada. Si lo retomas, mándame el listado de nuevo.';
     }
 
     private function reply(WhatsAppConversation $conversation, string $text, ?string $idempotencyKey): void

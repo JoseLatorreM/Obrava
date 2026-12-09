@@ -72,12 +72,12 @@
                     <div class="rounded-xl border border-obrava-linea bg-white p-4">
                         <p class="text-sm font-extrabold text-obrava-azul">Hola, soy BRAVO</p>
                         <p class="mt-1 text-xs leading-relaxed text-obrava-acero">
-                            Te orienta sobre compras, registro de empresa y despacho. Puedes ver precios netos de referencia (+ IVA);
-                            al registrar tu empresa accedes a descuentos y condiciones especiales.
+                            Trabajo con EPP, altura, aseo y ferretería para empresas. Dime qué necesitas y te digo precio y
+                            disponibilidad, sin vueltas. Si registras tu empresa, además accedes a descuentos.
                         </p>
                     </div>
 
-                    <p class="px-1 text-[11px] font-extrabold uppercase tracking-wider text-obrava-acero">Elige una guía</p>
+                    <p class="px-1 text-[11px] font-extrabold uppercase tracking-wider text-obrava-acero">¿Te ayudo con algo de esto?</p>
 
                     <div class="grid gap-2">
                         @foreach ($guides as $guide)
@@ -101,14 +101,14 @@
 
                     <a href="{{ route('rfq.public.create') }}"
                        class="block rounded-xl border border-obrava-linea bg-white px-3 py-2.5 text-center text-[11px] font-extrabold text-obrava-azul hover:border-obrava-azul hover:bg-obrava-superficie">
-                        ¿Prefieres subir tu planilla? Solicitar cotización →
+                        ¿Ya tienes la lista? Súbela acá →
                     </a>
                 </div>
             @endforelse
 
             <div wire:loading wire:target="send" class="flex items-center gap-2 text-xs font-semibold text-obrava-acero">
                 <span class="inline-block h-2 w-2 animate-pulse rounded-full bg-obrava-amarillo"></span>
-                BRAVO está revisando el catálogo…
+                Buscando en el catálogo…
             </div>
         </div>
 
