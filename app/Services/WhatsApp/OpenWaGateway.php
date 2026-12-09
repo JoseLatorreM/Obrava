@@ -23,7 +23,7 @@ final class OpenWaGateway implements WhatsAppGateway
             && $this->sessionId() !== '';
     }
 
-    public function sendText(string $phone, string $text, ?string $idempotencyKey = null): void
+    public function sendText(string $phone, string $text, ?string $idempotencyKey = null, ?string $chatId = null): void
     {
         if (! $this->isConfigured()) {
             throw new RuntimeException('OpenWA no está configurado (flag, URL, API key o sesión).');
@@ -48,7 +48,7 @@ final class OpenWaGateway implements WhatsAppGateway
         $response = $this->request($headers)
             ->retry(2, 800, throw: false)
             ->post($this->sessionUrl('/messages/send-text'), [
-                'chatId' => Phone::chatId($phone),
+                'chatId' => $chatId ?: Phone::chatId($phone),
                 'text' => $text,
             ]);
 

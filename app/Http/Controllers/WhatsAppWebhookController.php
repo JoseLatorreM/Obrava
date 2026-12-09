@@ -77,7 +77,7 @@ class WhatsAppWebhookController extends Controller
 
         $chatId = (string) ($data['chatId'] ?? $data['from'] ?? '');
 
-        if (preg_match('/@(c\.us|s\.whatsapp\.net)$/', $chatId) !== 1) {
+        if (preg_match('/@(c\.us|s\.whatsapp\.net|lid)$/', $chatId) !== 1) {
             return response()->json(['status' => 'ignored', 'reason' => 'chat']);
         }
 

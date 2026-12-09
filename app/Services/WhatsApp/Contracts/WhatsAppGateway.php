@@ -6,7 +6,7 @@ interface WhatsAppGateway
 {
     public function isConfigured(): bool;
 
-    public function sendText(string $phone, string $text, ?string $idempotencyKey = null): void;
+    public function sendText(string $phone, string $text, ?string $idempotencyKey = null, ?string $chatId = null): void;
 
     public function sessionStatus(): ?string;
 

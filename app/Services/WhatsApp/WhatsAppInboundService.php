@@ -195,7 +195,7 @@ final class WhatsAppInboundService
         $text = mb_substr($text, 0, max(200, (int) config('obrava.whatsapp.max_reply_chars', 3500)));
 
         try {
-            $this->gateway->sendText($conversation->phone, $text, $idempotencyKey);
+            $this->gateway->sendText($conversation->phone, $text, $idempotencyKey, $conversation->chat_id);
             $this->conversations->recordOutbound($conversation, $text);
         } catch (Throwable $exception) {
             report($exception);
