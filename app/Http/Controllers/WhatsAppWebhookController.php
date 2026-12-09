@@ -46,7 +46,7 @@ class WhatsAppWebhookController extends Controller
     {
         $data = $payload['data'] ?? null;
 
-        Log::info('openwa.webhook.meta', [
+        Log::warning('openwa.webhook.meta', [
             'event' => $payload['event'] ?? null,
             'session' => $payload['sessionId'] ?? null,
             'chatId' => is_array($data) ? ($data['chatId'] ?? null) : null,
