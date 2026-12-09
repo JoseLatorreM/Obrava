@@ -23,3 +23,4 @@ Artisan::command('obrava:sync-stock', function (): void {
 Schedule::command('obrava:sync-catalog')->dailyAt('03:00');
 Schedule::command('obrava:sync-stock')->everyFifteenMinutes();
 Schedule::command('obrava:generate-seo')->dailyAt('04:00');
+Schedule::command('obrava:prune-whatsapp')->dailyAt('04:30');

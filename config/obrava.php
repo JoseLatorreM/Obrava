@@ -46,7 +46,19 @@ return [
     ],
     'whatsapp' => [
         'enabled' => (bool) env('OBRAVA_WHATSAPP_ENABLED', false),
-        'endpoint' => env('OBRAVA_WHATSAPP_ENDPOINT'),
-        'token' => env('OBRAVA_WHATSAPP_TOKEN'),
+        'registration_enabled' => (bool) env('OBRAVA_WHATSAPP_REGISTRATION', true),
+        'openwa' => [
+            'base_url' => (string) env('OPENWA_BASE_URL', 'https://openwa.nagotartech.com/api'),
+            'api_key' => env('OPENWA_API_KEY'),
+            'session_id' => env('OPENWA_SESSION_ID'),
+            'webhook_secret' => env('OPENWA_WEBHOOK_SECRET'),
+            'timeout_seconds' => (int) env('OPENWA_TIMEOUT', 25),
+        ],
+        'history' => (int) env('OBRAVA_WHATSAPP_HISTORY', 12),
+        'max_reply_chars' => (int) env('OBRAVA_WHATSAPP_MAX_REPLY', 3500),
+        'max_messages_per_minute' => (int) env('OBRAVA_WHATSAPP_RATE', 20),
+        'max_messages_per_day' => (int) env('OBRAVA_WHATSAPP_DAILY_RATE', 300),
+        'conversation_retention_days' => (int) env('OBRAVA_WHATSAPP_RETENTION', 90),
+        'registration_ttl_hours' => (int) env('OBRAVA_WHATSAPP_REGISTRATION_TTL', 48),
     ],
 ];

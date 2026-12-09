@@ -11,6 +11,8 @@ use App\Services\Ai\Rfq\MinimaxRfqLineInterpreter;
 use App\Services\Commercial\CommercialParameters;
 use App\Services\Payment\Contracts\PaymentGateway;
 use App\Services\Payment\WebpayPlusGateway;
+use App\Services\WhatsApp\Contracts\WhatsAppGateway;
+use App\Services\WhatsApp\OpenWaGateway;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -22,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(ChatCompletion::class, MinimaxChatCompletion::class);
         $this->app->bind(RfqLineInterpreter::class, MinimaxRfqLineInterpreter::class);
         $this->app->bind(CatalogIntentInterpreter::class, MinimaxCatalogIntentInterpreter::class);
+        $this->app->bind(WhatsAppGateway::class, OpenWaGateway::class);
     }
 
     public function boot(): void

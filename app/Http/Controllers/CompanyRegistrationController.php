@@ -2,17 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\CompanyMemberRole;
-use App\Enums\CompanyStatus;
 use App\Enums\CustomerType;
 use App\Enums\UserRole;
-use App\Models\Company;
-use App\Models\Department;
 use App\Models\Membership;
 use App\Models\User;
 use App\Rules\ValidRut;
 use App\Services\AuditLogger;
-use App\Support\Rut;
+use App\Services\Company\CompanyRegistrationService;
 use App\Support\StructuredData;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class CompanyRegistrationController extends Controller
 {
@@ -53,7 +50,7 @@ class CompanyRegistrationController extends Controller
      * RF-01: B2B company registration by normalized RUT.
      * Prevents duplicate company creation and never leaks existing company data (AC01).
      */
-    public function store(Request $request, AuditLogger $audit): RedirectResponse
+    public function store(Request $request, CompanyRegistrationService $registrations): RedirectResponse
     {
         abort_unless(config('obrava.preview.company_registration_enabled', false), 403, 'El registro abierto se encuentra temporalmente deshabilitado.');
         $validated = $request->validate([
@@ -72,81 +69,15 @@ class CompanyRegistrationController extends Controller
             'terms' => ['accepted'],
         ]);
 
-        $rutNorm = Rut::clean($validated['rut']);
+        $validated['dispatch_address'] = $validated['dispatch_address'] ?? null;
 
-        if (Company::where('rut_norm', $rutNorm)->exists()) {
-            // Do not create a duplicate or leak details of the existing organization (AC01).
+        try {
+            $user = $registrations->register($validated, 'web');
+        } catch (ValidationException $exception) {
             return back()
                 ->withInput($request->except(['password', 'password_confirmation']))
-                ->withErrors([
-                    'rut' => 'Este RUT empresarial ya registra una solicitud o cuenta en OBRAVA.CL. Si perteneces a esta empresa, solicita una invitación a su administrador o contáctanos.',
-                ]);
+                ->withErrors($exception->errors());
         }
-
-        $user = DB::transaction(function () use ($validated, $rutNorm, $audit): User {
-            $company = Company::create([
-                'rut_norm' => $rutNorm,
-                'rut_display' => Rut::format($validated['rut']),
-                'business_name' => $validated['business_name'],
-                'business_activity' => $validated['business_activity'],
-                'status' => CompanyStatus::PendienteVerificacion,
-                'contact_name' => $validated['contact_name'],
-                'contact_email' => $validated['contact_email'],
-                'contact_phone' => $validated['contact_phone'],
-                'contact_position' => $validated['contact_position'],
-                'billing_address' => $validated['billing_address'],
-                'dispatch_address' => $validated['dispatch_address'] ?: $validated['billing_address'],
-                'region' => $validated['region'],
-                'commune' => $validated['commune'],
-                'payment_condition' => 'Contado / crédito no habilitado',
-                'credit_enabled' => false,
-                'terms_accepted_at' => now(),
-            ]);
-
-            $dept = Department::create([
-                'company_id' => $company->id,
-                'name' => 'Administración / Compras',
-                'code' => 'ADM',
-                'is_active' => true,
-            ]);
-
-            $user = User::create([
-                'name' => $validated['contact_name'],
-                'email' => strtolower($validated['contact_email']),
-                'password' => Hash::make($validated['password']),
-                'role' => UserRole::Cliente,
-                'customer_type' => CustomerType::Empresa,
-                'rut' => $company->rut_display,
-                'business_name' => $company->business_name,
-                'business_activity' => $company->business_activity,
-                'phone' => $validated['contact_phone'],
-                'position' => $validated['contact_position'],
-                'active_company_id' => $company->id,
-            ]);
-
-            Membership::create([
-                'company_id' => $company->id,
-                'user_id' => $user->id,
-                'department_id' => $dept->id,
-                'invited_email' => $user->email,
-                'role' => CompanyMemberRole::AdministradorEmpresa,
-                'can_view_prices' => true,
-                'can_view_invoices' => true,
-                'approval_limit' => null,
-                'status' => 'activa',
-                'accepted_at' => now(),
-            ]);
-
-            $audit->log(
-                eventType: 'company.registered',
-                auditable: $company,
-                after: ['rut_norm' => $rutNorm, 'status' => $company->status->value],
-                companyId: $company->id,
-                actorId: $user->id,
-            );
-
-            return $user;
-        });
 
         Auth::login($user);
 

@@ -16,6 +16,8 @@ use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PublicQuoteController;
 use App\Http\Controllers\PublicRfqController;
 use App\Http\Controllers\QuoteController;
+use App\Http\Controllers\WhatsAppRegistrationController;
+use App\Http\Controllers\WhatsAppWebhookController;
 use App\Http\Middleware\EnsureActiveCompanyMembership;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
@@ -50,6 +52,10 @@ Route::get('/registro-empresa', [CompanyRegistrationController::class, 'create']
 Route::post('/registro-empresa', [CompanyRegistrationController::class, 'store'])->middleware('throttle:6,1')->name('empresa.registro.store');
 Route::get('/invitacion/{token}', [CompanyRegistrationController::class, 'showInvitation'])->name('empresa.invitacion.show');
 Route::post('/invitacion/{token}', [CompanyRegistrationController::class, 'acceptInvitation'])->middleware('throttle:10,1')->name('empresa.invitacion.accept');
+
+// Confirmación del registro iniciado por WhatsApp: define contraseña y acepta términos
+Route::get('/registro-empresa/whatsapp/{token}', [WhatsAppRegistrationController::class, 'show'])->name('empresa.registro.whatsapp');
+Route::post('/registro-empresa/whatsapp/{token}', [WhatsAppRegistrationController::class, 'store'])->middleware('throttle:10,1')->name('empresa.registro.whatsapp.store');
 
 // Portal Privado Empresarial B2B (11 secciones oficiales — requiere membresía activa validada en servidor)
 Route::middleware(['auth', EnsureActiveCompanyMembership::class])
@@ -133,6 +139,10 @@ Route::middleware('auth')->prefix('mi-cuenta')->name('cuenta.')->group(function 
 });
 
 // Institucional, Webhooks firmados y SEO
+Route::post('/webhooks/openwa', WhatsAppWebhookController::class)
+    ->withoutMiddleware([PreventRequestForgery::class])
+    ->name('webhooks.openwa');
+
 Route::post('/webhooks/{provider}', [PublicRfqController::class, 'webhook'])
     ->withoutMiddleware([PreventRequestForgery::class])
     ->name('webhooks.ingest');
