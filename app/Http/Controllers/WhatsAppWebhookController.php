@@ -9,6 +9,7 @@ use App\Support\Phone;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -43,6 +44,19 @@ class WhatsAppWebhookController extends Controller
      */
     private function handlePayload(array $payload): JsonResponse
     {
+        $data = $payload['data'] ?? null;
+
+        Log::info('openwa.webhook.meta', [
+            'event' => $payload['event'] ?? null,
+            'session' => $payload['sessionId'] ?? null,
+            'chatId' => is_array($data) ? ($data['chatId'] ?? null) : null,
+            'from' => is_array($data) ? ($data['from'] ?? null) : null,
+            'type' => is_array($data) ? ($data['type'] ?? null) : null,
+            'fromMe' => is_array($data) ? ($data['fromMe'] ?? null) : null,
+            'isGroup' => is_array($data) ? ($data['isGroup'] ?? null) : null,
+            'idempotencyKey' => $payload['idempotencyKey'] ?? null,
+        ]);
+
         if (($payload['event'] ?? '') !== 'message.received') {
             return response()->json(['status' => 'ignored', 'reason' => 'event']);
         }
