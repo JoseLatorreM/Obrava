@@ -103,8 +103,9 @@ No se ejecuta `route:cache`: hay rutas con closures.
 
 ## Seguridad
 
-- SSH solo con llaves (`atlasdesarrollo25compass` y `obrava-vps`), sin contraseña.
-- UFW activo (22/80/443), fail2ban y actualizaciones automáticas.
+- SSH en el puerto **29256**, solo con llaves (`atlasdesarrollo25compass` y `obrava-vps`), sin contraseña.
+- Conexión: `ssh -i ~/.ssh/obrava_vps -p 29256 deploy@190.114.252.57`.
+- UFW activo (29256/80/443), fail2ban y actualizaciones automáticas.
 - El usuario `deploy` está en el grupo `docker` (equivale a root para contenedores).
 - Rotar contraseñas compartidas por chat y revisar 2FA de staff.
 
