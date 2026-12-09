@@ -79,7 +79,7 @@
 
             <div class="flex flex-wrap items-start justify-between gap-4 border-t border-obrava-linea bg-obrava-superficie px-5 py-4">
                 <p class="max-w-sm text-xs leading-relaxed text-obrava-acero">
-                    Precios netos de referencia (+ IVA), sin descuentos por empresa.
+                    Precios públicos (+ IVA), sin descuentos por empresa.
                     Stock y despacho se confirman con la empresa registrada.
                 </p>
 
@@ -141,7 +141,7 @@
 
         <p class="text-xs leading-relaxed text-obrava-acero">
             <strong class="text-obrava-azul">Importante:</strong> esta cotización referencial fue generada por el asistente BRAVO.
-            Los precios son netos de referencia (+ IVA) y no incluyen descuentos por empresa. No constituye una cotización formal ni un
+            Los precios son públicos (+ IVA) y no incluyen descuentos por empresa. No constituye una cotización formal ni un
             Documento Tributario Electrónico, no reserva inventario y no compromete plazos de entrega. Descuentos, disponibilidad y despacho
             se revalidan al registrar la empresa y confirmar la compra.
         </p>

@@ -30,6 +30,7 @@ final class PublicQuoteService
         private readonly RfqLineInterpreter $interpreter,
         private readonly PublicCatalogResolver $catalog,
         private readonly PublicQuoteDraftStore $store,
+        private readonly PublicPrice $publicPrice,
     ) {}
 
     public function build(string $transcript): ?PublicQuoteDraft
@@ -58,8 +59,8 @@ final class PublicQuoteService
             $product = $this->catalog->match($description, $sku);
             $quantity = $line['quantity'] ?? null;
             $rawUnit = $line['unit'] ?? null;
-            $unitPrice = $product !== null && (int) $product->price > 0
-                ? (int) $product->price
+            $unitPrice = $product !== null
+                ? $this->publicPrice->net($product)
                 : null;
 
             $items[] = new PublicQuoteLine(

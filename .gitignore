@@ -65,3 +65,6 @@ Thumbs.db
 /public/robots.txt
 /public/llms.txt
 /public/llm.txt
+
+# Exportaciones internas
+/storage/exports

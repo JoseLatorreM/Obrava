@@ -26,6 +26,7 @@ final class WhatsAppInboundService
         private readonly WhatsAppConversationService $conversations,
         private readonly RegistrationFlow $registration,
         private readonly RfqFlow $rfq,
+        private readonly QuoteFlow $quote,
         private readonly PublicBravoChatService $bravo,
         private readonly SiteSettings $settings,
     ) {}
@@ -111,8 +112,12 @@ final class WhatsAppInboundService
             return $this->humanReply();
         }
 
-        if (WhatsAppIntent::wantsQuote($body) || WhatsAppIntent::looksLikeRequirementList($body)) {
+        if (preg_match('/\b(requerimiento|rfq|solicitud formal|orden de compra)\b/iu', $body) === 1) {
             return $this->rfq->start($conversation, $body);
+        }
+
+        if (WhatsAppIntent::wantsQuote($body) || WhatsAppIntent::looksLikeRequirementList($body)) {
+            return $this->quote->start($conversation, $body);
         }
 
         return $this->aiReply($history, $body);
@@ -166,10 +171,10 @@ final class WhatsAppInboundService
 
     private function fallbackReply(): string
     {
-        return 'Soy BRAVO, el asistente de OBRAVA. Puedo orientarte para comprar y cotizar, '
-            .'registrar tu empresa y revisar despacho, pagos o facturación. '
-            .'Para cotizar, envíame el listado en un solo mensaje con cantidades y productos. '
-            .'Para registrar la empresa, escribe REGISTRAR.';
+        return 'Hola, soy BRAVO, el asistente de OBRAVA. Con gusto te ayudo a cotizar con precios públicos, '
+            .'sin necesidad de registrarte. Envíame el listado en un solo mensaje con cantidades y productos. '
+            .'Si más adelante quieres acceder a descuentos de 3% a 10%, puedes registrar tu empresa, pero no es obligatorio. '
+            .'También puedo orientarte en despacho, pagos y facturación.';
     }
 
     private function cancelRfq(WhatsAppConversation $conversation): string

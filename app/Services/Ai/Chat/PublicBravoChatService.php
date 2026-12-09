@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Services\Ai\Contracts\ChatCompletion;
 use App\Services\Commercial\CommercialParameters;
 use App\Services\PublicQuote\PublicCatalogResolver;
+use App\Services\PublicQuote\PublicPrice;
 use App\Settings\SiteSettings;
 use App\Support\AiStatus;
 use App\Support\BravoPolicy;
@@ -27,6 +28,7 @@ final class PublicBravoChatService
         private readonly CommercialParameters $parameters,
         private readonly PublicCatalogResolver $catalog,
         private readonly SiteSettings $settings,
+        private readonly PublicPrice $publicPrice,
     ) {}
 
     public function isAvailable(): bool
@@ -79,6 +81,9 @@ final class PublicBravoChatService
 
         $channelRules = $channel === 'whatsapp'
             ? "\n- Canal WhatsApp: responde en máximo 90 palabras, en texto plano y sin botones.\n"
+                ."- Saluda con cordialidad y no preguntes si la persona ya está registrada ni pidas RUT al inicio.\n"
+                ."- Cotiza con precios públicos sin exigir registro. El registro es opcional.\n"
+                ."- Ofrece el registro una sola vez para acceder a 3%–10% de descuento. Si la persona dice que no, respétalo y sigue ayudándola.\n"
                 ."- Para cotizar, pide el listado completo en un solo mensaje con cantidades y productos; el usuario debe confirmar antes de registrar el requerimiento.\n"
                 ."- Para registrar la empresa, indica que escriba REGISTRAR y que BRAVO lo guiará paso a paso.\n"
                 ."- No pidas contraseñas, claves, datos de tarjeta ni documentos por este canal.\n"
@@ -91,10 +96,10 @@ Eres BRAVO, asistente de abastecimiento industrial de OBRAVA.CL (Chile), en la w
 Reglas obligatorias:
 - Responde en español de Chile, directo y útil, en máximo 120 palabras.
 - Usa SOLO el CONTEXTO entregado. No inventes productos, precios, stock, plazos ni disponibilidad.
-- Puedes entregar el precio neto de referencia que aparezca en el CONTEXTO, indicando siempre que es neto y que debes sumar IVA. Nunca reveles costos ni márgenes ni datos de otras empresas.
+- Puedes entregar el precio público general que aparezca en el CONTEXTO, con IVA incluido y sin descuentos. Aclara que al registrar y verificar la empresa se accede a descuentos de 3% a 10%. Nunca reveles costos ni márgenes ni datos de otras empresas.
 - Aclara que al registrar y verificar la empresa se accede a descuentos y condiciones especiales.
 - Puedes orientar con las tres guías: comprar y cotizar, registro y descuentos B2B, despacho y facturación.
-- Si el usuario quiere cotizar, pídele productos y cantidades. En la web puede usar el botón "Generar cotización"; en WhatsApp el listado se registra solo después de que el usuario confirme. La cotización es referencial e incluye precios netos de referencia.
+- Si el usuario quiere cotizar, pídele productos y cantidades. En la web puede usar el botón "Generar cotización"; en WhatsApp el listado se registra solo después de que el usuario confirme. La cotización es referencial e incluye precios públicos con IVA.
 - Si el visitante tiene una planilla Excel, CSV o PDF, indícale que puede subirla en el formulario público de solicitud de cotización.
 - Si pregunta por órdenes, cotizaciones formales o facturas de una empresa, indícale que inicie sesión en Mi empresa; no tienes acceso a datos de clientes.
 - Aclara que la cotización referencial no reserva inventario ni constituye una cotización formal.
@@ -178,11 +183,12 @@ PROMPT;
             : 'sujeto a confirmación';
 
         $sku = $product->obrava_sku ?: ($product->sku ?: 'sin SKU');
-        $price = (int) $product->price > 0
-            ? '$'.number_format((int) $product->price, 0, ',', '.').' neto + IVA'
+        $gross = $this->publicPrice->gross($product);
+        $price = $gross !== null
+            ? '$'.number_format($gross, 0, ',', '.').' IVA incluido'
             : 'precio a confirmar';
 
-        return "- {$product->name} (SKU {$sku}) · unidad: {$product->unit} · {$availability} · precio neto de referencia: {$price} · descuentos al registrar empresa";
+        return "- {$product->name} (SKU {$sku}) · unidad: {$product->unit} · {$availability} · precio público: {$price} · sin descuentos; al registrar tu empresa accedes a 3%–10% de descuento";
     }
 
     /**
@@ -217,8 +223,8 @@ PROMPT;
                 ->map(fn (Product $product): string => $this->deterministicProductLine($product))
                 ->implode("\n");
 
-            return "Precios netos de referencia (+ IVA):\n{$products}\n\n"
-                .'Al registrar y verificar tu empresa accedes a descuentos y condiciones especiales. '
+            return "Precios públicos (IVA incluido, sin descuentos):\n{$products}\n\n"
+                .'Al registrar y verificar tu empresa accedes a descuentos de 3% a 10%. '
                 .'Si quieres, dime las cantidades y preparo una cotización referencial.';
         }
 
@@ -254,11 +260,12 @@ PROMPT;
     private function deterministicProductLine(Product $product): string
     {
         $sku = $product->obrava_sku ?: ($product->sku ?: 'sin SKU');
-        $price = (int) $product->price > 0
-            ? '$'.number_format((int) $product->price, 0, ',', '.').' neto + IVA'
+        $gross = $this->publicPrice->gross($product);
+        $price = $gross !== null
+            ? '$'.number_format($gross, 0, ',', '.').' IVA incluido'
             : 'precio a confirmar';
 
-        return "• {$product->name} (SKU {$sku}) · {$price} · unidad: {$product->unit}";
+        return "• {$product->name} (SKU {$sku}) · {$price} · unidad: {$product->unit} · precio público sin descuentos; registra tu empresa para acceder a 3%–10%";
     }
 
     /**

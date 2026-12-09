@@ -130,7 +130,14 @@ final class PublicCatalogResolver
     {
         return Product::query()
             ->where('is_active', true)
-            ->with(['brand'])
+            ->with([
+                'brand',
+                'offers' => fn ($query) => $query
+                    ->where('is_active', true)
+                    ->where('net_cost', '>', 0)
+                    ->orderBy('moq')
+                    ->orderBy('net_cost'),
+            ])
             ->where(function (Builder $query) use ($keywords, $includeDescription): void {
                 foreach ($keywords as $keyword) {
                     foreach (SearchTerms::variants($keyword) as $variant) {

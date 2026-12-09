@@ -128,7 +128,7 @@
 
         <p class="notice">
             <strong>Importante:</strong> esta cotización referencial fue generada por el asistente BRAVO.
-            Los precios son netos de referencia (+ IVA) y no incluyen descuentos por empresa. No constituye una cotización formal ni un
+            Los precios son públicos (+ IVA) y no incluyen descuentos por empresa. No constituye una cotización formal ni un
             Documento Tributario Electrónico, no reserva inventario y no compromete plazos de entrega. Descuentos, disponibilidad y despacho
             se revalidan al registrar la empresa y confirmar la compra.
             {{ $settings->delivery_notice }}

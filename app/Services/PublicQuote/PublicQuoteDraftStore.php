@@ -3,22 +3,31 @@
 namespace App\Services\PublicQuote;
 
 use App\Services\PublicQuote\Data\PublicQuoteDraft;
+use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
- * Guarda las cotizaciones referenciales en la sesión del visitante.
- *
- * No persiste en base de datos: el chat público es anónimo y la cotización
- * vive solo mientras el navegador mantiene la sesión.
+ * Guarda las cotizaciones referenciales en la sesión del visitante o en caché
+ * cuando se generan desde WhatsApp, donde no hay sesión de navegador.
  */
 final class PublicQuoteDraftStore
 {
     private const SESSION_KEY = 'public_quote_drafts';
 
+    private const CACHE_PREFIX = 'public_quote_draft:';
+
+    private const CACHE_TTL_MINUTES = 90;
+
     private const MAX_DRAFTS = 5;
 
     public function put(PublicQuoteDraft $draft): void
     {
+        if (! request()->hasSession()) {
+            $this->share($draft);
+
+            return;
+        }
+
         $drafts = $this->withoutExpired($this->drafts());
         $drafts[$draft->token] = $draft->toArray();
 
@@ -28,9 +37,21 @@ final class PublicQuoteDraftStore
         );
     }
 
+    /**
+     * Guarda el borrador en caché para enlaces compartidos (WhatsApp).
+     */
+    public function share(PublicQuoteDraft $draft): void
+    {
+        Cache::put(
+            self::CACHE_PREFIX.$draft->token,
+            $draft->toArray(),
+            now()->addMinutes(self::CACHE_TTL_MINUTES),
+        );
+    }
+
     public function get(string $token): ?PublicQuoteDraft
     {
-        $payload = $this->drafts()[$token] ?? null;
+        $payload = $this->drafts()[$token] ?? Cache::get(self::CACHE_PREFIX.$token);
 
         if (! is_array($payload)) {
             return null;
@@ -58,6 +79,7 @@ final class PublicQuoteDraftStore
         $drafts = $this->drafts();
         unset($drafts[$token]);
         session()->put(self::SESSION_KEY, $drafts);
+        Cache::forget(self::CACHE_PREFIX.$token);
     }
 
     /**
@@ -65,6 +87,10 @@ final class PublicQuoteDraftStore
      */
     private function drafts(): array
     {
+        if (! request()->hasSession()) {
+            return [];
+        }
+
         $drafts = session()->get(self::SESSION_KEY, []);
 
         return is_array($drafts) ? $drafts : [];
