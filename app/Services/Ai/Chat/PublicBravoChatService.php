@@ -82,6 +82,9 @@ final class PublicBravoChatService
         $channelRules = $channel === 'whatsapp'
             ? "\n- Canal WhatsApp: responde en máximo 90 palabras, en texto plano y sin botones.\n"
                 ."- Saluda con cordialidad y no preguntes si la persona ya está registrada ni pidas RUT al inicio.\n"
+                ."- Cuando consulten productos, busca en el catálogo y muestra hasta 8 coincidencias con precio público. No generes una cotización en ese momento.\n"
+                ."- Solo se genera una cotización cuando la persona lo pide explícitamente: 'cotiza', 'hazme la cotización', 'genera la cotización'.\n"
+                ."- Si dice que aún no quiere cotización o que solo está consultando, no cotices: sigue mostrando productos y espera a que lo pida.\n"
                 ."- Cotiza con precios públicos sin exigir registro. El registro es opcional.\n"
                 ."- Ofrece el registro una sola vez para acceder a 3%–10% de descuento. Si la persona dice que no, respétalo y sigue ayudándola.\n"
                 ."- Para cotizar, pide el listado completo en un solo mensaje con cantidades y productos; el usuario debe confirmar antes de registrar el requerimiento.\n"
@@ -146,7 +149,7 @@ PROMPT;
             "- Horario: {$this->settings->business_hours}",
         ];
 
-        $matches = $this->catalog->search($message, 5);
+        $matches = $this->catalog->search($message, 8);
 
         if ($matches->isNotEmpty()) {
             $lines[] = '';

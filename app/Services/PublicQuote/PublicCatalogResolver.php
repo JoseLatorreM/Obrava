@@ -149,7 +149,8 @@ final class PublicCatalogResolver
                             ->orWhere('mpn', 'like', $like);
 
                         if ($includeDescription) {
-                            $query->orWhere('short_description', 'like', $like);
+                            $query->orWhere('short_description', 'like', $like)
+                                ->orWhere('description', 'like', $like);
                         }
                     }
                 }

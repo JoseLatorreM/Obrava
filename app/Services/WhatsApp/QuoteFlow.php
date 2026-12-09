@@ -22,9 +22,9 @@ final class QuoteFlow
         private readonly SiteSettings $settings,
     ) {}
 
-    public function start(WhatsAppConversation $conversation, string $text): string
+    public function start(WhatsAppConversation $conversation, string $text, array $history = []): string
     {
-        $draft = $this->quotes->build($text);
+        $draft = $this->quotes->build($this->source($text, $history));
 
         if ($draft === null) {
             return 'Con gusto te ayudo. Envíame el listado completo en un solo mensaje, '
@@ -61,5 +61,44 @@ final class QuoteFlow
             .'PDF: '.route('cotizacion.publica.pdf', ['token' => $draft->token])."\n\n"
             .'Estos son precios públicos, sin descuentos. Si registras tu empresa accedes a 3%–10% de descuento: '
             .$registration['url'].'. Si prefieres no registrarte, no hay problema: puedes seguir cotizando con precios públicos.';
+    }
+
+    /**
+     * Si el mensaje actual solo dice "cotiza", recupera los últimos mensajes
+     * del usuario para no perder los productos que venía consultando.
+     *
+     * @param  list<array{role: string, content: string}>  $history
+     */
+    private function source(string $text, array $history): string
+    {
+        if (WhatsAppIntent::looksLikeRequirementList($text) || mb_strlen($text) > 40) {
+            return $text;
+        }
+
+        $messages = [];
+
+        foreach (array_reverse($history) as $message) {
+            if (($message['role'] ?? '') !== 'user') {
+                continue;
+            }
+
+            $content = trim((string) ($message['content'] ?? ''));
+
+            if ($content === '') {
+                continue;
+            }
+
+            $messages[] = $content;
+
+            if (count($messages) >= 3) {
+                break;
+            }
+        }
+
+        if ($messages === []) {
+            return $text;
+        }
+
+        return trim(implode("\n", array_reverse($messages))."\n".$text);
     }
 }

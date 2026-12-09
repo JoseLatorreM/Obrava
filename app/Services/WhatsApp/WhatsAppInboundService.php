@@ -112,12 +112,16 @@ final class WhatsAppInboundService
             return $this->humanReply();
         }
 
+        if (WhatsAppIntent::declinesQuote($body)) {
+            return $this->aiReply($history, $body);
+        }
+
         if (preg_match('/\b(requerimiento|rfq|solicitud formal|orden de compra)\b/iu', $body) === 1) {
             return $this->rfq->start($conversation, $body);
         }
 
-        if (WhatsAppIntent::wantsQuote($body) || WhatsAppIntent::looksLikeRequirementList($body)) {
-            return $this->quote->start($conversation, $body);
+        if (WhatsAppIntent::wantsQuote($body)) {
+            return $this->quote->start($conversation, $body, $history);
         }
 
         return $this->aiReply($history, $body);

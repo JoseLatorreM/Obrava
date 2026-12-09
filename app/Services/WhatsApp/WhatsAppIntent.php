@@ -34,7 +34,18 @@ final class WhatsAppIntent
 
     public static function wantsQuote(string $text): bool
     {
-        return preg_match('/(cotiz|requerimiento|presupuesto|solicitud de compra)/iu', $text) === 1;
+        return preg_match('/(cotiz|presupuesto|solicitud de compra)/iu', $text) === 1;
+    }
+
+    /**
+     * El usuario está consultando o pide explícitamente no cotizar todavía.
+     */
+    public static function declinesQuote(string $text): bool
+    {
+        return preg_match(
+            '/(no (quiero|necesito|deseo|me hagas|hagas) (una )?cotiz|a[uú]n no|todav[ií]a no|solo (estoy )?(consultando|mirando|viendo|revisando)|solo (quiero )?(consultar|ver|mirar|precios|productos)|no (me )?cotices|espera|despu[eé]s te digo|estoy (solo )?consultando)/iu',
+            $text,
+        ) === 1;
     }
 
     public static function wantsHuman(string $text): bool
