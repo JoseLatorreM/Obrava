@@ -268,7 +268,10 @@ final class InboxSync
 
             $name = $this->safeName((string) ($attachment->getName() ?: 'adjunto'));
             $path = 'inbox/'.Str::uuid().'-'.$name;
-            $disk->put($path, $content);
+
+            if (! $disk->put($path, $content)) {
+                continue;
+            }
 
             $stored[] = [
                 'path' => $path,

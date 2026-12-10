@@ -41,6 +41,9 @@ Stack de producción en el VPS de SolucionHost. **Estado: desplegado y operativo
 - Persistencia: `shared/storage` (DTE, adjuntos, certificados, logs) y `shared/.env`.
 - MySQL y PHP-FPM no se publican; solo Nginx expone 80/443.
 - Composer, npm y Artisan corren con el UID de `deploy` para no dejar archivos root.
+- Los comandos Artisan manuales que escriban en `storage` deben correr como `www-data`:
+  `docker compose exec -T --user 33:33 php php artisan ...`. Si se ejecutan como root,
+  los archivos quedan con permisos que el worker no puede leer (pasó con los adjuntos de la bandeja).
 - `queue` y `scheduler` corren como UID/GID 33 (`www-data`).
 
 ## Estructura en el servidor
