@@ -1,6 +1,6 @@
 <x-filament-panels::page>
     <style>
-        .obx-wrap { display: grid; grid-template-columns: 22rem minmax(0, 1fr); height: calc(100dvh - 12rem); min-height: 30rem; overflow: hidden; border: 1px solid #e2e8f0; border-radius: .75rem; background: #fff; }
+        .obx-wrap { display: grid; grid-template-columns: 24rem minmax(0, 1fr); height: calc(100dvh - 9rem); min-height: 34rem; overflow: hidden; border: 1px solid #e2e8f0; border-radius: .75rem; background: #fff; }
         .obx-wrap > * { min-width: 0; }
         .obx-side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid #e2e8f0; }
         .obx-toolbar { display: flex; align-items: center; gap: .5rem; padding: .6rem .75rem; border-bottom: 1px solid #e2e8f0; }
@@ -51,7 +51,8 @@
         .obx-filelabel input { display: none; }
         .obx-filecount { font-size: .7rem; color: #64748b; }
         .obx-atts { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0 1rem .75rem; }
-        .obx-at { display: inline-flex; align-items: center; gap: .25rem; border-radius: 999px; background: #f1f5f9; padding: .15rem .55rem; font-size: .7rem; color: #475569; }
+        .obx-at { display: inline-flex; align-items: center; gap: .25rem; border-radius: 999px; background: #f1f5f9; padding: .15rem .55rem; font-size: .7rem; color: #475569; text-decoration: none; }
+        .obx-at:hover { background: #e2e8f0; color: #0f172a; }
         .dark .obx-filelabel { background: #1e293b; border-color: #475569; color: #cbd5e1; }
         .dark .obx-at { background: #1e293b; color: #cbd5e1; }
         .obx-hint { font-size: .68rem; color: #94a3b8; }
@@ -73,6 +74,9 @@
         .dark .obx-msg { background: #0f172a; border-color: #334155; }
         .dark .obx-msghead { border-color: #1e293b; }
         .dark .obx-msgbody, .dark .obx-sender strong, .dark .obx-blank strong { color: #e2e8f0; }
+        .dark .obx-composer { background: #0f172a; }
+        .dark .obx-at { background: #1e293b; color: #cbd5e1; }
+        .dark .obx-at:hover { background: #334155; color: #f1f5f9; }
         .dark .obx-avatar { background: #334155; color: #e2e8f0; }
         .dark .obx-btn { background: #1e293b; border-color: #475569; color: #cbd5e1; }
         @media (max-width: 1023px) {
@@ -196,13 +200,18 @@
 
                             @if (! empty($message->attachments) && is_array($message->attachments))
                                 <div class="obx-atts">
-                                    @foreach ($message->attachments as $attachment)
-                                        <span class="obx-at">
+                                    @foreach ($message->attachments as $attachmentIndex => $attachment)
+                                        <a
+                                            class="obx-at"
+                                            href="{{ \Illuminate\Support\Facades\URL::temporarySignedRoute('email.attachment', now()->addHours(12), ['message' => $message->id, 'index' => $attachmentIndex]) }}"
+                                            target="_blank"
+                                            rel="noopener"
+                                        >
                                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                                 <path d="m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.65 5.66l-9.2 9.19a2 2 0 0 1-2.82-2.83l8.49-8.48"/>
                                             </svg>
                                             {{ $attachment['name'] ?? 'adjunto' }}
-                                        </span>
+                                        </a>
                                     @endforeach
                                 </div>
                             @endif

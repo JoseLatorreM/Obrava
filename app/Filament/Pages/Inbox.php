@@ -9,6 +9,7 @@ use App\Services\Mail\ReplySender;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\Collection;
 use Livewire\WithFileUploads;
 use Throwable;
@@ -28,6 +29,8 @@ class Inbox extends Page
     protected static ?int $navigationSort = 10;
 
     protected string $view = 'filament.pages.inbox';
+
+    protected Width|string|null $maxContentWidth = Width::Full;
 
     public ?int $selectedThreadId = null;
 

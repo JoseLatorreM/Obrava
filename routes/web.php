@@ -6,6 +6,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CompanyRegistrationController;
+use App\Http\Controllers\EmailAttachmentController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InstitutionalController;
@@ -38,6 +39,11 @@ Route::match(['get', 'post'], '/baja/{contact}', UnsubscribeController::class)
     ->middleware('signed')
     ->withoutMiddleware([PreventRequestForgery::class])
     ->name('email.unsubscribe');
+
+// Adjuntos de la bandeja (disco privado, URL firmada)
+Route::get('/adjuntos/{message}/{index}', EmailAttachmentController::class)
+    ->middleware('signed')
+    ->name('email.attachment');
 
 // Solicitud pública de requerimiento / fuera de catálogo (RFQ)
 Route::get('/solicitar-cotizacion', [PublicRfqController::class, 'create'])->name('rfq.public.create');
