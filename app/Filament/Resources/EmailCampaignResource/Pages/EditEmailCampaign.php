@@ -14,4 +14,13 @@ class EditEmailCampaign extends EditRecord
     {
         return [DeleteAction::make()];
     }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        return EmailCampaignResource::withAttachmentMeta($data);
+    }
 }

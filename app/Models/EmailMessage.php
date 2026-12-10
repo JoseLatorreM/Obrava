@@ -20,6 +20,7 @@ class EmailMessage extends Model
         'subject',
         'body_text',
         'body_html',
+        'attachments',
         'message_id',
         'in_reply_to',
         'received_at',
@@ -35,6 +36,7 @@ class EmailMessage extends Model
             'direction' => MessageDirection::class,
             'received_at' => 'datetime',
             'sent_at' => 'datetime',
+            'attachments' => 'array',
         ];
     }
 

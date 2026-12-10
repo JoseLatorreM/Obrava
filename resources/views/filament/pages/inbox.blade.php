@@ -45,6 +45,15 @@
         .obx-textarea { width: 100%; resize: vertical; border: 1px solid #cbd5e1; border-radius: .5rem; padding: .5rem .625rem; font-family: inherit; font-size: .85rem; color: #1e293b; }
         .obx-textarea:focus { outline: none; border-color: #2563eb; }
         .obx-composerbar { display: flex; align-items: center; justify-content: space-between; margin-top: .5rem; }
+        .obx-attach { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .5rem; }
+        .obx-filelabel { display: inline-flex; align-items: center; gap: .35rem; border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; padding: .3rem .6rem; font-size: .72rem; font-weight: 600; color: #475569; cursor: pointer; }
+        .obx-filelabel:hover { background: #f8fafc; }
+        .obx-filelabel input { display: none; }
+        .obx-filecount { font-size: .7rem; color: #64748b; }
+        .obx-atts { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0 1rem .75rem; }
+        .obx-at { display: inline-flex; align-items: center; gap: .25rem; border-radius: 999px; background: #f1f5f9; padding: .15rem .55rem; font-size: .7rem; color: #475569; }
+        .dark .obx-filelabel { background: #1e293b; border-color: #475569; color: #cbd5e1; }
+        .dark .obx-at { background: #1e293b; color: #cbd5e1; }
         .obx-hint { font-size: .68rem; color: #94a3b8; }
         .obx-send { display: inline-flex; align-items: center; gap: .4rem; border: 0; border-radius: .5rem; background: #2563eb; padding: .5rem .9rem; font-size: .78rem; font-weight: 700; color: #fff; cursor: pointer; }
         .obx-send:hover { background: #1d4ed8; }
@@ -184,6 +193,19 @@
                             </div>
 
                             <div class="obx-msgbody">{{ $text }}</div>
+
+                            @if (! empty($message->attachments) && is_array($message->attachments))
+                                <div class="obx-atts">
+                                    @foreach ($message->attachments as $attachment)
+                                        <span class="obx-at">
+                                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <path d="m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.65 5.66l-9.2 9.19a2 2 0 0 1-2.82-2.83l8.49-8.48"/>
+                                            </svg>
+                                            {{ $attachment['name'] ?? 'adjunto' }}
+                                        </span>
+                                    @endforeach
+                                </div>
+                            @endif
                         </article>
                     @endforeach
                 </div>
@@ -192,6 +214,31 @@
                     <textarea class="obx-textarea" rows="3" wire:model="replyBody" placeholder="Escribe tu respuesta…"></textarea>
 
                     @error('replyBody')
+                        <p class="obx-error">{{ $message }}</p>
+                    @enderror
+
+                    <div class="obx-attach">
+                        <label class="obx-filelabel">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.65 5.66l-9.2 9.19a2 2 0 0 1-2.82-2.83l8.49-8.48"/>
+                            </svg>
+                            Adjuntar archivo
+                            <input
+                                type="file"
+                                wire:model="files"
+                                multiple
+                                accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.xls,.xlsx"
+                            >
+                        </label>
+
+                        @if (count($files))
+                            <span class="obx-filecount">{{ count($files) }} archivo(s) listo(s)</span>
+                        @endif
+
+                        <span wire:loading wire:target="files" class="obx-filecount">Subiendo…</span>
+                    </div>
+
+                    @error('files.*')
                         <p class="obx-error">{{ $message }}</p>
                     @enderror
 

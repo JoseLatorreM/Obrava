@@ -18,7 +18,7 @@ use RuntimeException;
  */
 final class ReplySender
 {
-    public function send(EmailThread $thread, string $body): EmailMessage
+    public function send(EmailThread $thread, string $body, array $files = []): EmailMessage
     {
         $body = trim($body);
 
@@ -42,7 +42,7 @@ final class ReplySender
 
         Mail::mailer('mailbox')
             ->to($recipient)
-            ->send(new ThreadReplyMail($thread, $body, $lastInbound, $messageId, $subject));
+            ->send(new ThreadReplyMail($thread, $body, $lastInbound, $messageId, $subject, $files));
 
         $message = $thread->messages()->create([
             'direction' => MessageDirection::Saliente->value,
@@ -54,6 +54,15 @@ final class ReplySender
             'body_html' => nl2br(e($body)),
             'message_id' => $messageId,
             'in_reply_to' => $lastInbound?->message_id,
+            'attachments' => $files === [] ? null : array_values(array_map(
+                fn (array $file): array => [
+                    'path' => $file['path'] ?? null,
+                    'name' => $file['name'] ?? null,
+                    'mime' => $file['mime'] ?? null,
+                    'size' => $file['size'] ?? null,
+                ],
+                $files,
+            )),
             'sent_at' => now(),
         ]);
 

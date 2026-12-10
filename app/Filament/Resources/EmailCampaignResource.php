@@ -10,6 +10,8 @@ use App\Models\EmailContact;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -19,6 +21,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 use UnitEnum;
 
 class EmailCampaignResource extends Resource
@@ -92,6 +95,26 @@ class EmailCampaignResource extends Resource
                 ->label('Programar para')
                 ->helperText('Si se deja vacío, sale en el próximo ciclo de 5 minutos.')
                 ->seconds(false),
+            FileUpload::make('attachment_path')
+                ->label('Adjunto de la campaña (opcional)')
+                ->disk('local')
+                ->directory('campaigns')
+                ->storeFileNamesIn('attachment_name')
+                ->acceptedFileTypes([
+                    'image/jpeg',
+                    'image/png',
+                    'image/webp',
+                    'application/pdf',
+                    'application/msword',
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    'application/vnd.ms-excel',
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ])
+                ->maxSize(5120)
+                ->visibility('private')
+                ->helperText('Una sola imagen o documento, máximo 5 MB. Se envía en cada correo de la campaña.')
+                ->columnSpanFull(),
+            Hidden::make('attachment_name'),
         ]);
     }
 
@@ -135,6 +158,41 @@ class EmailCampaignResource extends Resource
                         Notification::make()->title('Campaña pausada')->warning()->send();
                     }),
             ]);
+    }
+
+    /**
+     * Completa nombre, tipo y tamaño del adjunto a partir del archivo guardado.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withAttachmentMeta(array $data): array
+    {
+        $path = $data['attachment_path'] ?? null;
+
+        if (is_array($path)) {
+            $path = reset($path) ?: null;
+        }
+
+        if (! is_string($path) || $path === '') {
+            $data['attachment_path'] = null;
+            $data['attachment_name'] = null;
+            $data['attachment_mime'] = null;
+            $data['attachment_size'] = null;
+
+            return $data;
+        }
+
+        $disk = Storage::disk('local');
+
+        $data['attachment_path'] = $path;
+        $data['attachment_name'] = is_string($data['attachment_name'] ?? null) && $data['attachment_name'] !== ''
+            ? $data['attachment_name']
+            : basename($path);
+        $data['attachment_mime'] = $disk->mimeType($path) ?: 'application/octet-stream';
+        $data['attachment_size'] = $disk->size($path) ?: null;
+
+        return $data;
     }
 
     public static function startSending(EmailCampaign $campaign): void

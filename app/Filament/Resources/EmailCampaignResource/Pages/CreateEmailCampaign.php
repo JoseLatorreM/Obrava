@@ -15,6 +15,7 @@ class CreateEmailCampaign extends CreateRecord
      */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        $data = EmailCampaignResource::withAttachmentMeta($data);
         $data['created_by'] = auth()->id();
 
         return $data;

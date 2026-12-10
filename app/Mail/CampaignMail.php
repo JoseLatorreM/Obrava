@@ -6,10 +6,12 @@ use App\Models\EmailCampaign;
 use App\Models\EmailContact;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
+use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Correo de campaña.
@@ -49,6 +51,36 @@ class CampaignMail extends Mailable
             'List-Unsubscribe' => '<'.$this->unsubscribeUrl().'>',
             'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
         ]);
+    }
+
+    /**
+     * @return list<Attachment>
+     */
+    public function attachments(): array
+    {
+        $path = $this->campaign->attachment_path;
+
+        if (! is_string($path) || $path === '') {
+            return [];
+        }
+
+        $disk = Storage::disk('local');
+
+        if (! $disk->exists($path)) {
+            return [];
+        }
+
+        $attachment = Attachment::fromPath($disk->path($path));
+
+        if (is_string($this->campaign->attachment_name) && $this->campaign->attachment_name !== '') {
+            $attachment->as($this->campaign->attachment_name);
+        }
+
+        if (is_string($this->campaign->attachment_mime) && $this->campaign->attachment_mime !== '') {
+            $attachment->withMime($this->campaign->attachment_mime);
+        }
+
+        return [$attachment];
     }
 
     private function unsubscribeUrl(): string

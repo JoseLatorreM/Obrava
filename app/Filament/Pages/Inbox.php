@@ -10,11 +10,13 @@ use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
+use Livewire\WithFileUploads;
 use Throwable;
 use UnitEnum;
 
 class Inbox extends Page
 {
+    use WithFileUploads;
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-inbox';
 
     protected static string|UnitEnum|null $navigationGroup = 'Marketing';
@@ -30,6 +32,9 @@ class Inbox extends Page
     public ?int $selectedThreadId = null;
 
     public string $replyBody = '';
+
+    /** @var array<int, \Livewire\Features\SupportFileUploads\TemporaryUploadedFile> */
+    public array $files = [];
 
     public string $search = '';
 
@@ -93,10 +98,29 @@ class Inbox extends Page
 
         $this->validate([
             'replyBody' => ['required', 'string', 'min:2', 'max:5000'],
+            'files' => ['array', 'max:3'],
+            'files.*' => ['file', 'max:10240', 'mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx'],
         ]);
 
+        $stored = [];
+
+        foreach ($this->files as $file) {
+            $path = $file->store('replies', 'local');
+
+            if (! is_string($path)) {
+                continue;
+            }
+
+            $stored[] = [
+                'path' => $path,
+                'name' => $file->getClientOriginalName(),
+                'mime' => $file->getMimeType(),
+                'size' => $file->getSize(),
+            ];
+        }
+
         try {
-            app(ReplySender::class)->send($thread, $this->replyBody);
+            app(ReplySender::class)->send($thread, $this->replyBody, $stored);
         } catch (Throwable $exception) {
             Notification::make()
                 ->title('No se pudo enviar la respuesta')
@@ -108,6 +132,7 @@ class Inbox extends Page
         }
 
         $this->replyBody = '';
+        $this->files = [];
         $this->dispatch('$refresh');
 
         Notification::make()->title('Respuesta enviada')->success()->send();
