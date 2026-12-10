@@ -45,6 +45,7 @@ class ListEmailLists extends ListRecords
                         ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel', '.csv'])
                         ->maxSize(10240)
                         ->visibility('private')
+                        ->helperText('Columnas: correo, nombre, empresa. La primera fila puede ser cabecera.')
                         ->required(),
                 ])
                 ->action(function (array $data, ContactImporter $importer): void {
@@ -69,6 +70,23 @@ class ListEmailLists extends ListRecords
                     } finally {
                         Storage::disk('local')->delete($storagePath);
                     }
+                }),
+            Action::make('csvTemplate')
+                ->label('Plantilla CSV')
+                ->icon('heroicon-o-arrow-down-tray')
+                ->color('gray')
+                ->action(function () {
+                    $csv = "\xEF\xBB\xBFcorreo,nombre,empresa\n"
+                        ."juan.perez@constructora.cl,Juan Pérez,Constructora Andes\n"
+                        ."compras@minera.cl,María Soto,Minera del Norte\n";
+
+                    return response()->streamDownload(
+                        function () use ($csv): void {
+                            echo $csv;
+                        },
+                        'plantilla-contactos-obrava.csv',
+                        ['Content-Type' => 'text/csv; charset=UTF-8'],
+                    );
                 }),
             CreateAction::make(),
         ];
