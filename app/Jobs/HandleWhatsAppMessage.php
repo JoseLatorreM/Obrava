@@ -28,6 +28,8 @@ class HandleWhatsAppMessage implements ShouldQueue
         public readonly ?string $messageId,
         public readonly ?string $contactName,
         public readonly int $eventId,
+        public readonly ?string $mediaMimetype = null,
+        public readonly ?int $mediaSizeBytes = null,
     ) {}
 
     public function handle(WhatsAppInboundService $inbound): void
@@ -40,6 +42,8 @@ class HandleWhatsAppMessage implements ShouldQueue
                 type: $this->type,
                 messageId: $this->messageId,
                 contactName: $this->contactName,
+                mediaMimetype: $this->mediaMimetype,
+                mediaSizeBytes: $this->mediaSizeBytes,
             );
 
             $this->mark('processed');

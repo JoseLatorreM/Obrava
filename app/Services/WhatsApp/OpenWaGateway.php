@@ -70,6 +70,28 @@ final class OpenWaGateway implements WhatsAppGateway
         return is_string($status) ? $status : null;
     }
 
+    public function downloadMedia(string $chatId, string $messageId): ?string
+    {
+        if (! $this->isConfigured() || $chatId === '' || $messageId === '') {
+            return null;
+        }
+
+        $path = '/messages/'.rawurlencode($chatId).'/'.rawurlencode($messageId).'/media';
+
+        $response = Http::withHeaders(['X-API-Key' => $this->apiKey()])
+            ->timeout(max(10, (int) config('obrava.whatsapp.openwa.timeout_seconds', 25)))
+            ->retry(2, 500, null, false)
+            ->get($this->sessionUrl($path));
+
+        if (! $response->successful()) {
+            return null;
+        }
+
+        $body = $response->body();
+
+        return $body === '' ? null : base64_encode($body);
+    }
+
     public function listWebhooks(): array
     {
         $response = $this->request()->get($this->sessionUrl('/webhooks'));

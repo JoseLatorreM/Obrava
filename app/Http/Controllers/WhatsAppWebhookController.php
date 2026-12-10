@@ -54,6 +54,9 @@ class WhatsAppWebhookController extends Controller
             'type' => is_array($data) ? ($data['type'] ?? null) : null,
             'fromMe' => is_array($data) ? ($data['fromMe'] ?? null) : null,
             'isGroup' => is_array($data) ? ($data['isGroup'] ?? null) : null,
+            'mediaMimetype' => is_array($data) ? data_get($data, 'media.mimetype') : null,
+            'mediaSize' => is_array($data) ? data_get($data, 'media.sizeBytes') : null,
+            'mediaOmitted' => is_array($data) ? data_get($data, 'media.omitted') : null,
             'idempotencyKey' => $payload['idempotencyKey'] ?? null,
         ]);
 
@@ -114,6 +117,14 @@ class WhatsAppWebhookController extends Controller
         }
 
         try {
+            $media = is_array($data['media'] ?? null) ? $data['media'] : [];
+            $mediaMimetype = isset($media['mimetype']) && is_string($media['mimetype'])
+                ? mb_substr($media['mimetype'], 0, 80)
+                : null;
+            $mediaSizeBytes = isset($media['sizeBytes']) && is_numeric($media['sizeBytes'])
+                ? (int) $media['sizeBytes']
+                : null;
+
             HandleWhatsAppMessage::dispatch(
                 phone: $phone,
                 chatId: $chatId,
@@ -122,6 +133,8 @@ class WhatsAppWebhookController extends Controller
                 messageId: isset($data['id']) ? (string) $data['id'] : null,
                 contactName: $this->contactName($data),
                 eventId: $record->id,
+                mediaMimetype: $mediaMimetype,
+                mediaSizeBytes: $mediaSizeBytes,
             );
         } catch (Throwable $exception) {
             $record->delete();

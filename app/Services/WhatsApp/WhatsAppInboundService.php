@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\WhatsAppConversation;
 use App\Services\Ai\Chat\BravoDiscovery;
 use App\Services\Ai\Chat\PublicBravoChatService;
+use App\Services\Ai\Vision\BravoImageInterpreter;
 use App\Services\WhatsApp\Contracts\WhatsAppGateway;
 use App\Settings\SiteSettings;
 use App\Support\Phone;
@@ -29,6 +30,7 @@ final class WhatsAppInboundService
         private readonly RfqFlow $rfq,
         private readonly QuoteFlow $quote,
         private readonly PublicBravoChatService $bravo,
+        private readonly BravoImageInterpreter $images,
         private readonly SiteSettings $settings,
     ) {}
 
@@ -39,6 +41,8 @@ final class WhatsAppInboundService
         string $type = 'text',
         ?string $messageId = null,
         ?string $contactName = null,
+        ?string $mediaMimetype = null,
+        ?int $mediaSizeBytes = null,
     ): void {
         if (! config('obrava.whatsapp.enabled', false)) {
             return;
@@ -52,6 +56,20 @@ final class WhatsAppInboundService
 
         $conversation = $this->conversations->findOrCreate($phone, $chatId, $contactName);
         $body = trim($body);
+
+        if ($mediaMimetype !== null && str_starts_with(mb_strtolower($mediaMimetype), 'image/')) {
+            $inbound = $this->conversations->recordInbound(
+                $conversation,
+                $body !== '' ? $body : '[imagen]',
+                $messageId,
+                ['type' => $type, 'mimetype' => $mediaMimetype],
+            );
+            $discovery = $this->rememberDiscovery($conversation, $body);
+            $reply = $this->answerImage($conversation, $body, $messageId, $mediaMimetype, $mediaSizeBytes, $discovery);
+            $this->reply($conversation, $reply, 'obrava-'.$conversation->id.'-'.$inbound->id);
+
+            return;
+        }
 
         if (! in_array($type, ['text', 'chat'], true) && $body === '') {
             $this->conversations->recordInbound($conversation, '[archivo '.$type.']', $messageId, ['type' => $type]);
@@ -183,9 +201,104 @@ final class WhatsAppInboundService
 
     private function mediaReply(): string
     {
-        return 'Por acá solo leo texto. '
+        return 'Por acá solo leo texto y fotos de productos. '
             .'Si necesitas mandar una planilla, Excel, CSV o PDF, usa este formulario: '
             .route('rfq.public.create').'.';
+    }
+
+    private function answerImage(
+        WhatsAppConversation $conversation,
+        string $caption,
+        ?string $messageId,
+        string $mimetype,
+        ?int $sizeBytes,
+        ?string $discovery,
+    ): string {
+        $enabled = (bool) config('obrava.whatsapp.media.enabled', true);
+
+        if (! $enabled || ! $this->images->isAvailable()) {
+            return $this->mediaReply();
+        }
+
+        if (! BravoImageInterpreter::supports($mimetype)) {
+            return 'Ese formato no lo puedo leer. Mándame la foto en JPG o PNG.';
+        }
+
+        $maxBytes = max(0, (int) config('obrava.whatsapp.media.max_bytes', 10 * 1024 * 1024));
+
+        if ($sizeBytes !== null && $maxBytes > 0 && $sizeBytes > $maxBytes) {
+            return 'La foto pesa mucho para procesarla. Mándame una versión más liviana o escríbeme el producto.';
+        }
+
+        if ($messageId === null || $messageId === '') {
+            return $this->mediaReply();
+        }
+
+        if (! $this->withinImageLimit($conversation->phone)) {
+            return 'Me mandaste varias fotos seguidas y no alcanzo a revisarlas todas. '
+                .'Mándame una más adelante o escríbeme el producto.';
+        }
+
+        $base64 = $this->gateway->downloadMedia((string) $conversation->chat_id, $messageId);
+
+        if ($base64 === null) {
+            return 'No pude abrir la foto. ¿Me la mandas de nuevo o me escribes el producto?';
+        }
+
+        $analysis = $this->images->analyze($base64, $mimetype, $caption);
+
+        if ($analysis === null) {
+            return $this->mediaReply();
+        }
+
+        if (! $analysis['es_producto']) {
+            return 'No alcanzo a ver un insumo de faena en la foto. ¿Qué necesitas cotizar?';
+        }
+
+        if ($analysis['confianza'] < BravoImageInterpreter::MIN_CONFIDENCE) {
+            return 'No alcanzo a identificar el producto: la foto está borrosa o la etiqueta no se lee. '
+                .'¿Me mandas una más cerca, o me escribes la marca y el modelo?';
+        }
+
+        $history = $this->conversations->history($conversation);
+
+        return $this->aiReply($history, $this->imageMessage($analysis, $caption), $discovery);
+    }
+
+    /**
+     * @param  array{es_producto: bool, descripcion: string, texto_leido: ?string, confianza: int}  $analysis
+     */
+    private function imageMessage(array $analysis, string $caption): string
+    {
+        $message = '[El cliente envió una foto] '.$analysis['descripcion'];
+
+        if ($analysis['texto_leido'] !== null) {
+            $message .= ' Texto visible en la etiqueta: "'.$analysis['texto_leido'].'".';
+        }
+
+        $message .= ' Confianza de la identificación: '.$analysis['confianza'].'%.';
+
+        $caption = trim($caption);
+
+        if ($caption !== '') {
+            $message .= ' Además escribió: "'.mb_substr($caption, 0, 300).'".';
+        }
+
+        return $message;
+    }
+
+    private function withinImageLimit(string $phone): bool
+    {
+        $limit = max(1, (int) config('obrava.whatsapp.media.max_per_hour', 6));
+        $key = 'whatsapp-images:'.$phone.':'.now()->format('YmdH');
+
+        if (RateLimiter::tooManyAttempts($key, $limit)) {
+            return false;
+        }
+
+        RateLimiter::hit($key, 3600);
+
+        return true;
     }
 
     private function fallbackReply(): string

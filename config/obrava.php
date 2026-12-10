@@ -79,6 +79,12 @@ return [
         'max_reply_chars' => (int) env('OBRAVA_WHATSAPP_MAX_REPLY', 3500),
         'max_messages_per_minute' => (int) env('OBRAVA_WHATSAPP_RATE', 20),
         'max_messages_per_day' => (int) env('OBRAVA_WHATSAPP_DAILY_RATE', 300),
+        // Fotos entrantes: se describen con visión y se buscan en el catálogo.
+        'media' => [
+            'enabled' => (bool) env('OBRAVA_WHATSAPP_MEDIA', true),
+            'max_bytes' => (int) env('OBRAVA_WHATSAPP_MEDIA_MAX_BYTES', 10485760),
+            'max_per_hour' => (int) env('OBRAVA_WHATSAPP_MEDIA_RATE', 6),
+        ],
         'conversation_retention_days' => (int) env('OBRAVA_WHATSAPP_RETENTION', 90),
         'registration_ttl_hours' => (int) env('OBRAVA_WHATSAPP_REGISTRATION_TTL', 48),
     ],

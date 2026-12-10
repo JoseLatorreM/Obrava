@@ -7,7 +7,7 @@ use App\Services\Ai\Data\AiCompletion;
 interface ChatCompletion
 {
     /**
-     * @param  list<array{role: string, content: string}>  $messages
+     * @param  list<array{role: string, content: string|list<array<string, mixed>>}>  $messages
      * @param  array{json?: bool, temperature?: float, max_tokens?: int}  $options
      */
     public function complete(array $messages, array $options = []): AiCompletion;

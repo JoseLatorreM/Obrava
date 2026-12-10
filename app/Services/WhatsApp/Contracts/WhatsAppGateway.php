@@ -11,6 +11,12 @@ interface WhatsAppGateway
     public function sessionStatus(): ?string;
 
     /**
+     * Descarga el archivo de un mensaje y lo devuelve en base64, o null si no
+     * está disponible (media eliminado, mensaje propio o error del gateway).
+     */
+    public function downloadMedia(string $chatId, string $messageId): ?string;
+
+    /**
      * @return list<array<string, mixed>>
      */
     public function listWebhooks(): array;
