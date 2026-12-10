@@ -60,6 +60,9 @@ Thumbs.db
 *.crt
 *.sql
 
+# Documentos internos sueltos en la raíz (viven en resources/data/bravo)
+/OBRAVA_BRAVO_Prompt_Maestro.md
+
 # SEO generado por `php artisan obrava:generate-seo`
 /public/sitemap.xml
 /public/robots.txt
