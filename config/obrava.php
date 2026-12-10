@@ -55,6 +55,25 @@ return [
         'allowed_extensions' => ['xlsx', 'csv', 'pdf'],
         'pdf_text_binary' => (string) env('PDFTOTEXT_BINARY', 'pdftotext'),
     ],
+    'mail' => [
+        // Correo masivo: remitente propio para no mezclarlo con el transaccional.
+        'campaign_from' => (string) env('OBRAVA_MAIL_CAMPAIGN_FROM', 'ventas@obrava.cl'),
+        'campaign_from_name' => (string) env('OBRAVA_MAIL_CAMPAIGN_FROM_NAME', 'OBRAVA'),
+        'daily_limit' => (int) env('OBRAVA_MAIL_DAILY_LIMIT', 90),
+        'reserve' => (int) env('OBRAVA_MAIL_RESERVE', 10),
+        'monthly_limit' => (int) env('OBRAVA_MAIL_MONTHLY_LIMIT', 2900),
+        'plan_daily_limit' => (int) env('OBRAVA_MAIL_PLAN_DAILY', 100),
+        'inbox' => [
+            'host' => (string) env('MAIL_INBOX_HOST', 'mail.obrava.cl'),
+            'imap_port' => (int) env('MAIL_INBOX_IMAP_PORT', 993),
+            'username' => (string) env('MAIL_INBOX_USERNAME', 'ventas@obrava.cl'),
+            'password' => (string) env('MAIL_INBOX_PASSWORD', ''),
+            'folder' => (string) env('MAIL_INBOX_FOLDER', 'INBOX'),
+            'days' => (int) env('MAIL_INBOX_DAYS', 7),
+            'limit' => (int) env('MAIL_INBOX_LIMIT', 50),
+        ],
+        'rate_per_second' => (int) env('OBRAVA_MAIL_RATE', 8),
+    ],
     'commercial' => [
         'parameters_path' => (string) env(
             'OBRAVA_COMMERCIAL_PARAMETERS',

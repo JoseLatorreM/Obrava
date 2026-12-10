@@ -13,6 +13,8 @@ use App\Services\Payment\Contracts\PaymentGateway;
 use App\Services\Payment\WebpayPlusGateway;
 use App\Services\WhatsApp\Contracts\WhatsAppGateway;
 use App\Services\WhatsApp\OpenWaGateway;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -29,6 +31,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        RateLimiter::for('campaign-mail', fn (): Limit => Limit::perSecond(
+            max(1, (int) config('obrava.mail.rate_per_second', 8)),
+        ));
+
         if (PHP_OS_FAMILY === 'Windows' && getenv('OPENSSL_CONF') === false) {
             foreach (['C:\php\extras\ssl\openssl.cnf', 'C:\xampp\php\extras\ssl\openssl.cnf'] as $cnf) {
                 if (is_file($cnf)) {

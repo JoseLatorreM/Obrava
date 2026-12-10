@@ -65,6 +65,23 @@ return [
             'transport' => 'resend',
         ],
 
+        // Campañas masivas: mailer aparte para no tocar el transaccional.
+        'campaigns' => [
+            'transport' => 'resend',
+        ],
+
+        // Respuestas del buzón ventas@obrava.cl: SMTP del mismo hosting.
+        'mailbox' => [
+            'transport' => 'smtp',
+            'scheme' => env('MAIL_INBOX_SCHEME', 'smtps'),
+            'host' => env('MAIL_INBOX_HOST', 'mail.obrava.cl'),
+            'port' => (int) env('MAIL_INBOX_SMTP_PORT', 465),
+            'username' => env('MAIL_INBOX_USERNAME', 'ventas@obrava.cl'),
+            'password' => env('MAIL_INBOX_PASSWORD'),
+            'timeout' => null,
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+        ],
+
         'sendmail' => [
             'transport' => 'sendmail',
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),

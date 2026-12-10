@@ -16,10 +16,12 @@
         "laravel/tinker": "^3.0",
         "libredte/libredte-api-client": "^2.0",
         "libredte/libredte-lib-core": "v26.11.0",
+        "resend/resend-php": "^1.20",
         "spatie/laravel-settings": "^3.10",
         "spatie/laravel-sitemap": "^8.2",
         "spatie/laravel-sluggable": "^6.0",
-        "transbank/transbank-sdk": "^5.1"
+        "transbank/transbank-sdk": "^5.1",
+        "webklex/php-imap": "^6.2"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

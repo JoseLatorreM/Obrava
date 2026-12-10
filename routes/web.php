@@ -16,6 +16,7 @@ use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PublicQuoteController;
 use App\Http\Controllers\PublicRfqController;
 use App\Http\Controllers\QuoteController;
+use App\Http\Controllers\UnsubscribeController;
 use App\Http\Controllers\WhatsAppRegistrationController;
 use App\Http\Controllers\WhatsAppWebhookController;
 use App\Http\Middleware\EnsureActiveCompanyMembership;
@@ -31,6 +32,12 @@ Route::get('/empresas', [PublicRfqController::class, 'empresas'])->name('empresa
 Route::get('/guias', [GuideController::class, 'index'])->name('guias.index');
 Route::get('/guias/{guide}', [GuideController::class, 'show'])->name('guias.show');
 Route::get('/marca/{slug}', [BrandController::class, 'show'])->name('marca.show');
+
+// Baja de correo masivo (enlace firmado, sin sesión; GET por clic y POST por one-click)
+Route::match(['get', 'post'], '/baja/{contact}', UnsubscribeController::class)
+    ->middleware('signed')
+    ->withoutMiddleware([PreventRequestForgery::class])
+    ->name('email.unsubscribe');
 
 // Solicitud pública de requerimiento / fuera de catálogo (RFQ)
 Route::get('/solicitar-cotizacion', [PublicRfqController::class, 'create'])->name('rfq.public.create');

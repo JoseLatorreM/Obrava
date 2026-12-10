@@ -7,28 +7,45 @@ use Illuminate\Support\Facades\Mail;
 
 class SendTestMailCommand extends Command
 {
-    protected $signature = 'obrava:test-mail {email : Correo destino donde recibir la prueba}';
+    protected $signature = 'obrava:test-mail
+                            {email : Correo destino donde recibir la prueba}
+                            {--campaign : Usa el mailer de campañas (Resend) en lugar del SMTP transaccional}';
 
-    protected $description = 'Envía un correo de prueba con la configuración SMTP actual de OBRAVA.CL';
+    protected $description = 'Envía un correo de prueba con el mailer transaccional o el de campañas';
 
     public function handle(): int
     {
         $recipient = (string) $this->argument('email');
-        $mailer = (string) config('mail.default');
-        $from = (string) config('mail.from.address');
+        $campaign = (bool) $this->option('campaign');
 
-        $this->info("Enviando correo de prueba usando mailer [{$mailer}] desde [{$from}] hacia [{$recipient}]...");
+        $mailer = $campaign ? 'campaigns' : (string) config('mail.default');
+        $from = $campaign
+            ? (string) config('obrava.mail.campaign_from')
+            : (string) config('mail.from.address');
+        $fromName = $campaign
+            ? (string) config('obrava.mail.campaign_from_name')
+            : (string) config('mail.from.name');
+
+        $subject = $campaign
+            ? 'Prueba de campaña — OBRAVA.CL'
+            : 'Prueba de configuración SMTP — OBRAVA.CL';
+        $body = $campaign
+            ? "Prueba del canal de correo masivo de OBRAVA.CL.\n\nEste envío usa Resend y el remitente ventas@obrava.cl. Si lo recibes, el dominio está verificado y el cupo diario operativo."
+            : "Prueba de correo transaccional OBRAVA.CL — Soluciones industriales.\n\nLa configuración de salida de correo está operativa.";
+
+        $this->info("Enviando prueba con mailer [{$mailer}] desde [{$from}] hacia [{$recipient}]...");
 
         try {
-            Mail::raw(
-                "Prueba de correo transaccional OBRAVA.CL — Soluciones industriales.\n\nLa configuración de salida de correo está operativa.",
-                function ($message) use ($recipient): void {
-                    $message->to($recipient)
-                        ->subject('Prueba de configuración SMTP — OBRAVA.CL');
+            Mail::mailer($mailer)->raw(
+                $body,
+                function ($message) use ($recipient, $from, $fromName, $subject): void {
+                    $message->from($from, $fromName)
+                        ->to($recipient)
+                        ->subject($subject);
                 }
             );
 
-            $this->info('Correo procesado correctamente. Si MAIL_MAILER=log revisa storage/logs/laravel.log; si MAIL_MAILER=smtp revisa tu bandeja de entrada.');
+            $this->info('Correo procesado correctamente.');
 
             return self::SUCCESS;
         } catch (\Throwable $e) {
