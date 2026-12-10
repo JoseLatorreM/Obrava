@@ -79,7 +79,7 @@ final class InboxSync
             return false;
         }
 
-        $subject = trim((string) $message->get('subject'));
+        $subject = $this->decode((string) $message->get('subject'));
         $receivedAt = $this->receivedAt($message);
         $messageId = trim((string) $message->get('message_id'));
 
@@ -97,7 +97,7 @@ final class InboxSync
         $thread->messages()->create([
             'direction' => MessageDirection::Entrante->value,
             'from_email' => $fromEmail,
-            'from_name' => trim((string) ($from->personal ?? '')) ?: null,
+            'from_name' => $this->decode($from->personal ?? '') ?: null,
             'to_email' => $this->toEmail($message),
             'subject' => mb_substr($subject, 0, 255),
             'body_text' => $message->getTextBody() ?: null,
@@ -190,5 +190,25 @@ final class InboxSync
         $clean = trim($clean);
 
         return $clean === '' ? '(sin asunto)' : mb_substr($clean, 0, 255);
+    }
+
+    /**
+     * Decodifica cabeceras MIME (=?UTF-8?Q?...?=) que llegan sin interpretar.
+     */
+    public function decode(string $value): string
+    {
+        $value = trim($value);
+
+        if ($value === '' || ! str_contains($value, '=?')) {
+            return $value;
+        }
+
+        $decoded = @iconv_mime_decode($value, ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8');
+
+        if ($decoded === false) {
+            $decoded = @mb_decode_mimeheader($value);
+        }
+
+        return trim((string) $decoded);
     }
 }
