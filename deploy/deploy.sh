@@ -71,6 +71,8 @@ chmod -R a+rwX app/public
 
 log "Levantando servicios"
 docker compose up -d --remove-orphans
+# nginx resuelve "php" al arrancar; si el contenedor cambia de IP, hay que recargarlo.
+docker compose exec -T web nginx -s reload || docker compose restart web
 docker compose restart queue scheduler
 
 log "Health check"
