@@ -3,16 +3,19 @@
 namespace App\Filament\Resources\EmailCampaignResource\Pages;
 
 use App\Filament\Resources\EmailCampaignResource;
+use App\Filament\Resources\EmailCampaignResource\Pages\Concerns\GeneratesCampaignCopy;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
 class EditEmailCampaign extends EditRecord
 {
+    use GeneratesCampaignCopy;
+
     protected static string $resource = EmailCampaignResource::class;
 
     protected function getHeaderActions(): array
     {
-        return [DeleteAction::make()];
+        return [$this->generateWithAiAction(), DeleteAction::make()];
     }
 
     /**
