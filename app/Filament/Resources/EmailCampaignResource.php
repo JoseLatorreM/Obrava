@@ -71,11 +71,13 @@ class EmailCampaignResource extends Resource
                 ->rows(14)
                 ->required()
                 ->columnSpanFull()
-                ->helperText('HTML simple: párrafos, listas y enlaces. Evita imágenes pesadas.'),
+                ->default(fn (): string => \App\Support\CampaignTemplate::bodyHtml())
+                ->helperText('Viene con una plantilla base. Edítala o reemplázala completa.'),
             Textarea::make('body_text')
                 ->label('Versión texto plano')
                 ->rows(6)
                 ->columnSpanFull()
+                ->default(fn (): string => \App\Support\CampaignTemplate::bodyText())
                 ->helperText('Opcional. Si queda vacía, se genera a partir del HTML.'),
             TextInput::make('from_name')
                 ->label('Nombre del remitente')
