@@ -31,6 +31,8 @@ class Inbox extends Page
 
     public string $replyBody = '';
 
+    public string $search = '';
+
     public function mount(): void
     {
         $this->selectedThreadId = $this->threads()->first()?->id;
@@ -41,8 +43,19 @@ class Inbox extends Page
      */
     public function threads(): Collection
     {
+        $search = trim($this->search);
+
         return EmailThread::query()
-            ->with(['contact', 'campaign'])
+            ->with(['contact', 'campaign', 'messages'])
+            ->when($search !== '', function ($query) use ($search): void {
+                $like = '%'.$search.'%';
+
+                $query->where(function ($inner) use ($like): void {
+                    $inner->where('subject', 'like', $like)
+                        ->orWhereHas('contact', fn ($contact) => $contact->where('email', 'like', $like))
+                        ->orWhereHas('messages', fn ($message) => $message->where('from_email', 'like', $like));
+                });
+            })
             ->orderByDesc('last_message_at')
             ->limit(60)
             ->get();
@@ -119,7 +132,7 @@ class Inbox extends Page
         Notification::make()->title("Mensajes nuevos: {$created}")->success()->send();
     }
 
-    public function closeThread(): void
+    public function toggleThread(): void
     {
         $thread = $this->selectedThread();
 
@@ -127,7 +140,12 @@ class Inbox extends Page
             return;
         }
 
-        $thread->update(['status' => ThreadStatus::Cerrado->value]);
+        $thread->update([
+            'status' => $thread->status === ThreadStatus::Abierto
+                ? ThreadStatus::Cerrado->value
+                : ThreadStatus::Abierto->value,
+        ]);
+
         $this->dispatch('$refresh');
     }
 }
