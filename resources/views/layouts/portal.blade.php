@@ -7,9 +7,11 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ isset($title) ? $title.' — Portal Empresa OBRAVA.CL' : 'Portal Empresa — OBRAVA.CL' }}</title>
 
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-    <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+    <link rel="icon" type="image/png" sizes="48x48" href="{{ asset('favicon_48.png') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('favicon_192.png') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('favicon_180.png') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
