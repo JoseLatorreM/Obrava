@@ -32,7 +32,8 @@
         .obx-btn { border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; padding: .25rem .6rem; font-size: .7rem; font-weight: 600; color: #475569; cursor: pointer; }
         .obx-btn:hover { background: #f8fafc; }
         .obx-thread { height: 60vh; overflow-y: scroll; display: flex; flex-direction: column; gap: 1rem; padding: 1rem; background: #f8fafc; scrollbar-gutter: stable; }
-        .obx-msg { overflow: hidden; border: 1px solid #e2e8f0; border-radius: .75rem; background: #fff; }
+        .obx-thread > * { flex: 0 0 auto; }
+        .obx-msg { flex: 0 0 auto; overflow: hidden; border: 1px solid #e2e8f0; border-radius: .75rem; background: #fff; }
         .obx-msg--out { border-left: 4px solid #2563eb; }
         .obx-msghead { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem 1rem; border-bottom: 1px solid #f1f5f9; }
         .obx-sender { display: flex; align-items: center; gap: .5rem; min-width: 0; }
