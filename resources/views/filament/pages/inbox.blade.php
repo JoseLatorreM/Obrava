@@ -1,15 +1,15 @@
 <x-filament-panels::page>
     <style>
-        .obx-wrap { display: grid; grid-template-columns: 24rem minmax(0, 1fr); height: calc(100dvh - 9rem); min-height: 34rem; overflow: hidden; border: 1px solid #e2e8f0; border-radius: .75rem; background: #fff; }
+        .obx-wrap { display: grid; grid-template-columns: 24rem minmax(0, 1fr); min-height: 32rem; overflow: hidden; border: 1px solid #e2e8f0; border-radius: .75rem; background: #fff; }
         .obx-wrap > * { min-width: 0; }
-        .obx-side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid #e2e8f0; }
+        .obx-side { display: flex; flex-direction: column; min-height: 0; max-height: calc(100dvh - 11rem); border-right: 1px solid #e2e8f0; }
         .obx-toolbar { display: flex; align-items: center; gap: .5rem; padding: .6rem .75rem; border-bottom: 1px solid #e2e8f0; }
         .obx-search { flex: 1; min-width: 0; border: 1px solid #cbd5e1; border-radius: .5rem; background: #f8fafc; padding: .4rem .6rem; font-size: .85rem; color: #0f172a; }
         .obx-search:focus { outline: none; border-color: #2563eb; background: #fff; }
         .obx-iconbtn { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex: 0 0 auto; border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; color: #475569; cursor: pointer; }
         .obx-iconbtn:hover { background: #f8fafc; }
         .obx-iconbtn:disabled { opacity: .5; cursor: default; }
-        .obx-list { flex: 1; min-height: 0; overflow-y: auto; }
+        .obx-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
         .obx-row { display: flex; width: 100%; gap: .75rem; padding: .75rem; text-align: left; background: none; border: 0; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
         .obx-row:hover { background: #f8fafc; }
         .obx-row--active { background: #eff6ff; }
@@ -23,7 +23,7 @@
         .obx-subject { display: block; margin-top: .15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .78rem; font-weight: 600; color: #334155; }
         .obx-snippet { display: block; margin-top: .15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; color: #94a3b8; }
         .obx-empty { padding: 1.5rem; text-align: center; font-size: .8rem; color: #64748b; }
-        .obx-main { display: flex; flex-direction: column; min-height: 0; }
+        .obx-main { display: flex; flex-direction: column; min-height: 0; max-height: calc(100dvh - 11rem); }
         .obx-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; padding: .75rem 1rem; border-bottom: 1px solid #e2e8f0; }
         .obx-title { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; font-weight: 700; color: #0f172a; }
         .obx-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; margin-top: .3rem; font-size: .75rem; color: #64748b; }
@@ -31,7 +31,7 @@
         .obx-chip--open { background: #ecfdf5; color: #047857; }
         .obx-btn { border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; padding: .25rem .6rem; font-size: .7rem; font-weight: 600; color: #475569; cursor: pointer; }
         .obx-btn:hover { background: #f8fafc; }
-        .obx-thread { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; padding: 1rem; background: #f8fafc; }
+        .obx-thread { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; padding: 1rem; background: #f8fafc; scrollbar-gutter: stable; }
         .obx-msg { overflow: hidden; border: 1px solid #e2e8f0; border-radius: .75rem; background: #fff; }
         .obx-msg--out { border-left: 4px solid #2563eb; }
         .obx-msghead { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem 1rem; border-bottom: 1px solid #f1f5f9; }
@@ -80,7 +80,8 @@
         .dark .obx-avatar { background: #334155; color: #e2e8f0; }
         .dark .obx-btn { background: #1e293b; border-color: #475569; color: #cbd5e1; }
         @media (max-width: 1023px) {
-            .obx-wrap { grid-template-columns: 1fr; height: auto; }
+            .obx-wrap { grid-template-columns: 1fr; }
+            .obx-side, .obx-main { max-height: none; }
             .obx-side { border-right: 0; border-bottom: 1px solid #e2e8f0; }
             .obx-list { max-height: 20rem; }
             .obx-thread { max-height: 28rem; }
