@@ -5,7 +5,7 @@
             <path d="m16 16 5 5"/>
         </svg>
         <input type="search"
-               wire:model.live.debounce.250ms="query"
+               wire:model.live.debounce.500ms="query"
                @focus="open = true"
                placeholder="¿Qué necesitas? Busca por código, marca o especificación"
                aria-label="Buscar productos"

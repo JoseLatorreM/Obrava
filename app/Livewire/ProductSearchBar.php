@@ -2,7 +2,8 @@
 
 namespace App\Livewire;
 
-use App\Models\Product;
+use App\Services\Catalog\CatalogSearchService;
+use App\Services\Catalog\Data\SearchOptions;
 use App\Settings\SiteSettings;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
@@ -19,21 +20,13 @@ class ProductSearchBar extends Component
     public function render(): View
     {
         $results = collect();
+        $term = trim($this->query);
 
-        if (mb_strlen(trim($this->query)) >= 2) {
-            $term = trim($this->query);
-            $results = Product::query()
-                ->where('is_active', true)
-                ->where(function ($q) use ($term): void {
-                    $q->where('name', 'like', "%{$term}%")
-                        ->orWhere('obrava_sku', 'like', "%{$term}%")
-                        ->orWhere('sku', 'like', "%{$term}%")
-                        ->orWhere('mpn', 'like', "%{$term}%")
-                        ->orWhere('short_description', 'like', "%{$term}%");
-                })
-                ->with('category')
-                ->limit(6)
-                ->get();
+        if (mb_strlen($term) >= 2) {
+            $results = app(CatalogSearchService::class)->search($term, new SearchOptions(
+                limit: 6,
+                minScore: 20,
+            ));
         }
 
         $settings = app(SiteSettings::class);

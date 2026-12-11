@@ -11,6 +11,8 @@ use App\Settings\SiteSettings;
 use App\Support\AiStatus;
 use App\Support\BravoPolicy;
 use App\Support\PublicGuides;
+use App\Support\SearchText;
+use Illuminate\Support\Collection;
 use Throwable;
 
 /**
@@ -53,23 +55,23 @@ final class PublicBravoChatService
         }
 
         if (! $this->isAvailable()) {
-            return $this->deterministicReply($message);
+            return $this->deterministicReply($message, $history);
         }
 
         try {
             $completion = $this->client->complete([
-                ['role' => 'system', 'content' => $this->systemPrompt($this->context($message, $channel, $discovery), $channel)],
+                ['role' => 'system', 'content' => $this->systemPrompt($this->context($message, $channel, $discovery, $history), $channel)],
                 ...$this->sanitizeHistory($history),
                 ['role' => 'user', 'content' => $message],
             ], $this->prompt->options($channel));
 
             $content = trim($completion->content);
 
-            return $content !== '' ? $content : $this->deterministicReply($message);
+            return $content !== '' ? $content : $this->deterministicReply($message, $history);
         } catch (Throwable $exception) {
             report($exception);
 
-            return $this->deterministicReply($message);
+            return $this->deterministicReply($message, $history);
         }
     }
 
@@ -78,7 +80,7 @@ final class PublicBravoChatService
         return $this->prompt->build($channel, BravoPolicy::public(), $context);
     }
 
-    private function context(string $message, string $channel = 'web', ?string $discovery = null): string
+    private function context(string $message, string $channel = 'web', ?string $discovery = null, array $history = []): string
     {
         $registration = PublicGuides::registrationCta();
 
@@ -106,7 +108,7 @@ final class PublicBravoChatService
             "- Horario: {$this->settings->business_hours}",
         ];
 
-        $matches = $this->catalog->search($message, 8);
+        $matches = $this->catalogMatches($message, $history);
 
         if ($matches->isNotEmpty()) {
             $lines[] = '';
@@ -186,11 +188,46 @@ final class PublicBravoChatService
             ->all();
     }
 
-    private function deterministicReply(string $message): string
+    /**
+     * Busca en el mensaje actual y, si no hay tema, recupera el último mensaje
+     * del usuario que sí tenía palabras de catálogo (seguimientos como
+     * "me puedes dar más opciones").
+     *
+     * @param  list<array{role: string, content: string}>  $history
+     * @return Collection<int, Product>
+     */
+    private function catalogMatches(string $message, array $history = []): Collection
+    {
+        if (SearchText::tokenGroups($message) !== []) {
+            return $this->catalog->search($message, 8);
+        }
+
+        foreach (array_reverse($history) as $item) {
+            if (($item['role'] ?? null) !== 'user') {
+                continue;
+            }
+
+            $text = trim((string) ($item['content'] ?? ''));
+
+            if ($text === '' || SearchText::tokenGroups($text) === []) {
+                continue;
+            }
+
+            $matches = $this->catalog->search($text, 8);
+
+            if ($matches->isNotEmpty()) {
+                return $matches;
+            }
+        }
+
+        return collect();
+    }
+
+    private function deterministicReply(string $message, array $history = []): string
     {
         $text = mb_strtolower($message);
 
-        $matches = $this->catalog->search($message, 3);
+        $matches = $this->catalogMatches($message, $history)->take(3);
 
         if ($matches->isNotEmpty()) {
             $products = $matches

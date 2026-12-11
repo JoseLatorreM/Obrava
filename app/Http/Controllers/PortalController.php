@@ -18,6 +18,8 @@ use App\Models\Rfq;
 use App\Models\Shipment;
 use App\Models\ShippingZone;
 use App\Services\AuditLogger;
+use App\Services\Catalog\CatalogSearchService;
+use App\Services\Catalog\Data\SearchOptions;
 use App\Services\Commercial\CommercialParameters;
 use App\Services\Payment\BankTransferService;
 use App\Services\Payment\Contracts\PaymentGateway;
@@ -101,22 +103,43 @@ class PortalController extends Controller
         $q = trim((string) $request->query('q', ''));
         $catSlug = (string) $request->query('categoria', '');
 
-        $products = Product::query()
+        $matchedIds = [];
+        $searchOrder = null;
+
+        if (mb_strlen($q) >= 2) {
+            $matchedIds = app(CatalogSearchService::class)
+                ->search($q, new SearchOptions(limit: 300, minScore: 20))
+                ->pluck('id')
+                ->all();
+
+            if ($matchedIds !== []) {
+                $searchOrder = collect($matchedIds)
+                    ->map(static fn (int $id, int $index): string => 'WHEN '.(int) $id.' THEN '.$index)
+                    ->implode(' ');
+            }
+        }
+
+        $productsQuery = Product::query()
             ->where('is_active', true)
             ->with(['category', 'brand'])
-            ->when($q !== '', function ($query) use ($q): void {
-                $query->where(function ($sub) use ($q): void {
-                    $sub->where('name', 'like', "%{$q}%")
-                        ->orWhere('obrava_sku', 'like', "%{$q}%")
-                        ->orWhere('sku', 'like', "%{$q}%")
-                        ->orWhere('mpn', 'like', "%{$q}%");
-                });
+            ->when(mb_strlen($q) >= 2, function ($query) use ($matchedIds): void {
+                if ($matchedIds === []) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+
+                $query->whereIn('id', $matchedIds);
             })
-            ->when($catSlug !== '', fn ($query) => $query->whereHas('category', fn ($c) => $c->where('slug', $catSlug)))
-            ->orderByDesc('is_featured')
-            ->orderBy('name')
-            ->paginate(12)
-            ->withQueryString();
+            ->when($catSlug !== '', fn ($query) => $query->whereHas('category', fn ($c) => $c->where('slug', $catSlug)));
+
+        if ($searchOrder !== null) {
+            $productsQuery->orderByRaw('CASE id '.$searchOrder.' END');
+        } else {
+            $productsQuery->orderByDesc('is_featured')->orderBy('name');
+        }
+
+        $products = $productsQuery->paginate(12)->withQueryString();
 
         $draftLines = $request->session()->get("b2b_basket_{$company->id}", []);
         $draftSubtotalNet = 0;

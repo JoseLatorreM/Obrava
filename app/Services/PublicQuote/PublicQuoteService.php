@@ -56,7 +56,14 @@ final class PublicQuoteService
                 ? mb_strtoupper(mb_substr(trim($rawSku), 0, 120))
                 : null;
 
-            $product = $this->catalog->match($description, $sku);
+            $matchText = trim(implode(' ', array_filter([
+                $description,
+                is_string($line['brand'] ?? null) ? $line['brand'] : '',
+                is_string($line['model'] ?? null) ? $line['model'] : '',
+                is_string($line['specs'] ?? null) ? $line['specs'] : '',
+            ])));
+
+            $product = $this->catalog->match($matchText, $sku);
             $quantity = $line['quantity'] ?? null;
             $rawUnit = $line['unit'] ?? null;
             $unitPrice = $product !== null

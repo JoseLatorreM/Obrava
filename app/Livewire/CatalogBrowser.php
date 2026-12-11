@@ -5,6 +5,8 @@ namespace App\Livewire;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\Catalog\CatalogSearchService;
+use App\Services\Catalog\Data\SearchOptions;
 use App\Settings\SiteSettings;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Url;
@@ -91,16 +93,22 @@ class CatalogBrowser extends Component
             $query->whereHas('brand', fn ($q) => $q->where('slug', $this->brandSlug));
         }
 
-        if (trim($this->search) !== '') {
-            $term = trim($this->search);
-            $query->where(function ($q) use ($term): void {
-                $q->where('name', 'like', "%{$term}%")
-                    ->orWhere('obrava_sku', 'like', "%{$term}%")
-                    ->orWhere('sku', 'like', "%{$term}%")
-                    ->orWhere('mpn', 'like', "%{$term}%")
-                    ->orWhere('short_description', 'like', "%{$term}%")
-                    ->orWhere('description', 'like', "%{$term}%");
-            });
+        $searchOrder = null;
+
+        if (mb_strlen(trim($this->search)) >= 2) {
+            $matchedIds = app(CatalogSearchService::class)
+                ->search(trim($this->search), new SearchOptions(limit: 300, minScore: 20))
+                ->pluck('id')
+                ->all();
+
+            if ($matchedIds === []) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereIn('id', $matchedIds);
+                $searchOrder = collect($matchedIds)
+                    ->map(static fn (int $id, int $index): string => 'WHEN '.(int) $id.' THEN '.$index)
+                    ->implode(' ');
+            }
         }
 
         if ($this->onlyInStock) {
@@ -115,12 +123,16 @@ class CatalogBrowser extends Component
             $this->sort = 'featured';
         }
 
-        match ($this->sort) {
-            'price_asc' => $query->orderBy('price'),
-            'price_desc' => $query->orderByDesc('price'),
-            'name_asc' => $query->orderBy('name'),
-            default => $query->orderByDesc('is_featured')->orderBy('name'),
-        };
+        if ($searchOrder !== null && $this->sort === 'featured') {
+            $query->orderByRaw('CASE id '.$searchOrder.' END');
+        } else {
+            match ($this->sort) {
+                'price_asc' => $query->orderBy('price'),
+                'price_desc' => $query->orderByDesc('price'),
+                'name_asc' => $query->orderBy('name'),
+                default => $query->orderByDesc('is_featured')->orderBy('name'),
+            };
+        }
 
         return view('livewire.catalog-browser', [
             'products' => $query->paginate(12),

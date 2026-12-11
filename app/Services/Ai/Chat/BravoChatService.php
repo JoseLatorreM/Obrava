@@ -13,28 +13,24 @@ use App\Models\Rfq;
 use App\Models\User;
 use App\Services\Ai\Contracts\ChatCompletion;
 use App\Services\Ai\Exceptions\AiUnavailableException;
+use App\Services\Catalog\CatalogSearchService;
+use App\Services\Catalog\Data\SearchOptions;
 use App\Services\Commercial\CommercialParameters;
 use App\Support\AiStatus;
 use App\Support\BravoPolicy;
 use App\Support\BravoVoice;
-use App\Support\SearchTerms;
+use App\Support\SearchText;
 use Illuminate\Support\Collection;
 
 final class BravoChatService
 {
     private const MAX_MESSAGE_LENGTH = 2000;
 
-    private const STOPWORDS = [
-        'de', 'la', 'el', 'los', 'las', 'un', 'una', 'para', 'por', 'con', 'sin',
-        'y', 'o', 'en', 'del', 'al', 'que', 'necesito', 'buscar', 'cotizar',
-        'precio', 'precios', 'cuanto', 'cuesta', 'me', 'mi', 'empresa', 'favor',
-        'tiene', 'hay', 'como', 'cual', 'donde', 'hola', 'gracias',
-    ];
-
     public function __construct(
         private readonly ChatCompletion $client,
         private readonly CommercialParameters $parameters,
         private readonly BravoPrompt $prompt,
+        private readonly CatalogSearchService $catalogSearch,
     ) {}
 
     public function conversationFor(User $user, Company $company): AiConversation
@@ -216,6 +212,25 @@ final class BravoChatService
 
         $matches = $this->catalogMatches($message, $canViewPrices);
 
+        if ($matches === [] && SearchText::tokenGroups($message) === []) {
+            // Seguimientos como "me puedes dar más opciones" no traen tema:
+            // se recupera el último mensaje del usuario que sí lo tenía.
+            $previousMessages = $conversation->messages()
+                ->where('role', 'user')
+                ->orderByDesc('id')
+                ->skip(1)
+                ->limit(3)
+                ->pluck('content');
+
+            foreach ($previousMessages as $previousMessage) {
+                $matches = $this->catalogMatches((string) $previousMessage, $canViewPrices);
+
+                if ($matches !== []) {
+                    break;
+                }
+            }
+        }
+
         if ($matches !== []) {
             $lines[] = 'Productos del catálogo que podrían interesar:';
             foreach ($matches as $match) {
@@ -242,46 +257,10 @@ final class BravoChatService
      */
     private function catalogMatches(string $message, bool $canViewPrices): array
     {
-        $keywords = [];
-        $words = preg_split('/[^\pL\pN]+/u', mb_strtolower($message)) ?: [];
-
-        foreach ($words as $word) {
-            $word = trim($word);
-
-            if (mb_strlen($word) < 4 || in_array($word, self::STOPWORDS, true)) {
-                continue;
-            }
-
-            if (! in_array($word, $keywords, true)) {
-                $keywords[] = $word;
-            }
-
-            if (count($keywords) >= 4) {
-                break;
-            }
-        }
-
-        if ($keywords === []) {
-            return [];
-        }
-
-        $products = Product::query()
-            ->where('is_active', true)
-            ->with(['category', 'brand'])
-            ->where(function ($query) use ($keywords): void {
-                foreach ($keywords as $keyword) {
-                    foreach (SearchTerms::variants($keyword) as $variant) {
-                        $like = '%'.$variant.'%';
-                        $query->orWhere('name', 'like', $like)
-                            ->orWhere('obrava_sku', 'like', $like)
-                            ->orWhere('sku', 'like', $like)
-                            ->orWhere('mpn', 'like', $like)
-                            ->orWhere('short_description', 'like', $like);
-                    }
-                }
-            })
-            ->limit(5)
-            ->get();
+        $products = $this->catalogSearch->search($message, new SearchOptions(
+            limit: 5,
+            minScore: 20,
+        ));
 
         return $products->map(function (Product $product) use ($canViewPrices): string {
             $line = "- {$product->name} (SKU {$product->obrava_sku}) · unidad: {$product->unit}";

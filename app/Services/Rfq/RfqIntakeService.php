@@ -10,6 +10,8 @@ use App\Models\RfqAttachment;
 use App\Models\User;
 use App\Services\Ai\Rfq\Contracts\RfqLineInterpreter;
 use App\Services\AuditLogger;
+use App\Services\Catalog\CatalogSearchService;
+use App\Services\Catalog\Data\SearchOptions;
 use App\Services\OfferComparator;
 use App\Services\PricingEngine;
 use App\Support\Units;
@@ -26,6 +28,7 @@ class RfqIntakeService
         private readonly PricingEngine $pricing,
         private readonly AuditLogger $audit,
         private readonly RfqLineInterpreter $aiInterpreter,
+        private readonly CatalogSearchService $catalogSearch,
     ) {}
 
     /**
@@ -339,6 +342,8 @@ class RfqIntakeService
         }
 
         $candidates = collect();
+        $ranked = [];
+
         if ($sku) {
             $candidates = Product::where('is_active', true)
                 ->where(function ($q) use ($sku): void {
@@ -350,13 +355,24 @@ class RfqIntakeService
         }
 
         if ($candidates->isEmpty() && mb_strlen($description) >= 3) {
-            $candidates = Product::where('is_active', true)
-                ->where(function ($q) use ($description): void {
-                    $q->where('name', 'like', "%{$description}%")
-                        ->orWhere('sku', $description);
-                })
-                ->limit(3)
-                ->get();
+            $searchText = trim(implode(' ', array_filter([
+                $description,
+                $sku,
+                is_string($item['brand'] ?? null) ? $item['brand'] : '',
+                is_string($item['model'] ?? null) ? $item['model'] : '',
+                is_string($item['specs'] ?? null) ? $item['specs'] : '',
+            ])));
+
+            $ranked = $this->catalogSearch->ranked($searchText, new SearchOptions(
+                limit: 3,
+                allowDescriptionFallback: false,
+                minScore: 60,
+                requireNameOrSku: true,
+            ));
+
+            $candidates = collect($ranked)
+                ->map(static fn (array $row): Product => $row['product'])
+                ->values();
         }
 
         if ($candidates->isEmpty()) {
@@ -375,7 +391,10 @@ class RfqIntakeService
             ];
         }
 
-        if ($candidates->count() > 1 && ! $sku) {
+        $topScore = (int) ($ranked[0]['score'] ?? 0);
+        $secondScore = (int) ($ranked[1]['score'] ?? 0);
+
+        if ($candidates->count() > 1 && ! $sku && $secondScore >= $topScore * 0.9) {
             return [
                 'source_row' => $item['source_row'] ?? null,
                 'original_text' => $description,
