@@ -11,7 +11,7 @@ use App\Support\TaxonomyV43;
  */
 final class TaxonomyV43Matcher
 {
-    /** @var array<string, array{parent: string, keywords: list<string>, exclusions: list<string>}>|null */
+    /** @var array<string, array{parent: string, keywords: list<array{variants: list<string>, length: int}>, exclusions: list<string>}>|null */
     private ?array $families = null;
 
     /** @var list<array{description: string, code: string}>|null */
@@ -41,12 +41,12 @@ final class TaxonomyV43Matcher
             $score = 0;
 
             foreach ($family['keywords'] as $keyword) {
-                if (mb_strlen($keyword) < 4) {
-                    continue;
-                }
+                foreach ($keyword['variants'] as $variant) {
+                    if (str_contains($text, ' '.$variant.' ') || str_contains($text, $variant)) {
+                        $score += $keyword['length'];
 
-                if (str_contains($text, ' '.$keyword.' ') || str_contains($text, $keyword)) {
-                    $score += mb_strlen($keyword);
+                        break;
+                    }
                 }
             }
 
@@ -64,7 +64,7 @@ final class TaxonomyV43Matcher
     }
 
     /**
-     * @return array<string, array{parent: string, keywords: list<string>, exclusions: list<string>}>
+     * @return array<string, array{parent: string, keywords: list<array{variants: list<string>, length: int}>, exclusions: list<string>}>
      */
     private function families(): array
     {
@@ -81,10 +81,21 @@ final class TaxonomyV43Matcher
                 continue;
             }
 
-            $keywords = array_filter(array_map(
+            $keywords = [];
+
+            foreach (array_filter(array_map(
                 static fn (string $item): string => trim(SearchText::normalize($item)),
                 explode(';', (string) ($row['keywords'] ?? '')),
-            ));
+            )) as $item) {
+                $variants = array_values(array_unique(array_filter(
+                    SearchText::variants($item),
+                    static fn (string $variant): bool => mb_strlen($variant) >= 4,
+                )));
+
+                if ($variants !== []) {
+                    $keywords[] = ['variants' => $variants, 'length' => mb_strlen($item)];
+                }
+            }
 
             $exclusions = array_filter(array_map(
                 static fn (string $item): string => trim(SearchText::normalize($item)),
