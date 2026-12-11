@@ -124,7 +124,7 @@ final class TitleNormalizer
         }
 
         // Normas: "en 388" -> "EN 388", "iso 9001" -> "ISO 9001".
-        return (string) preg_replace(
+        return (string) preg_replace_callback(
             '/\b(en|iso|nch|ansi|astm|din|sae)\s+(\d[\d.\-]*)/iu',
             static fn (array $matches): string => mb_strtoupper($matches[1]).' '.$matches[2],
             $title,
