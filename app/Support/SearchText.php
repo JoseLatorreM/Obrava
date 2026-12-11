@@ -182,11 +182,19 @@ final class SearchText
 
         foreach (array_values($variants) as $base) {
             if (str_ends_with($base, 'es') && mb_strlen($base) > 4) {
-                $variants[] = mb_substr($base, 0, -2);
+                $stem = mb_substr($base, 0, -2);
+
+                if (mb_strlen($stem) >= 4) {
+                    $variants[] = $stem;
+                }
             }
 
             if (str_ends_with($base, 's') && mb_strlen($base) > 3) {
-                $variants[] = mb_substr($base, 0, -1);
+                $stem = mb_substr($base, 0, -1);
+
+                if (mb_strlen($stem) >= 4) {
+                    $variants[] = $stem;
+                }
             }
 
             if (str_ends_with($base, 'a') && mb_strlen($base) >= 5) {
