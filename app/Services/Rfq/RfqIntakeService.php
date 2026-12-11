@@ -255,7 +255,7 @@ class RfqIntakeService
             $unit = 'unidad';
             $description = $line;
 
-            if (preg_match('/^(\d+)\s*(unidades?|u\.?|cajas?|pares?|rollos?|kits?)?\s+(?:de\s+)?(.+)$/iu', $line, $m)) {
+            if (preg_match('/^(\d+)\s*(unidades?|u\.?|cajas?|pares?|rollos?|kits?|sacos?|packs?|baldes?|juegos?|metros?|litros?|kilos?|kg)?\s+(?:de\s+)?(.+)$/iu', $line, $m)) {
                 $quantity = (int) $m[1];
                 if (! empty($m[2])) {
                     $unit = $this->normalizeUnit($m[2]);

@@ -31,22 +31,42 @@ class GuideController extends Controller
         abort_if($content === null, 404);
 
         $url = route('guias.show', $content['id']);
+        $updatedAt = '2026-12-11';
+
+        $jsonLd = [
+            StructuredData::article($content['title'], $content['summary'], $url, $updatedAt),
+            StructuredData::breadcrumbs([
+                ['name' => 'Inicio', 'url' => route('inicio')],
+                ['name' => 'Guías', 'url' => route('guias.index')],
+                ['name' => $content['title'], 'url' => $url],
+            ]),
+        ];
+
+        if (($content['faq'] ?? []) !== []) {
+            $jsonLd[] = StructuredData::faq($content['faq']);
+        }
+
+        if (($content['steps'] ?? []) !== []) {
+            $jsonLd[] = StructuredData::howTo($content, $url);
+        }
+
+        $related = collect(PublicGuides::all())
+            ->filter(fn (array $item): bool => $item['id'] !== $content['id']
+                && array_intersect($item['categories'] ?? [], $content['categories'] ?? []) !== [])
+            ->take(3)
+            ->values()
+            ->all();
 
         return view('guias.show', [
             'guide' => $content,
+            'related' => $related,
+            'updatedAt' => $updatedAt,
             'seo' => [
                 'title' => $content['title'],
                 'description' => $content['summary'],
                 'canonical' => $url,
                 'type' => 'article',
-                'json_ld' => [
-                    StructuredData::howTo($content, $url),
-                    StructuredData::breadcrumbs([
-                        ['name' => 'Inicio', 'url' => route('inicio')],
-                        ['name' => 'Guías', 'url' => route('guias.index')],
-                        ['name' => $content['title'], 'url' => $url],
-                    ]),
-                ],
+                'json_ld' => $jsonLd,
             ],
         ]);
     }

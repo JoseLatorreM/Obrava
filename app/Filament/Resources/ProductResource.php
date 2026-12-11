@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProductResource\Pages;
+use App\Enums\ProductAvailability;
 use App\Models\Product;
 use App\Services\Media\CloudinaryService;
 use BackedEnum;
@@ -96,6 +97,14 @@ class ProductResource extends Resource
                     TextInput::make('stock')
                         ->label('Stock referencial')
                         ->numeric(),
+                    Select::make('availability')
+                        ->label('Disponibilidad pública')
+                        ->options(ProductAvailability::class)
+                        ->default(ProductAvailability::OnRequest)
+                        ->required(),
+                    TextInput::make('lead_time_days')
+                        ->label('Plazo (días hábiles)')
+                        ->numeric(),
                     Toggle::make('is_active')
                         ->label('Publicado en catálogo')
                         ->default(true),
@@ -122,10 +131,13 @@ class ProductResource extends Resource
                     Repeater::make('attributes')
                         ->relationship()
                         ->label('Especificaciones')
-                        ->columns(2)
+                        ->columns(3)
                         ->schema([
                             TextInput::make('name')->label('Atributo')->required(),
                             TextInput::make('value')->label('Valor')->required(),
+                            Toggle::make('is_public')
+                                ->label('Visible en ficha pública')
+                                ->default(true),
                         ])
                         ->defaultItems(0),
                 ]),

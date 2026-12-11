@@ -4,16 +4,20 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CatalogLeadController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CompanyRegistrationController;
+use App\Http\Controllers\CompareController;
 use App\Http\Controllers\EmailAttachmentController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InstitutionalController;
+use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\PortalBankTransferController;
 use App\Http\Controllers\PortalBravoController;
 use App\Http\Controllers\PortalCatalogUploadController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\PortalRequirementController;
 use App\Http\Controllers\PublicQuoteController;
 use App\Http\Controllers\PublicRfqController;
 use App\Http\Controllers\QuoteController;
@@ -33,6 +37,26 @@ Route::get('/empresas', [PublicRfqController::class, 'empresas'])->name('empresa
 Route::get('/guias', [GuideController::class, 'index'])->name('guias.index');
 Route::get('/guias/{guide}', [GuideController::class, 'show'])->name('guias.show');
 Route::get('/marca/{slug}', [BrandController::class, 'show'])->name('marca.show');
+
+// Comparador público de productos (sesión, máximo 4, sin precios)
+Route::get('/comparar', [CompareController::class, 'index'])->name('comparador.index');
+Route::post('/comparar/agregar', [CompareController::class, 'add'])->middleware('throttle:40,1')->name('comparador.add');
+Route::post('/comparar/quitar', [CompareController::class, 'remove'])->name('comparador.remove');
+Route::post('/comparar/vaciar', [CompareController::class, 'clear'])->name('comparador.clear');
+
+// Catálogos PDF como lead magnet (sin precios, descarga inmediata)
+Route::get('/catalogos', [CatalogLeadController::class, 'index'])->name('catalogos.index');
+Route::get('/catalogos/{catalog}', [CatalogLeadController::class, 'show'])->name('catalogos.show');
+Route::post('/catalogos/{catalog}', [CatalogLeadController::class, 'download'])
+    ->middleware('throttle:6,1')
+    ->name('catalogos.download');
+
+// Newsletter mensual con doble opt-in (formulario en footer y página propia)
+Route::get('/newsletter', [NewsletterController::class, 'show'])->name('newsletter.index');
+Route::post('/newsletter', [NewsletterController::class, 'store'])->middleware('throttle:6,1')->name('newsletter.store');
+Route::get('/newsletter/confirmar/{contact}', [NewsletterController::class, 'confirm'])
+    ->middleware('signed')
+    ->name('newsletter.confirm');
 
 // Baja de correo masivo (enlace firmado, sin sesión; GET por clic y POST por one-click)
 Route::match(['get', 'post'], '/baja/{contact}', UnsubscribeController::class)
@@ -80,8 +104,8 @@ Route::middleware(['auth', EnsureActiveCompanyMembership::class])
         Route::get('/', [PortalController::class, 'resumen'])->name('resumen');
         Route::get('/bravo', [PortalBravoController::class, 'index'])->name('bravo');
         Route::get('/catalogo', [PortalController::class, 'catalogo'])->name('catalogo');
-        Route::post('/catalogo/agregar', [PortalController::class, 'addToRequirement'])->name('catalogo.add');
-        Route::post('/catalogo/vaciar', [PortalController::class, 'clearRequirementBasket'])->name('catalogo.clear');
+        Route::post('/catalogo/agregar', [PortalRequirementController::class, 'addFromCatalog'])->name('catalogo.add');
+        Route::post('/catalogo/vaciar', [PortalRequirementController::class, 'clear'])->name('catalogo.clear');
 
         // Mis Productos (Vender en OBRAVA: carga masiva Excel/CSV + formulario individual con ficha logística)
         Route::prefix('mis-productos')->name('mis-productos.')->group(function (): void {
@@ -97,17 +121,23 @@ Route::middleware(['auth', EnsureActiveCompanyMembership::class])
             Route::put('/{offer}', [PortalCatalogUploadController::class, 'update'])->name('update');
         });
 
-        Route::get('/cotizador', [PortalController::class, 'cotizador'])->name('cotizador');
-        Route::get('/cotizador/plantilla', [PortalController::class, 'downloadTemplate'])->name('cotizador.template');
-        Route::post('/cotizador', [PortalController::class, 'storeRfq'])->middleware('throttle:20,1')->name('rfq.store');
-        Route::get('/requerimientos/{rfq}', [PortalController::class, 'showRfq'])->name('rfq.show');
+        Route::get('/cotizador', [PortalRequirementController::class, 'index'])->name('cotizador');
+        Route::get('/cotizador/plantilla', [PortalRequirementController::class, 'downloadTemplate'])->name('cotizador.template');
+        Route::get('/cotizador/plantilla-xlsx', [PortalRequirementController::class, 'downloadTemplateXlsx'])->name('cotizador.template.xlsx');
+        Route::post('/cotizador', [PortalRequirementController::class, 'store'])->middleware('throttle:20,1')->name('rfq.store');
+        Route::post('/cotizador/lineas', [PortalRequirementController::class, 'addLine'])->name('cotizador.lines.add');
+        Route::post('/cotizador/lineas/{key}/cantidad', [PortalRequirementController::class, 'updateQuantity'])->name('cotizador.lines.quantity');
+        Route::post('/cotizador/lineas/{key}/quitar', [PortalRequirementController::class, 'removeLine'])->name('cotizador.lines.remove');
+        Route::get('/requerimientos/{rfq}', [PortalRequirementController::class, 'show'])->name('rfq.show');
 
         Route::get('/cotizaciones', [PortalController::class, 'cotizaciones'])->name('cotizaciones');
         Route::get('/cotizaciones/{quote}', [PortalController::class, 'showQuote'])->name('cotizaciones.show');
+        Route::post('/cotizaciones/{quote}/repetir', [PortalRequirementController::class, 'repeatQuote'])->name('cotizaciones.repeat');
         Route::get('/cotizaciones/{quote}/pdf', [PortalController::class, 'downloadQuotePdf'])->name('cotizaciones.pdf');
         Route::post('/cotizaciones/{quote}/aprobar', [PortalController::class, 'approveQuote'])->name('cotizaciones.approve');
 
         Route::get('/ordenes', [PortalController::class, 'ordenes'])->name('ordenes');
+        Route::post('/ordenes/{order}/repetir', [PortalRequirementController::class, 'repeatOrder'])->name('ordenes.repeat');
         Route::post('/ordenes/{order}/pagar-webpay', [PortalController::class, 'payOrderWithWebpay'])->name('ordenes.webpay');
         Route::get('/ordenes/{order}/transferencia', [PortalBankTransferController::class, 'show'])->name('ordenes.transferencia');
         Route::post('/ordenes/{order}/transferencia', [PortalBankTransferController::class, 'store'])->middleware('throttle:10,1')->name('ordenes.transferencia.store');

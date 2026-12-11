@@ -15,9 +15,9 @@ BRAVO y el catálogo no encontraban productos que sí existían:
 
 ## Motor
 
-- `app/Services/Catalog/CatalogSearchService.php`: tokeniza, exige todas las palabras, relaja a OR, resuelve marcas/categorías una vez y ordena por relevancia.
-- `app/Services/Catalog/CatalogRelevanceScorer.php`: SKU exacto > nombre > marca/categoría > descripción limpia.
-- `app/Support/SearchText.php`: stopwords, plural/singular (stems de al menos 4 letras), género, acentos, sinónimos, SKU, fracciones (`3/8`) y limpieza de HTML/CSS.
+- `app/Services/Catalog/CatalogSearchService.php`: tokeniza, exige todas las palabras, relaja a OR, resuelve marcas/categorías una vez, busca también en atributos públicos y ordena por relevancia.
+- `app/Services/Catalog/CatalogRelevanceScorer.php`: SKU exacto > nombre > marca/categoría > descripción corta > atributos públicos > descripción limpia.
+- `app/Support/SearchText.php`: stopwords, plural/singular (stems de al menos 4 letras), género, acentos, sinónimos, SKU, códigos numéricos (`2785-20` y `278520`), fracciones (`3/8`) y limpieza de HTML/CSS.
 - `app/Services/Catalog/Data/SearchOptions.php`: límite, score mínimo, filtros suaves y modo estricto.
 - Se aplicó en BRAVO portal/público/WhatsApp, buscador IA, catálogo público, catálogo del portal, barra del navbar y RFQ/cotización.
 - La IA devuelve palabras sueltas; si devuelve frases, se separan. Categoría, marca y unidad son solo ranking.
@@ -45,6 +45,14 @@ BRAVO y el catálogo no encontraban productos que sí existían:
   - Ejecución: 5.996 actualizados.
   - `short_description` no vacío: 8 → 6.004.
   - El fallback a `description` queda solo para productos sin `short_description`.
+
+## P1-06 · Códigos y atributos (2026-12-11)
+
+- `SearchText::tokenGroups` reconoce códigos puramente numéricos con separador (`2785-20`, `10-24`) como SKU, además de los códigos con letras (`C0113`).
+- Las variantes de un código incluyen la forma original, compacta (`278520`) y con espacio (`2785 20`), para tolerar cómo lo guardó cada proveedor.
+- `CatalogSearchService` busca también en `product_attributes` con `is_public = true`; los datos internos siguen fuera del buscador.
+- `CatalogRelevanceScorer` puntúa atributos por debajo de nombre y descripción corta.
+- Criterio: buscar `C0113` encuentra la abrazadera, buscar `2785-20` encuentra el esmeril y una búsqueda vacía no rompe el catálogo.
 
 ## Polling
 

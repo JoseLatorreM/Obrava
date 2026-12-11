@@ -6,6 +6,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Settings\SiteSettings;
+use App\Support\LeadCatalogs;
 use App\Support\PublicGuides;
 use Carbon\CarbonInterface;
 use Spatie\Sitemap\Sitemap;
@@ -33,6 +34,10 @@ final class SeoFileGenerator
 
         Category::query()
             ->where('is_active', true)
+            ->where(function ($query): void {
+                $query->whereHas('products', fn ($products) => $products->where('is_active', true))
+                    ->orWhereHas('children.products', fn ($products) => $products->where('is_active', true));
+            })
             ->orderBy('id')
             ->each(function (Category $category) use ($sitemap): void {
                 $sitemap->add($this->tag(
@@ -137,6 +142,8 @@ final class SeoFileGenerator
             '- [Catálogo]('.route('catalogo').'): productos activos con búsqueda y filtros.',
             '- [OBRAVA Empresas]('.route('empresas.info').'): abastecimiento gestionado y compras externalizadas.',
             '- [Guías]('.route('guias.index').'): cómo comprar, registrarse y entender el despacho.',
+            '- [Catálogos PDF]('.route('catalogos.index').'): selecciones de referencia por área, sin precios.',
+            '- [Newsletter]('.route('newsletter.index').'): selección mensual por área del catálogo.',
             '- [Solicitar cotización]('.route('rfq.public.create').'): requerimiento público, con o sin catálogo.',
             '- [Registro de empresa]('.route('empresa.registro').'): alta por RUT y membresías.',
             '- [Contacto]('.route('contacto').'): canales comerciales.',
@@ -201,18 +208,30 @@ final class SeoFileGenerator
      */
     private function staticPages(): array
     {
-        return [
+        $pages = [
             ['url' => route('inicio'), 'frequency' => Url::CHANGE_FREQUENCY_WEEKLY, 'priority' => 1.0],
             ['url' => route('catalogo'), 'frequency' => Url::CHANGE_FREQUENCY_DAILY, 'priority' => 0.9],
             ['url' => route('empresas.info'), 'frequency' => Url::CHANGE_FREQUENCY_MONTHLY, 'priority' => 0.8],
             ['url' => route('rfq.public.create'), 'frequency' => Url::CHANGE_FREQUENCY_MONTHLY, 'priority' => 0.8],
             ['url' => route('guias.index'), 'frequency' => Url::CHANGE_FREQUENCY_MONTHLY, 'priority' => 0.7],
+            ['url' => route('catalogos.index'), 'frequency' => Url::CHANGE_FREQUENCY_MONTHLY, 'priority' => 0.7],
+            ['url' => route('newsletter.index'), 'frequency' => Url::CHANGE_FREQUENCY_MONTHLY, 'priority' => 0.5],
             ['url' => route('empresa.registro'), 'frequency' => Url::CHANGE_FREQUENCY_MONTHLY, 'priority' => 0.7],
             ['url' => route('conocenos'), 'frequency' => Url::CHANGE_FREQUENCY_MONTHLY, 'priority' => 0.6],
             ['url' => route('contacto'), 'frequency' => Url::CHANGE_FREQUENCY_MONTHLY, 'priority' => 0.6],
             ['url' => route('legal.terminos'), 'frequency' => Url::CHANGE_FREQUENCY_YEARLY, 'priority' => 0.3],
             ['url' => route('legal.politicas'), 'frequency' => Url::CHANGE_FREQUENCY_YEARLY, 'priority' => 0.3],
         ];
+
+        foreach (LeadCatalogs::keys() as $key) {
+            $pages[] = [
+                'url' => route('catalogos.show', $key),
+                'frequency' => Url::CHANGE_FREQUENCY_MONTHLY,
+                'priority' => 0.6,
+            ];
+        }
+
+        return $pages;
     }
 
     private function tag(string $url, ?CarbonInterface $lastModified, string $frequency, float $priority): Url

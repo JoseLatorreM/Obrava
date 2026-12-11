@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\ProductAvailability;
 use App\Services\Media\CloudinaryService;
+use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -29,11 +31,14 @@ class Product extends Model
         'gtin',
         'name',
         'slug',
+        'original_name',
         'short_description',
         'description',
         'price',
         'compare_at_price',
         'stock',
+        'availability',
+        'lead_time_days',
         'unit',
         'pack_factor',
         'norm_standard',
@@ -66,6 +71,7 @@ class Product extends Model
         'compare_at_price',
         'content_hash',
         'locked_fields',
+        'original_name',
     ];
 
     /**
@@ -77,6 +83,8 @@ class Product extends Model
             'price' => 'integer',
             'compare_at_price' => 'integer',
             'stock' => 'integer',
+            'availability' => ProductAvailability::class,
+            'lead_time_days' => 'integer',
             'pack_factor' => 'integer',
             'weight_kg' => 'float',
             'length_cm' => 'float',
@@ -202,6 +210,15 @@ class Product extends Model
         return $this->hasMany(ProductAttribute::class)->orderBy('sort_order');
     }
 
+    /**
+     * Atributos visibles en la ficha pública; excluye datos de
+     * abastecimiento marcados como internos por los importadores.
+     */
+    public function publicAttributes(): HasMany
+    {
+        return $this->attributes()->where('is_public', true);
+    }
+
     public function primaryImageUrl(): ?string
     {
         if (! $this->has_authorized_image) {
@@ -220,6 +237,10 @@ class Product extends Model
             return Storage::disk('public')->url($image->path);
         }
 
-        return CloudinaryService::optimizeUrl($image->source_url);
+        $source = $image->source_url;
+
+        return $source !== null && MediaUrl::isOwn($source)
+            ? CloudinaryService::optimizeUrl($source)
+            : null;
     }
 }

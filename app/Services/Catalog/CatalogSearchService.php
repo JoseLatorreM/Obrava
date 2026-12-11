@@ -210,7 +210,7 @@ final class CatalogSearchService
     {
         $query = Product::query()
             ->where('is_active', true)
-            ->with(['brand', 'category']);
+            ->with(['brand', 'category', 'publicAttributes']);
 
         if ($strict) {
             foreach ($groups as $group) {
@@ -262,6 +262,14 @@ final class CatalogSearchService
                     });
                 }
             }
+
+            $fields->orWhereHas('publicAttributes', function (Builder $attribute) use ($variants): void {
+                $attribute->where(function (Builder $values) use ($variants): void {
+                    foreach ($variants as $variant) {
+                        $values->orWhere('value', 'like', '%'.$variant.'%');
+                    }
+                });
+            });
 
             if ($brandIds !== []) {
                 $fields->orWhereIn('brand_id', $brandIds);

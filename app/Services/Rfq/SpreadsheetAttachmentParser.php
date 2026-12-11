@@ -210,7 +210,7 @@ class SpreadsheetAttachmentParser
             'unit' => $this->findCol($header, ['unidad', 'unid', 'uom']),
             'brand' => $this->findCol($header, ['marca', 'brand']),
             'model' => $this->findCol($header, ['modelo', 'mpn']),
-            'specs' => $this->findCol($header, ['medida', 'norma', 'especificacion', 'especificación', 'observaciones']),
+            'specs' => $this->findCol($header, ['medida', 'medida o norma', 'medida/norma', 'norma', 'especificacion', 'especificación', 'observaciones']),
         ];
 
         $startIdx = $hasHeader ? 1 : 0;

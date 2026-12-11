@@ -44,6 +44,8 @@
         @yield('content')
     </main>
 
+    @include('comparador.partials.bar')
+
     @include('layouts.partials.footer')
 
     @livewireScripts

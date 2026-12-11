@@ -2,12 +2,15 @@
 
 namespace App\Livewire;
 
+use App\Enums\ProductAvailability;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\Analytics\AnalyticsRecorder;
 use App\Services\Catalog\CatalogSearchService;
 use App\Services\Catalog\Data\SearchOptions;
 use App\Settings\SiteSettings;
+use App\Support\Taxonomy;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -94,12 +97,16 @@ class CatalogBrowser extends Component
         }
 
         $searchOrder = null;
+        $searchTerm = trim($this->search);
+        $searchResultCount = null;
 
-        if (mb_strlen(trim($this->search)) >= 2) {
+        if (mb_strlen($searchTerm) >= 2) {
             $matchedIds = app(CatalogSearchService::class)
-                ->search(trim($this->search), new SearchOptions(limit: 300, minScore: 20))
+                ->search($searchTerm, new SearchOptions(limit: 300, minScore: 20))
                 ->pluck('id')
                 ->all();
+
+            $searchResultCount = count($matchedIds);
 
             if ($matchedIds === []) {
                 $query->whereRaw('1 = 0');
@@ -112,7 +119,7 @@ class CatalogBrowser extends Component
         }
 
         if ($this->onlyInStock) {
-            $query->where('stock', '>', 0);
+            $query->where('availability', ProductAvailability::InStock->value);
         }
 
         $settings = app(SiteSettings::class);
@@ -134,9 +141,17 @@ class CatalogBrowser extends Component
             };
         }
 
+        if ($searchResultCount !== null) {
+            app(AnalyticsRecorder::class)->record('search', [
+                'search_term' => $searchTerm,
+                'results_count' => $searchResultCount,
+                'source' => 'catalogo',
+            ], request(), dedupeKey: 'search:'.$searchTerm, dedupeSeconds: 300);
+        }
+
         return view('livewire.catalog-browser', [
             'products' => $query->paginate(12),
-            'categories' => Category::whereNull('parent_id')->where('is_active', true)->orderBy('sort_order')->get(),
+            'categories' => Category::whereNull('parent_id')->where('is_active', true)->whereIn('slug', Taxonomy::rootSlugs())->orderBy('sort_order')->get(),
             'brands' => Brand::orderBy('name')->get(),
             'showPrices' => $showPrices,
         ]);

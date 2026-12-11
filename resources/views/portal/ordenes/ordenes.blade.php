@@ -30,6 +30,7 @@
                                 <th class="px-5 py-3 text-right">Total</th>
                                 <th class="px-5 py-3 text-right">Acción</th>
                             @endif
+                            <th class="px-5 py-3 text-right">Repetir</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#CBD5E1]">
@@ -119,6 +120,20 @@
                                         </div>
                                     </td>
                                 @endif
+                                <td class="px-5 py-3 text-right">
+                                    @if ($membership->role->canCreateRfq())
+                                        <form method="POST" action="{{ route('portal.ordenes.repeat', $order) }}">
+                                            @csrf
+                                            <button type="submit"
+                                                    class="cursor-pointer rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs font-bold text-[#0B1F3B] hover:bg-[#F8FAFC]"
+                                                    title="Copiar las líneas de esta orden al borrador del cotizador">
+                                                Repetir pedido
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span class="text-xs text-[#64748B]">—</span>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

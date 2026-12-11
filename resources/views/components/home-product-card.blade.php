@@ -7,6 +7,7 @@
     $unit = $product->unit ?: 'unidad';
     $quoteUrl = route('rfq.public.create', ['producto' => trim($code.' - '.$product->name)]);
     $imageUrl = $product->primaryImageUrl();
+    $availability = $product->availability ?? \App\Enums\ProductAvailability::OnRequest;
 @endphp
 
 <article data-product-card
@@ -47,7 +48,14 @@
             Unidad de venta: <span class="font-semibold text-obrava-azul">{{ $unit }}</span>
         </p>
 
-        <div class="mt-auto flex items-center justify-between gap-3 border-t border-obrava-linea/70 pt-4">
+        <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-obrava-acero">
+            <x-badge :variant="$availability->badgeVariant()" class="text-[10px]">{{ $availability->label() }}</x-badge>
+            @if ($product->lead_time_days)
+                <span>Plazo {{ $product->lead_time_days }} días hábiles</span>
+            @endif
+        </p>
+
+        <div class="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-obrava-linea/70 pt-4">
             <a href="{{ $quoteUrl }}"
                aria-label="Cotizar {{ $product->name }}"
                class="ob-quote-link inline-flex min-h-11 items-center gap-2 rounded-md bg-obrava-amarillo px-4 py-2.5 text-sm font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600">
@@ -57,10 +65,13 @@
                 </svg>
             </a>
 
-            <a href="{{ route('producto.show', $product->slug) }}"
-               class="inline-flex min-h-11 items-center rounded-md px-2 text-xs font-bold text-obrava-acero underline decoration-obrava-linea underline-offset-4 transition-colors hover:text-obrava-azul hover:decoration-obrava-azul">
-                Ver ficha
-            </a>
+            <div class="flex items-center gap-1">
+                <x-compare-button :product="$product" :compact="true" />
+                <a href="{{ route('producto.show', $product->slug) }}"
+                   class="inline-flex min-h-11 items-center rounded-md px-2 text-xs font-bold text-obrava-acero underline decoration-obrava-linea underline-offset-4 transition-colors hover:text-obrava-azul hover:decoration-obrava-azul">
+                    Ver ficha
+                </a>
+            </div>
         </div>
     </div>
 </article>

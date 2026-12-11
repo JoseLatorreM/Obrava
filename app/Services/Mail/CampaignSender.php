@@ -22,17 +22,29 @@ final class CampaignSender
 {
     public function __construct(
         private readonly MailQuota $quota,
+        private readonly NewsletterCadence $cadence,
     ) {}
 
     public function run(): int
     {
         $dispatched = 0;
 
-        EmailCampaign::query()
+        $due = EmailCampaign::query()
             ->where('status', CampaignStatus::Programada->value)
             ->whereNotNull('scheduled_at')
             ->where('scheduled_at', '<=', now())
-            ->update(['status' => CampaignStatus::Enviando->value]);
+            ->orderBy('id')
+            ->get();
+
+        foreach ($due as $campaign) {
+            // La newsletter respeta 1 envío por lista al mes: si ya hay una
+            // edición este mes, queda programada para el siguiente ciclo.
+            if ($this->cadence->blockReason($campaign) !== null) {
+                continue;
+            }
+
+            $campaign->update(['status' => CampaignStatus::Enviando->value]);
+        }
 
         $available = $this->quota->availableToday();
 

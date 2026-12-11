@@ -9,6 +9,7 @@ use App\Models\Supplier;
 use App\Models\SupplierImportBatch;
 use App\Models\SupplierOffer;
 use App\Services\SupplierImportPipeline;
+use App\Support\ProductAttributeVisibility;
 use Throwable;
 
 /**
@@ -110,12 +111,12 @@ final class VillarCatalogImporter
             $netCost = (int) round($listCost * (1 - self::BASE_DISCOUNT_PERCENT / 100));
 
             $attributes = array_values(array_filter([
-                ['name' => 'Categorías Villar', 'value' => (string) $row['categories']],
-                ['name' => 'Estado comercial Villar', 'value' => (string) ($row['estado_comercial'] ?? '')],
-                ['name' => 'Stock Enea', 'value' => (string) $row['stock_enea']],
-                ['name' => 'Stock Alameda', 'value' => (string) $row['stock_alameda']],
-                ['name' => 'URL Villar', 'value' => (string) ($row['url'] ?? '')],
-                ['name' => 'Ficha Villar', 'value' => (string) ($row['ficha'] ?? '')],
+                ['name' => 'Categorías Villar', 'value' => (string) $row['categories'], 'is_public' => false],
+                ['name' => 'Estado comercial Villar', 'value' => (string) ($row['estado_comercial'] ?? ''), 'is_public' => false],
+                ['name' => 'Stock Enea', 'value' => (string) $row['stock_enea'], 'is_public' => false],
+                ['name' => 'Stock Alameda', 'value' => (string) $row['stock_alameda'], 'is_public' => false],
+                ['name' => 'URL Villar', 'value' => (string) ($row['url'] ?? ''), 'is_public' => false],
+                ['name' => 'Ficha Villar', 'value' => (string) ($row['ficha'] ?? ''), 'is_public' => false],
             ], static fn (array $attribute): bool => trim((string) $attribute['value']) !== ''));
 
             $payloads[] = [
@@ -180,7 +181,12 @@ final class VillarCatalogImporter
             foreach (($payload['attributes'] ?? []) as $index => $attribute) {
                 ProductAttribute::updateOrCreate(
                     ['product_id' => $product->id, 'name' => $attribute['name']],
-                    ['value' => $attribute['value'], 'sort_order' => 100 + $index],
+                    [
+                        'value' => $attribute['value'],
+                        'is_public' => ProductAttributeVisibility::isPublic($attribute['name'], $attribute['value'])
+                            && ($attribute['is_public'] ?? true),
+                        'sort_order' => 100 + $index,
+                    ],
                 );
             }
         }

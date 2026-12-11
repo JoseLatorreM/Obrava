@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\CompanyMemberRole;
 use App\Enums\OrderStatus;
+use App\Http\Controllers\Concerns\ResolvesPortalContext;
 use App\Mail\CompanyInvitationMail;
 use App\Models\Category;
 use App\Models\Company;
@@ -25,7 +26,7 @@ use App\Services\Payment\BankTransferService;
 use App\Services\Payment\Contracts\PaymentGateway;
 use App\Services\QuoteService;
 use App\Services\QuoteWorkflowService;
-use App\Services\Rfq\RfqIntakeService;
+use App\Services\Rfq\RequirementBasket;
 use App\Settings\SiteSettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -38,6 +39,8 @@ use Illuminate\Validation\Rule;
 
 class PortalController extends Controller
 {
+    use ResolvesPortalContext;
+
     public function switchCompany(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -141,11 +144,9 @@ class PortalController extends Controller
 
         $products = $productsQuery->paginate(12)->withQueryString();
 
-        $draftLines = $request->session()->get("b2b_basket_{$company->id}", []);
-        $draftSubtotalNet = 0;
-        foreach ($draftLines as $dl) {
-            $draftSubtotalNet += ((int) ($dl['unit_net'] ?? 0)) * ((int) ($dl['qty'] ?? 1));
-        }
+        $basket = app(RequirementBasket::class);
+        $draftLines = $basket->items($company);
+        $draftSubtotalNet = $basket->subtotalNet($company);
 
         return view('portal.catalogo.catalogo', [
             'company' => $company,
@@ -157,141 +158,6 @@ class PortalController extends Controller
             'draftSubtotalNet' => $draftSubtotalNet,
             'settings' => app(SiteSettings::class),
             'commercial' => app(CommercialParameters::class)->policy(),
-        ]);
-    }
-
-    public function addToRequirement(Request $request): RedirectResponse
-    {
-        [$company, $membership] = $this->context($request);
-        abort_unless($membership->role->canCreateRfq(), 403);
-
-        $validated = $request->validate([
-            'product_id' => ['required', 'integer', 'exists:products,id'],
-            'quantity' => ['required', 'integer', 'min:1', 'max:10000'],
-        ]);
-
-        $product = Product::where('is_active', true)->findOrFail($validated['product_id']);
-        $key = "b2b_basket_{$company->id}";
-        $basket = $request->session()->get($key, []);
-
-        $existingQty = (int) ($basket[$product->id]['qty'] ?? 0);
-        $basket[$product->id] = [
-            'product_id' => $product->id,
-            'obrava_sku' => $product->obrava_sku ?: $product->sku,
-            'name' => $product->name,
-            'unit' => $product->unit,
-            'unit_net' => $request->user()->canViewPrivatePrices() ? $product->price : 0,
-            'qty' => $existingQty + (int) $validated['quantity'],
-        ];
-
-        $request->session()->put($key, $basket);
-
-        return back()->with('status', "{$product->name} agregado a tu solicitud actual.");
-    }
-
-    public function clearRequirementBasket(Request $request): RedirectResponse
-    {
-        [$company] = $this->context($request);
-        $request->session()->forget("b2b_basket_{$company->id}");
-
-        return back()->with('status', 'Solicitud en borrador vaciada.');
-    }
-
-    public function cotizador(Request $request): View
-    {
-        [$company, $membership] = $this->context($request);
-        $basket = $request->session()->get("b2b_basket_{$company->id}", []);
-
-        $prefillLines = [];
-        foreach ($basket as $item) {
-            $prefillLines[] = "{$item['qty']} {$item['unit']} {$item['obrava_sku']} {$item['name']}";
-        }
-
-        $bravoDraft = trim((string) $request->session()->pull("bravo_quote_text_{$company->id}", ''));
-        $prefillText = trim(implode("\n", array_filter([
-            $bravoDraft,
-            implode("\n", $prefillLines),
-        ], fn (string $value): bool => trim($value) !== '')));
-
-        return view('portal.cotizador.cotizador', [
-            'company' => $company,
-            'membership' => $membership,
-            'departments' => $company->departments()->where('is_active', true)->get(),
-            'prefillText' => $prefillText,
-            'bravoDraftApplied' => $bravoDraft !== '',
-            'settings' => app(SiteSettings::class),
-            'commercial' => app(CommercialParameters::class)->policy(),
-            'shippingZones' => ShippingZone::query()->active()->orderBy('sort_order')->get(),
-        ]);
-    }
-
-    public function downloadTemplate(): Response
-    {
-        $csv = "SKU;Descripcion;Cantidad;Unidad;Marca;Modelo;Medida o Norma\n"
-            ."EPP-001;Casco de seguridad dielectrico;10;unidad;Serie Tecnica Demo;EPP-001;NCh 461\n"
-            ."EPP-002;Guante anticorte nivel 5;20;par;Serie Tecnica Demo;EPP-002;EN 388\n";
-
-        return response($csv, 200, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="plantilla_requerimiento_obrava.csv"',
-        ]);
-    }
-
-    public function storeRfq(Request $request, RfqIntakeService $intake): RedirectResponse
-    {
-        [$company, $membership] = $this->context($request);
-        abort_unless($membership->role->canCreateRfq(), 403, 'Tu rol no permite ingresar requerimientos.');
-
-        $validated = $request->validate([
-            'title' => ['nullable', 'string', 'max:200'],
-            'department_id' => ['nullable', 'integer'],
-            'delivery_region' => ['required', 'string', 'max:40'],
-            'delivery_commune' => ['nullable', 'string', 'max:120'],
-            'delivery_address' => ['nullable', 'string', 'max:500'],
-            'required_date' => ['nullable', 'date'],
-            'raw_text' => ['nullable', 'string', 'max:10000'],
-            'attachment' => ['nullable', 'file', 'max:5120'],
-        ]);
-
-        if (trim((string) ($validated['raw_text'] ?? '')) === '' && ! $request->hasFile('attachment')) {
-            return back()->withInput()->withErrors([
-                'raw_text' => 'Escribe al menos un requerimiento o adjunta un archivo XLSX, CSV o PDF.',
-            ]);
-        }
-
-        if (! empty($validated['department_id'])) {
-            $deptExists = $company->departments()->whereKey($validated['department_id'])->exists();
-            abort_unless($deptExists, 404);
-        }
-
-        try {
-            $rfq = $intake->submit(
-                payload: $validated,
-                company: $company,
-                actor: $request->user(),
-                attachment: $request->file('attachment'),
-            );
-        } catch (\Throwable $e) {
-            return back()->withInput()->withErrors(['attachment' => $e->getMessage()]);
-        }
-
-        $request->session()->forget("b2b_basket_{$company->id}");
-
-        return redirect()->route('portal.rfq.show', $rfq)
-            ->with('status', "Requerimiento {$rfq->folio} registrado correctamente.");
-    }
-
-    public function showRfq(Request $request, Rfq $rfq): View
-    {
-        [$company, $membership] = $this->context($request);
-        // Anti-IDOR: never reveal another company's RFQ (AC01).
-        abort_unless($rfq->company_id === $company->id, 404);
-
-        return view('portal.cotizador.detalle', [
-            'company' => $company,
-            'membership' => $membership,
-            'canViewPrices' => $request->user()->canViewPrivatePrices(),
-            'rfq' => $rfq->load(['lines.matchedProduct', 'attachments', 'quotes']),
         ]);
     }
 
@@ -648,20 +514,5 @@ class PortalController extends Controller
         $audit->log('membership.revoked', $member, companyId: $company->id, actorId: $request->user()->id);
 
         return back()->with('status', 'Acceso revocado inmediatamente.');
-    }
-
-    /**
-     * @return array{0: Company, 1: Membership}
-     */
-    private function context(Request $request): array
-    {
-        /** @var Company $company */
-        $company = $request->attributes->get('activeCompany') ?? $request->user()->activeCompany();
-        /** @var Membership $membership */
-        $membership = $request->attributes->get('activeMembership') ?? $request->user()->activeMembership();
-
-        abort_unless($company && $membership, 403);
-
-        return [$company, $membership];
     }
 }

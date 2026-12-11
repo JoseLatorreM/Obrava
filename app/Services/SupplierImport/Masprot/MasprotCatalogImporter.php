@@ -8,6 +8,7 @@ use App\Models\Supplier;
 use App\Models\SupplierImportBatch;
 use App\Models\SupplierOffer;
 use App\Services\SupplierImportPipeline;
+use App\Support\ProductAttributeVisibility;
 use Throwable;
 
 /**
@@ -281,7 +282,12 @@ final class MasprotCatalogImporter
             foreach (($payload['attributes'] ?? []) as $index => $attribute) {
                 ProductAttribute::updateOrCreate(
                     ['product_id' => $product->id, 'name' => $attribute['name']],
-                    ['value' => $attribute['value'], 'sort_order' => 200 + $index],
+                    [
+                        'value' => $attribute['value'],
+                        'is_public' => ProductAttributeVisibility::isPublic($attribute['name'], $attribute['value'])
+                            && ($attribute['is_public'] ?? true),
+                        'sort_order' => 200 + $index,
+                    ],
                 );
             }
         }

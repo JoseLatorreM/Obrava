@@ -15,6 +15,12 @@ final class SearchText
 
     private const SKU_PATTERN = '/\b[A-Za-z]{1,6}[-_\/]?\d{2,8}\b/u';
 
+    /**
+     * Códigos puramente numéricos con separador, típicos de proveedores
+     * ("2785-20", "10-24", "1/2-13").
+     */
+    private const NUMERIC_CODE_PATTERN = '/\b\d{2,}(?:[-_\/]\d{1,4})+\b/u';
+
     private const FRACTION_PATTERN = '/\b\d{1,2}\s*\/\s*\d{1,2}\b/u';
 
     /**
@@ -126,7 +132,8 @@ final class SearchText
             $groups[] = ['token' => $candidate, 'variants' => self::variants($candidate), 'is_sku' => true];
         }
 
-        $remaining = (string) preg_replace(self::SKU_PATTERN, ' ', $text);
+        $remaining = (string) preg_replace(self::NUMERIC_CODE_PATTERN, ' ', $text);
+        $remaining = (string) preg_replace(self::SKU_PATTERN, ' ', $remaining);
 
         foreach (self::fractionCandidates($remaining) as $candidate) {
             $key = mb_strtolower($candidate);
@@ -178,6 +185,20 @@ final class SearchText
 
         if ($ascii !== $word) {
             $variants[] = $ascii;
+        }
+
+        if (preg_match('/\d/', $word) === 1 && preg_match('/[^\pL\pN]/u', $word) === 1) {
+            $compact = (string) preg_replace('/[^\pL\pN]+/u', '', $word);
+
+            if (mb_strlen($compact) >= 4) {
+                $variants[] = $compact;
+            }
+
+            $spaced = trim((string) preg_replace('/[^\pL\pN]+/u', ' ', $word));
+
+            if ($spaced !== '') {
+                $variants[] = $spaced;
+            }
         }
 
         foreach (array_values($variants) as $base) {
@@ -272,10 +293,11 @@ final class SearchText
     private static function skuCandidates(string $text): array
     {
         preg_match_all(self::SKU_PATTERN, $text, $matches);
+        preg_match_all(self::NUMERIC_CODE_PATTERN, $text, $numericMatches);
 
         return array_values(array_unique(array_map(
             static fn (string $value): string => trim($value),
-            $matches[0] ?? [],
+            array_merge($matches[0] ?? [], $numericMatches[0] ?? []),
         )));
     }
 

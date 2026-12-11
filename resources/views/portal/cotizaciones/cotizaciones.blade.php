@@ -63,6 +63,14 @@
                                     </td>
                                 @endif
                                 <td class="px-5 py-3 text-right space-x-3">
+                                    @if ($membership->role->canCreateRfq())
+                                        <form method="POST" action="{{ route('portal.cotizaciones.repeat', $quote) }}" class="inline">
+                                            @csrf
+                                            <button type="submit" class="cursor-pointer text-xs font-semibold text-[#64748B] underline hover:text-[#0B1F3B]">
+                                                Repetir
+                                            </button>
+                                        </form>
+                                    @endif
                                     @if ($canViewPrices)
                                         <a href="{{ route('portal.cotizaciones.pdf', $quote) }}" class="text-xs font-semibold text-[#64748B] hover:text-[#0B1F3B]">
                                             PDF

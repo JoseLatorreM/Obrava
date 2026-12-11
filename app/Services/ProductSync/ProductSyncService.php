@@ -2,11 +2,13 @@
 
 namespace App\Services\ProductSync;
 
+use App\Enums\ProductAvailability;
 use App\Models\ApiSource;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\SyncRun;
+use App\Support\ProductAttributeVisibility;
 use Illuminate\Support\Facades\DB;
 
 class ProductSyncService
@@ -127,6 +129,7 @@ class ProductSyncService
 
                     if (array_key_exists('stock', $values) && ! $product->isFieldLocked('stock') && $product->stock !== $values['stock']) {
                         $payload['stock'] = $values['stock'];
+                        $payload['availability'] = ProductAvailability::fromStock($values['stock'] === null ? null : (int) $values['stock'])->value;
                     }
 
                     if ($payload !== []) {
@@ -243,6 +246,9 @@ class ProductSyncService
                 'description' => $item['description'] ?? null,
                 'price' => (int) ($item['price'] ?? 0),
                 'stock' => array_key_exists('stock', $item) ? $item['stock'] : null,
+                'availability' => ProductAvailability::fromStock(
+                    array_key_exists('stock', $item) && $item['stock'] !== null ? (int) $item['stock'] : null
+                )->value,
                 'unit' => $item['unit'] ?? 'unidad',
                 'category_id' => $categoryId,
                 'brand_id' => $brandId,
@@ -272,9 +278,14 @@ class ProductSyncService
                 $product->attributes()->delete();
                 foreach ($item['attributes'] as $idx => $attr) {
                     if (is_array($attr) && isset($attr['name'], $attr['value'])) {
+                        $attributeName = (string) $attr['name'];
+                        $attributeValue = (string) $attr['value'];
+
                         $product->attributes()->create([
-                            'name' => (string) $attr['name'],
-                            'value' => (string) $attr['value'],
+                            'name' => $attributeName,
+                            'value' => $attributeValue,
+                            'is_public' => ProductAttributeVisibility::isPublic($attributeName, $attributeValue)
+                                && (bool) ($attr['is_public'] ?? true),
                             'sort_order' => $idx + 1,
                         ]);
                     }

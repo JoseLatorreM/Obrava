@@ -2,9 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CompanyMemberRole;
 use App\Rules\ValidRut;
+use App\Models\Rfq;
+use App\Services\Analytics\AnalyticsRecorder;
+use App\Services\Commercial\CommercialParameters;
 use App\Services\Rfq\RfqIntakeService;
 use App\Services\WebhookIngestionService;
+use App\Settings\SiteSettings;
 use App\Support\Rut;
 use App\Support\StructuredData;
 use Illuminate\Contracts\View\View;
@@ -17,6 +22,18 @@ class PublicRfqController extends Controller
     public function create(Request $request): View
     {
         $prefillText = session()->pull('rfq_prefill_text', '');
+        $quotedProduct = $request->query('producto');
+        $source = $request->query('source');
+        $source = is_string($source) ? trim($source) : '';
+
+        if ((is_string($quotedProduct) && $quotedProduct !== '') || $source !== '') {
+            $label = is_string($quotedProduct) ? $quotedProduct : $source;
+
+            app(AnalyticsRecorder::class)->record('click_quote', [
+                'item_name' => is_string($quotedProduct) ? $quotedProduct : null,
+                'source' => $source !== '' ? $source : 'ficha',
+            ], $request, dedupeKey: 'click_quote:'.$label, dedupeSeconds: 300);
+        }
 
         return view('rfq.solicitar', [
             'prefillProduct' => $request->query('producto'),
@@ -71,8 +88,46 @@ class PublicRfqController extends Controller
             return back()->withInput()->withErrors(['attachment' => $e->getMessage()]);
         }
 
+        $this->recordLead($request, $rfq);
+
         return redirect()->route('rfq.recibida', ['folio' => $rfq->folio])
             ->with('status', "Requerimiento {$rfq->folio} registrado correctamente.");
+    }
+
+    private function recordLead(Request $request, Rfq $rfq): void
+    {
+        $recorder = app(AnalyticsRecorder::class);
+        $hasFile = $request->hasFile('attachment');
+
+        $recorder->record('generate_lead', [
+            'method' => 'form',
+            'has_file' => $hasFile,
+            'items_count' => $rfq->lines()->count(),
+        ], $request);
+
+        if (! $hasFile) {
+            return;
+        }
+
+        $file = $request->file('attachment');
+
+        $recorder->record('upload_list', [
+            'file_type' => strtolower($file?->getClientOriginalExtension() ?: 'desconocido'),
+            'file_size_bucket' => $this->sizeBucket($file?->getSize()),
+        ], $request);
+    }
+
+    private function sizeBucket(?int $bytes): string
+    {
+        if ($bytes === null) {
+            return 'desconocido';
+        }
+
+        return match (true) {
+            $bytes < 1024 * 1024 => '<1MB',
+            $bytes < 5 * 1024 * 1024 => '1-5MB',
+            default => '>5MB',
+        };
     }
 
     public function recibida(Request $request): View
@@ -85,9 +140,12 @@ class PublicRfqController extends Controller
     public function empresas(): View
     {
         return view('empresas.empresas', [
+            'settings' => app(SiteSettings::class),
+            'policy' => app(CommercialParameters::class)->policy(),
+            'roles' => CompanyMemberRole::cases(),
             'seo' => [
-                'title' => 'OBRAVA Empresas — Abastecimiento y compras externalizadas',
-                'description' => 'Externaliza tus compras industriales: catálogo multi-proveedor, cotización, pago, facturación electrónica y despacho coordinado para tu empresa.',
+                'title' => 'Programa B2B para empresas',
+                'description' => 'Precios privados, compras con orden de compra, crédito evaluado, facturación electrónica DTE, guía de despacho y roles por departamento. Registra tu empresa por RUT.',
                 'canonical' => route('empresas.info'),
                 'json_ld' => StructuredData::breadcrumbs([
                     ['name' => 'Inicio', 'url' => route('inicio')],

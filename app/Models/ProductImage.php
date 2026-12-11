@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Media\CloudinaryService;
+use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
@@ -30,6 +31,8 @@ class ProductImage extends Model
             return Storage::disk('public')->url($this->path);
         }
 
-        return CloudinaryService::optimizeUrl($this->source_url);
+        return $this->source_url !== null && MediaUrl::isOwn($this->source_url)
+            ? CloudinaryService::optimizeUrl($this->source_url)
+            : null;
     }
 }

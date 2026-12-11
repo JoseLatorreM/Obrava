@@ -3,11 +3,13 @@
 namespace App\Services;
 
 use App\Enums\OfferStockStatus;
+use App\Enums\ProductAvailability;
 use App\Models\Brand;
-use App\Models\Category;
 use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\SupplierOffer;
+use App\Services\Taxonomy\TaxonomyCategoryResolver;
+use App\Support\ProductAttributeVisibility;
 use Illuminate\Support\Facades\DB;
 
 class SupplierImportPipeline
@@ -15,6 +17,7 @@ class SupplierImportPipeline
     public function __construct(
         private readonly PricingEngine $pricing,
         private readonly OfferComparator $comparator,
+        private readonly TaxonomyCategoryResolver $categories,
     ) {}
 
     /**
@@ -67,6 +70,10 @@ class SupplierImportPipeline
             $stockStatus = $raw['stock_status'] ?? ($stockQty !== null
                 ? OfferStockStatus::DisponibleCotizar->value
                 : OfferStockStatus::Desconocido->value);
+
+            $leadTimeDays = isset($raw['lead_time_days']) && $raw['lead_time_days'] !== null
+                ? (int) $raw['lead_time_days']
+                : null;
 
             $weightKg = isset($raw['weight_kg']) && $raw['weight_kg'] !== null ? round((float) $raw['weight_kg'], 3) : null;
             $lengthCm = isset($raw['length_cm']) && $raw['length_cm'] !== null ? round((float) $raw['length_cm'], 2) : null;
@@ -150,9 +157,7 @@ class SupplierImportPipeline
                 }
 
                 $brand = $brandName !== '' ? Brand::firstOrCreate(['name' => $brandName]) : null;
-                $category = $categoryName !== ''
-                    ? Category::firstOrCreate(['name' => $categoryName], ['is_active' => true, 'is_featured' => true])
-                    : null;
+                $category = $this->categories->resolve($categoryName, $name, $brandName);
 
                 // Homologation strictly by GTIN or (Brand + MPN), or existing approved offer link (§12.6 / AC02).
                 $candidateMaster = null;
@@ -227,6 +232,8 @@ class SupplierImportPipeline
                         'origin_commune' => $logisticsPayload['origin_commune'],
                         'price' => 0,
                         'stock' => $stockQty,
+                        'availability' => ProductAvailability::fromStock($stockQty)->value,
+                        'lead_time_days' => $leadTimeDays,
                         'is_active' => array_key_exists('is_active', $raw) ? (bool) $raw['is_active'] : true,
                         'is_featured' => (bool) ($raw['is_featured'] ?? false),
                         'synced_at' => now(),
@@ -235,9 +242,14 @@ class SupplierImportPipeline
                     if (isset($raw['attributes']) && is_array($raw['attributes'])) {
                         foreach ($raw['attributes'] as $idx => $attr) {
                             if (isset($attr['name'], $attr['value'])) {
+                                $attributeName = (string) $attr['name'];
+                                $attributeValue = (string) $attr['value'];
+
                                 $master->attributes()->create([
-                                    'name' => (string) $attr['name'],
-                                    'value' => (string) $attr['value'],
+                                    'name' => $attributeName,
+                                    'value' => $attributeValue,
+                                    'is_public' => ProductAttributeVisibility::isPublic($attributeName, $attributeValue)
+                                        && (bool) ($attr['is_public'] ?? true),
                                     'sort_order' => $idx + 1,
                                 ]);
                             }
@@ -322,6 +334,8 @@ class SupplierImportPipeline
         if (! $bestOffer) {
             $master->update([
                 'stock' => 0,
+                'availability' => ProductAvailability::OnRequest->value,
+                'lead_time_days' => null,
                 'synced_at' => now(),
             ]);
 
@@ -335,9 +349,13 @@ class SupplierImportPipeline
             offer: $bestOffer
         );
 
+        $stock = $bestOffer->effectiveStock();
+
         $updates = [
             'price' => $calc['unit_net_price'],
-            'stock' => $bestOffer->effectiveStock(),
+            'stock' => $stock,
+            'availability' => ProductAvailability::fromStock($stock)->value,
+            'lead_time_days' => $bestOffer->lead_time_days,
             'synced_at' => now(),
         ];
 

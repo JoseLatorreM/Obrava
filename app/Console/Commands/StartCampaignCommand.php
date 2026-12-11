@@ -6,6 +6,7 @@ use App\Enums\CampaignStatus;
 use App\Enums\ContactStatus;
 use App\Models\EmailCampaign;
 use App\Models\EmailContact;
+use App\Services\Mail\NewsletterCadence;
 use Illuminate\Console\Command;
 
 class StartCampaignCommand extends Command
@@ -15,7 +16,7 @@ class StartCampaignCommand extends Command
 
     protected $description = 'Pone una campaña en estado enviando para que el scheduler la despache';
 
-    public function handle(): int
+    public function handle(NewsletterCadence $cadence): int
     {
         $campaign = EmailCampaign::find((int) $this->argument('campaign'));
 
@@ -29,6 +30,14 @@ class StartCampaignCommand extends Command
             $this->warn("La campaña ya está en estado {$campaign->status->label()}.");
 
             return self::SUCCESS;
+        }
+
+        $blocked = $cadence->blockReason($campaign);
+
+        if ($blocked !== null) {
+            $this->error($blocked);
+
+            return self::FAILURE;
         }
 
         $recipients = $campaign->email_list_id === null

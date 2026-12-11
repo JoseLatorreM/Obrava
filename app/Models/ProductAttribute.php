@@ -16,8 +16,19 @@ class ProductAttribute extends Model
         'product_id',
         'name',
         'value',
+        'is_public',
         'sort_order',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_public' => 'boolean',
+        ];
+    }
 
     public function product(): BelongsTo
     {

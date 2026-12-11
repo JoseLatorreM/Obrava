@@ -2,8 +2,11 @@
 
 namespace App\Support;
 
+use App\Enums\ProductAvailability;
 use App\Models\Product;
 use App\Settings\SiteSettings;
+use App\Support\MediaUrl;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Construye datos estructurados schema.org para la web pública.
@@ -13,6 +16,9 @@ use App\Settings\SiteSettings;
  */
 final class StructuredData
 {
+    /** Los precios de lista se revalidan cada mes en la web pública. */
+    private const PRICE_VALID_DAYS = 30;
+
     /**
      * @return array<string, mixed>
      */
@@ -108,12 +114,14 @@ final class StructuredData
      */
     public static function product(Product $product, bool $showPrice = false): array
     {
+        $url = route('producto.show', $product->slug);
+
         $data = [
             '@context' => 'https://schema.org',
             '@type' => 'Product',
             'name' => $product->name,
             'sku' => (string) ($product->obrava_sku ?: $product->sku),
-            'url' => route('producto.show', $product->slug),
+            'url' => $url,
             'description' => Seo::description(
                 $product->short_description ?: $product->description,
                 $product->name.' — '.$product->category?->name
@@ -124,7 +132,7 @@ final class StructuredData
             $data['mpn'] = (string) $product->mpn;
         }
 
-        if ($product->gtin) {
+        if ($product->gtin && preg_match('/^\d{8,14}$/', (string) $product->gtin) === 1) {
             $data['gtin'] = (string) $product->gtin;
         }
 
@@ -139,29 +147,141 @@ final class StructuredData
             $data['category'] = $product->category->name;
         }
 
-        $image = $product->primaryImageUrl();
+        $images = self::productImages($product);
 
-        if ($image !== null) {
-            $data['image'] = [$image];
+        if ($images !== []) {
+            $data['image'] = $images;
         }
 
+        $data['offers'] = self::productOffer($product, $showPrice, $url);
+
+        return array_filter($data, static fn ($value): bool => $value !== null && $value !== '');
+    }
+
+    /**
+     * Solo imágenes propias: el hotlink al proveedor queda fuera del schema
+     * hasta que P1-04 descargue los medios al dominio.
+     *
+     * @return list<string>
+     */
+    private static function productImages(Product $product): array
+    {
+        if (! $product->has_authorized_image) {
+            return [];
+        }
+
+        $urls = [];
+
+        $primary = $product->primaryImageUrl();
+
+        if ($primary !== null) {
+            $urls[] = $primary;
+        }
+
+        foreach ($product->images as $image) {
+            if ($image->path) {
+                $urls[] = Storage::disk('public')->url($image->path);
+            } elseif ($image->source_url) {
+                $urls[] = $image->source_url;
+            }
+        }
+
+        $images = [];
+
+        foreach ($urls as $url) {
+            $absolute = self::absolute($url);
+
+            if (MediaUrl::isOwn($absolute)) {
+                $images[] = $absolute;
+            }
+        }
+
+        return array_slice(array_values(array_unique($images)), 0, 5);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function productOffer(Product $product, bool $showPrice, string $url): array
+    {
+        $offer = [
+            '@type' => 'Offer',
+            'url' => $url,
+            'priceCurrency' => 'CLP',
+            'availability' => self::availability($product),
+            'itemCondition' => 'https://schema.org/NewCondition',
+            'seller' => [
+                '@type' => 'Organization',
+                'name' => (string) config('seo.site_name'),
+                'url' => route('inicio'),
+            ],
+        ];
+
         if ($showPrice && (int) $product->price > 0) {
-            $data['offers'] = [
-                '@type' => 'Offer',
-                'url' => route('producto.show', $product->slug),
-                'priceCurrency' => 'CLP',
+            $offer['price'] = (int) $product->price;
+            $offer['priceValidUntil'] = now()->addDays(self::PRICE_VALID_DAYS)->toDateString();
+            $offer['priceSpecification'] = [
+                '@type' => 'PriceSpecification',
                 'price' => (int) $product->price,
-                'availability' => $product->stock > 0
-                    ? 'https://schema.org/InStock'
-                    : 'https://schema.org/OutOfStock',
-                'seller' => [
-                    '@type' => 'Organization',
-                    'name' => config('seo.site_name'),
-                ],
+                'priceCurrency' => 'CLP',
+                'valueAddedTaxIncluded' => false,
             ];
         }
 
-        return array_filter($data, static fn ($value): bool => $value !== null && $value !== '');
+        return $offer;
+    }
+
+    private static function availability(Product $product): string
+    {
+        return ($product->availability ?? ProductAvailability::OnRequest)->schemaUrl();
+    }
+
+    /**
+     * @param  list<array{question: string, answer: string}>  $items
+     * @return array<string, mixed>
+     */
+    public static function faq(array $items): array
+    {
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'FAQPage',
+            'mainEntity' => array_map(
+                static fn (array $item): array => [
+                    '@type' => 'Question',
+                    'name' => $item['question'],
+                    'acceptedAnswer' => [
+                        '@type' => 'Answer',
+                        'text' => $item['answer'],
+                    ],
+                ],
+                $items,
+            ),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function article(string $title, string $description, string $url, string $updatedAt): array
+    {
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'Article',
+            'headline' => $title,
+            'description' => $description,
+            'mainEntityOfPage' => $url,
+            'datePublished' => $updatedAt,
+            'dateModified' => $updatedAt,
+            'inLanguage' => (string) config('seo.language', 'es-CL'),
+            'author' => [
+                '@type' => 'Organization',
+                'name' => (string) config('seo.site_name'),
+            ],
+            'publisher' => [
+                '@type' => 'Organization',
+                'name' => (string) config('seo.site_name'),
+            ],
+        ];
     }
 
     /**

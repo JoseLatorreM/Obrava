@@ -12,6 +12,7 @@ use App\Models\SupplierOffer;
 use App\Services\OfferComparator;
 use App\Services\PricingEngine;
 use App\Services\SupplierImportPipeline;
+use App\Support\ProductAttributeVisibility;
 use Throwable;
 
 /**
@@ -106,8 +107,8 @@ final class SegmaCatalogImporter
             $attributes = array_values(array_filter([
                 ['name' => 'Material', 'value' => $row['material']],
                 ['name' => 'Herraje', 'value' => $row['hardware']],
-                ['name' => 'Clasificación SEGMA', 'value' => $row['classification']],
-                ['name' => 'Ficha SEGMA', 'value' => (string) $row['url']],
+                ['name' => 'Clasificación SEGMA', 'value' => $row['classification'], 'is_public' => false],
+                ['name' => 'Ficha SEGMA', 'value' => (string) $row['url'], 'is_public' => false],
             ], static fn (array $attribute): bool => trim((string) $attribute['value']) !== ''));
 
             $payloads[] = [
@@ -225,7 +226,12 @@ final class SegmaCatalogImporter
         foreach ($attributes as $index => $attribute) {
             ProductAttribute::updateOrCreate(
                 ['product_id' => $productId, 'name' => $attribute['name']],
-                ['value' => $attribute['value'], 'sort_order' => $index + 1],
+                [
+                    'value' => $attribute['value'],
+                    'is_public' => ProductAttributeVisibility::isPublic($attribute['name'], $attribute['value'])
+                        && ($attribute['is_public'] ?? true),
+                    'sort_order' => $index + 1,
+                ],
             );
             $count++;
         }

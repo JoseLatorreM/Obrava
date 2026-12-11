@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\Department;
 use App\Models\Membership;
 use App\Models\User;
+use App\Services\Analytics\AnalyticsRecorder;
 use App\Services\AuditLogger;
 use App\Support\Rut;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ class CompanyRegistrationService
         $this->ensureRutIsAvailable($rutNorm);
         $this->ensureEmailIsAvailable($email);
 
-        return DB::transaction(function () use ($data, $rutNorm, $email, $source): User {
+        $user = DB::transaction(function () use ($data, $rutNorm, $email, $source): User {
             $company = Company::create([
                 'rut_norm' => $rutNorm,
                 'rut_display' => Rut::format((string) $data['rut']),
@@ -105,6 +106,12 @@ class CompanyRegistrationService
 
             return $user;
         });
+
+        app(AnalyticsRecorder::class)->record('sign_up', [
+            'method' => $source,
+        ], companyId: $user->active_company_id);
+
+        return $user;
     }
 
     private function ensureRutIsAvailable(string $rutNorm): void

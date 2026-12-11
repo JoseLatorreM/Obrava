@@ -27,6 +27,15 @@
         </div>
 
         <div class="flex items-center gap-3">
+            @if ($membership->role->canCreateRfq())
+                <form method="POST" action="{{ route('portal.cotizaciones.repeat', $quote) }}">
+                    @csrf
+                    <button type="submit"
+                            class="cursor-pointer inline-flex items-center rounded-lg border border-[#CBD5E1] px-4 py-2 text-xs font-extrabold text-[#0B1F3B] hover:bg-[#F8FAFC]">
+                        Repetir cotización
+                    </button>
+                </form>
+            @endif
             @if ($canViewPrices)
                 <a href="{{ route('portal.cotizaciones.pdf', $quote) }}"
                    class="inline-flex items-center rounded-lg border border-[#0B1F3B] px-4 py-2 text-xs font-extrabold text-[#0B1F3B] hover:bg-[#F8FAFC]">

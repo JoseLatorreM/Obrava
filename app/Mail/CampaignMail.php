@@ -91,11 +91,14 @@ class CampaignMail extends Mailable
     private function html(): string
     {
         $url = e($this->unsubscribeUrl());
+        $reason = $this->isNewsletter()
+            ? 'Recibes este correo porque confirmaste tu suscripción a la newsletter mensual de OBRAVA.CL.'
+            : 'Recibes este correo porque tu empresa solicitó información o está registrada en OBRAVA.CL.';
 
         $footer = '<p style="margin-top:24px;padding-top:12px;border-top:1px solid #e2e8f0;'
             .'font-size:12px;line-height:1.6;color:#64748b;font-family:Arial,sans-serif">'
             .'OBRAVA.CL · Abastecimiento industrial B2B · Santiago, Chile<br>'
-            .'Recibes este correo porque tu empresa solicitó información o está registrada en OBRAVA.CL.<br>'
+            .$reason.'<br>'
             .'<a href="'.$url.'" style="color:#64748b">Darme de baja</a>'
             .'</p>';
 
@@ -110,8 +113,17 @@ class CampaignMail extends Mailable
             $body = trim(html_entity_decode(strip_tags($this->campaign->body_html)));
         }
 
+        $reason = $this->isNewsletter()
+            ? 'Recibes este correo porque confirmaste tu suscripción a la newsletter mensual de OBRAVA.CL.'
+            : 'Recibes este correo porque tu empresa solicitó información o está registrada en OBRAVA.CL.';
+
         return $body."\n\n—\nOBRAVA.CL · Santiago, Chile\n"
-            .'Recibes este correo porque tu empresa solicitó información o está registrada en OBRAVA.CL.'."\n"
+            .$reason."\n"
             .'Darte de baja: '.$this->unsubscribeUrl();
+    }
+
+    private function isNewsletter(): bool
+    {
+        return (bool) $this->contact->emailList?->is_newsletter;
     }
 }

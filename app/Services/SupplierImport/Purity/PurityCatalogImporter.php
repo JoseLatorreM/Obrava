@@ -8,6 +8,7 @@ use App\Models\Supplier;
 use App\Models\SupplierImportBatch;
 use App\Models\SupplierOffer;
 use App\Services\SupplierImportPipeline;
+use App\Support\ProductAttributeVisibility;
 use Throwable;
 
 /**
@@ -175,16 +176,16 @@ final class PurityCatalogImporter
             ['name' => 'Empaque Purity', 'value' => $packFactor.' unidades'],
             ['name' => 'Unidades por caja', 'value' => (string) max(0, (int) $row['box_units'])],
             ['name' => 'Condición mayorista', 'value' => (string) $row['wholesale_condition']],
-            ['name' => 'Precio detalle neto', 'value' => '$'.number_format($detailNet, 0, ',', '.')],
-            ['name' => 'Precio mayorista neto', 'value' => '$'.number_format($wholesaleNet, 0, ',', '.')],
-            ['name' => 'Categoría Purity', 'value' => $category],
+            ['name' => 'Precio detalle neto', 'value' => '$'.number_format($detailNet, 0, ',', '.'), 'is_public' => false],
+            ['name' => 'Precio mayorista neto', 'value' => '$'.number_format($wholesaleNet, 0, ',', '.'), 'is_public' => false],
+            ['name' => 'Categoría Purity', 'value' => $category, 'is_public' => false],
         ];
 
         if (($row['observation'] ?? null) !== null) {
             $observation = (string) $row['observation'];
 
             if ($this->observationAppliesToVariant($observation, $row['variant'] ?? null)) {
-                $attributes[] = ['name' => 'Observación Purity', 'value' => $observation];
+                $attributes[] = ['name' => 'Observación Purity', 'value' => $observation, 'is_public' => false];
             }
         }
 
@@ -247,7 +248,12 @@ final class PurityCatalogImporter
             foreach (($payload['attributes'] ?? []) as $index => $attribute) {
                 ProductAttribute::updateOrCreate(
                     ['product_id' => $product->id, 'name' => $attribute['name']],
-                    ['value' => $attribute['value'], 'sort_order' => 300 + $index],
+                    [
+                        'value' => $attribute['value'],
+                        'is_public' => ProductAttributeVisibility::isPublic($attribute['name'], $attribute['value'])
+                            && ($attribute['is_public'] ?? true),
+                        'sort_order' => 300 + $index,
+                    ],
                 );
             }
         }

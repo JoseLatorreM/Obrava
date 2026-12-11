@@ -6,6 +6,15 @@ return [
         'company_registration_enabled' => (bool) env('COMPANY_REGISTRATION_ENABLED', false),
         'webhooks_enabled' => (bool) env('OBRAVA_WEBHOOKS_ENABLED', false),
     ],
+    'seed' => [
+        // Catálogo de prueba (proveedores y productos ficticios). En local se
+        // siembra por defecto; en producción debe quedar apagado.
+        'demo_catalog' => env('OBRAVA_SEED_DEMO_CATALOG'),
+    ],
+    'analytics' => [
+        // Analítica propia (first-party): no depende de GTM ni de cookies de terceros.
+        'enabled' => (bool) env('OBRAVA_ANALYTICS_ENABLED', true),
+    ],
     'ai' => [
         'enabled' => (bool) env('OBRAVA_AI_ENABLED', false),
         'provider' => (string) env('OBRAVA_AI_PROVIDER', 'minimax'),

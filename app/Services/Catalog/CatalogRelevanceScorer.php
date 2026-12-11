@@ -35,6 +35,9 @@ final class CatalogRelevanceScorer
         $brand = SearchText::normalize((string) ($product->brand?->name ?? ''));
         $category = SearchText::normalize((string) ($product->category?->name ?? ''));
         $short = SearchText::normalize((string) ($product->short_description ?? ''));
+        $attributes = $product->relationLoaded('publicAttributes')
+            ? SearchText::normalize($product->publicAttributes->pluck('value')->implode(' '))
+            : '';
         $description = $includeDescription
             ? SearchText::normalize(SearchText::cleanDescription($product->description))
             : '';
@@ -52,6 +55,7 @@ final class CatalogRelevanceScorer
             $brandHit = false;
             $categoryHit = false;
             $shortHit = false;
+            $attributesHit = false;
             $descriptionHit = false;
 
             foreach ($group['variants'] as $variant) {
@@ -93,6 +97,11 @@ final class CatalogRelevanceScorer
                     $hit = true;
                 }
 
+                if ($attributes !== '' && str_contains($attributes, $needle)) {
+                    $attributesHit = true;
+                    $hit = true;
+                }
+
                 if ($description !== '' && str_contains($description, $needle)) {
                     $descriptionHit = true;
                     $hit = true;
@@ -107,6 +116,7 @@ final class CatalogRelevanceScorer
                 'brand' => $brandHit,
                 'category' => $categoryHit,
                 'short' => $shortHit,
+                'attributes' => $attributesHit,
                 'description' => $descriptionHit,
             ];
 
@@ -137,7 +147,7 @@ final class CatalogRelevanceScorer
     }
 
     /**
-     * @param  array{sku: bool, name: bool, name_start: bool, name_inner: bool, brand: bool, category: bool, short: bool, description: bool}  $hits
+     * @param  array{sku: bool, name: bool, name_start: bool, name_inner: bool, brand: bool, category: bool, short: bool, attributes: bool, description: bool}  $hits
      */
     private function groupScore(array $group, array $hits): int
     {
@@ -167,6 +177,10 @@ final class CatalogRelevanceScorer
 
         if ($hits['short']) {
             $score += 20;
+        }
+
+        if ($hits['attributes']) {
+            $score += 12;
         }
 
         if ($hits['description']) {

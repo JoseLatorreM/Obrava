@@ -3,8 +3,9 @@
     $footerCategories = \App\Models\Category::query()
         ->whereNull('parent_id')
         ->where('is_active', true)
+        ->whereIn('slug', \App\Support\Taxonomy::rootSlugs())
         ->orderBy('sort_order')
-        ->limit(6)
+        ->limit(8)
         ->get();
     $phoneHref = preg_replace('/[^\d+]/', '', $siteSettings->contact_phone);
 @endphp
@@ -30,8 +31,11 @@
                 <h2 class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo">Navegación</h2>
                 <ul class="mt-4 space-y-2.5 text-sm text-white/75">
                     <li><a href="{{ route('catalogo') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Catálogo</a></li>
+                    <li><a href="{{ route('comparador.index') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Comparador</a></li>
                     <li><a href="{{ route('inicio') }}#como-cotizar" class="rounded-sm transition-colors hover:text-obrava-amarillo">Cómo cotizar</a></li>
                     <li><a href="{{ route('guias.index') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Guías</a></li>
+                    <li><a href="{{ route('newsletter.index') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Newsletter</a></li>
+                    <li><a href="{{ route('catalogos.index') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Catálogos PDF</a></li>
                     <li><a href="{{ route('empresas.info') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">OBRAVA Empresas</a></li>
                     <li><a href="{{ route('conocenos') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Conócenos</a></li>
                     <li><a href="{{ route('contacto') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Contacto</a></li>
@@ -81,6 +85,25 @@
                         {{ $siteSettings->address }}
                     </li>
                 </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="border-t border-white/15">
+        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-end">
+                <div class="lg:col-span-5">
+                    <h2 class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo">Newsletter mensual</h2>
+                    <p class="mt-2 text-sm leading-relaxed text-white/75">
+                        Una selección al mes de productos, criterios técnicos y novedades para abastecer tu obra.
+                    </p>
+                    <a href="{{ route('newsletter.index') }}" class="mt-2 inline-block text-xs font-semibold text-white/70 underline transition-colors hover:text-obrava-amarillo">
+                        Ver qué incluye y elegir tu área →
+                    </a>
+                </div>
+                <div class="lg:col-span-7">
+                    @include('newsletter.partials.form', ['showStatus' => ! request()->routeIs('newsletter.index')])
+                </div>
             </div>
         </div>
     </div>

@@ -1,6 +1,9 @@
 {{-- Catálogo de la home: búsqueda, filtros por categoría y conteo. --}}
 @php
-    $visibleByCategory = $products->groupBy('category_id')->map->count();
+    // Los productos viven en hojas; el filtro de la home agrupa por raíz.
+    $visibleByCategory = $products
+        ->groupBy(fn ($product) => $product->category?->parent_id ?? $product->category_id)
+        ->map->count();
     $visibleTotal = $products->count();
     $hasMore = $catalogTotal > $visibleTotal;
 @endphp

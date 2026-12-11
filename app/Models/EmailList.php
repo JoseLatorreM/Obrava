@@ -15,8 +15,19 @@ class EmailList extends Model
         'name',
         'description',
         'source',
+        'is_newsletter',
         'created_by',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_newsletter' => 'boolean',
+        ];
+    }
 
     public function contacts(): HasMany
     {

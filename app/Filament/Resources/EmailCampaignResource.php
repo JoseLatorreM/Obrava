@@ -7,6 +7,7 @@ use App\Enums\ContactStatus;
 use App\Filament\Resources\EmailCampaignResource\Pages;
 use App\Models\EmailCampaign;
 use App\Models\EmailContact;
+use App\Services\Mail\NewsletterCadence;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
@@ -199,6 +200,18 @@ class EmailCampaignResource extends Resource
 
     public static function startSending(EmailCampaign $campaign): void
     {
+        $blocked = app(NewsletterCadence::class)->blockReason($campaign);
+
+        if ($blocked !== null) {
+            Notification::make()
+                ->title('Envío mensual ya realizado')
+                ->body($blocked)
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         $recipients = $campaign->email_list_id === null
             ? 0
             : EmailContact::query()
