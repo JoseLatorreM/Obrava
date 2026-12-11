@@ -18,6 +18,16 @@ final class TaxonomyV43Matcher
     private ?array $cases = null;
 
     /**
+     * Términos frecuentes que la Guía IA no lista con esa palabra.
+     *
+     * @var array<string, string>
+     */
+    private const TERM_OVERRIDES = [
+        'amortiguador' => 'D11-F02',
+        'absorbedor' => 'D11-F02',
+    ];
+
+    /**
      * @return array{code: string, score: int}|null
      */
     public function match(string $text, ?string $preferredParent = null): ?array
@@ -28,6 +38,12 @@ final class TaxonomyV43Matcher
 
         if ($caseCode !== null) {
             return ['code' => $caseCode, 'score' => 100];
+        }
+
+        foreach (self::TERM_OVERRIDES as $term => $code) {
+            if (str_contains($text, $term)) {
+                return ['code' => $code, 'score' => 90];
+            }
         }
 
         $best = null;
