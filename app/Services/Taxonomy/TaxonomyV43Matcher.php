@@ -14,12 +14,22 @@ final class TaxonomyV43Matcher
     /** @var array<string, array{parent: string, keywords: list<string>, exclusions: list<string>}>|null */
     private ?array $families = null;
 
+    /** @var list<array{description: string, code: string}>|null */
+    private ?array $cases = null;
+
     /**
      * @return array{code: string, score: int}|null
      */
     public function match(string $text, ?string $preferredParent = null): ?array
     {
         $text = ' '.SearchText::normalize($text).' ';
+
+        $caseCode = $this->matchCase($text);
+
+        if ($caseCode !== null) {
+            return ['code' => $caseCode, 'score' => 100];
+        }
+
         $best = null;
         $bestScore = 0;
 
@@ -103,5 +113,33 @@ final class TaxonomyV43Matcher
         }
 
         return false;
+    }
+
+    private function matchCase(string $text): ?string
+    {
+        if ($this->cases === null) {
+            $cases = [];
+
+            foreach ((array) (TaxonomyV43::data()['cases'] ?? []) as $row) {
+                $description = trim(SearchText::normalize((string) ($row['description'] ?? '')));
+                $code = trim((string) ($row['target_code'] ?? ''));
+
+                if ($description !== '' && mb_strlen($description) >= 8 && $code !== '') {
+                    $cases[] = ['description' => $description, 'code' => $code];
+                }
+            }
+
+            usort($cases, static fn (array $left, array $right): int => mb_strlen($right['description']) <=> mb_strlen($left['description']));
+
+            $this->cases = $cases;
+        }
+
+        foreach ($this->cases as $case) {
+            if (str_contains($text, $case['description'])) {
+                return $case['code'];
+            }
+        }
+
+        return null;
     }
 }
