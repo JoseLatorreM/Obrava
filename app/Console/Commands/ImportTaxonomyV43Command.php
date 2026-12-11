@@ -164,6 +164,7 @@ class ImportTaxonomyV43Command extends Command
         }
 
         // Catch-all y productos sin categoría: intentar familia en toda la guía.
+        $this->classifyRemainingLegacy($matcher, $byCode, $apply, $limit, $stats, $legacy);
         $this->classifyCatchAll($matcher, $byCode, $apply, $limit, $stats);
 
         if ($apply) {
@@ -214,6 +215,89 @@ class ImportTaxonomyV43Command extends Command
         }
 
         return $byCode;
+    }
+
+    /**
+     * Categorías legadas que no estaban en el mapa 8/39 (proveedores viejos).
+     *
+     * @param  array<string, int>  $byCode
+     * @param  array<string, int>  $stats
+     * @param  \Illuminate\Support\Collection<string, Category>  $legacy
+     */
+    private function classifyRemainingLegacy(TaxonomyV43Matcher $matcher, array $byCode, bool $apply, int $limit, array &$stats, $legacy): void
+    {
+        foreach ($legacy as $category) {
+            if (isset(self::LEGACY_SUBCATEGORY_MAP[$category->slug]) || $category->slug === 'accesorios-generales') {
+                continue;
+            }
+
+            Product::query()
+                ->where('category_id', $category->id)
+                ->with('brand')
+                ->orderBy('id')
+                ->chunkById(200, function ($products) use ($category, $matcher, $byCode, $apply, $limit, &$stats): bool {
+                    foreach ($products as $product) {
+                        if ($limit > 0 && $stats['legacy_products'] >= $limit) {
+                            return false;
+                        }
+
+                        $stats['legacy_products']++;
+                        $text = $product->name.' '.($product->brand?->name ?? '').' '.$category->name;
+                        $match = $matcher->match($text);
+
+                        if ($match !== null) {
+                            $stats['family']++;
+                            $node = TaxonomyV43::byCode($match['code']);
+                            $this->addSample($product->name, $node['slug'] ?? $match['code'], $match['score']);
+
+                            if ($apply && isset($byCode[$match['code']])) {
+                                Product::query()->whereKey($product->id)->update(['category_id' => $byCode[$match['code']]]);
+                            }
+
+                            continue;
+                        }
+
+                        $subcategory = $this->subcategoryFor($category->name);
+
+                        if ($subcategory !== null) {
+                            $stats['subcategory']++;
+                            $this->addSample($product->name, $subcategory['slug'], 0);
+
+                            if ($apply && isset($byCode[$subcategory['code']])) {
+                                Product::query()->whereKey($product->id)->update(['category_id' => $byCode[$subcategory['code']]]);
+                            }
+
+                            continue;
+                        }
+
+                        $stats['unmapped']++;
+                    }
+
+                    return true;
+                });
+        }
+    }
+
+    /**
+     * @return array{code: string, slug: string}|null
+     */
+    private function subcategoryFor(string $categoryName): ?array
+    {
+        $name = \App\Support\SearchText::normalize($categoryName);
+
+        if ($name === '') {
+            return null;
+        }
+
+        foreach (TaxonomyV43::subcategories() as $node) {
+            $nodeName = \App\Support\SearchText::normalize((string) $node['name']);
+
+            if ($nodeName !== '' && str_contains($name, $nodeName)) {
+                return ['code' => $node['code'], 'slug' => $node['slug']];
+            }
+        }
+
+        return null;
     }
 
     /**
