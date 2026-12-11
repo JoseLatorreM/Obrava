@@ -11,7 +11,7 @@ use App\Support\TaxonomyV43;
  */
 final class TaxonomyV43Matcher
 {
-    /** @var array<string, array{parent: string, keywords: list<array{variants: list<string>, length: int}>, exclusions: list<string>}>|null */
+    /** @var array<string, array{parent: string, keywords: list<array{variants: list<string>, length: int, tokens: list<array{variants: list<string>, length: int}>}>, exclusions: list<string>}>|null */
     private ?array $families = null;
 
     /** @var list<array{description: string, code: string}>|null */
@@ -57,13 +57,7 @@ final class TaxonomyV43Matcher
             $score = 0;
 
             foreach ($family['keywords'] as $keyword) {
-                foreach ($keyword['variants'] as $variant) {
-                    if (str_contains($text, ' '.$variant.' ') || str_contains($text, $variant)) {
-                        $score += $keyword['length'];
-
-                        break;
-                    }
-                }
+                $score += $this->keywordScore($text, $keyword);
             }
 
             if ($preferredParent !== null && $family['parent'] === $preferredParent) {
@@ -80,7 +74,7 @@ final class TaxonomyV43Matcher
     }
 
     /**
-     * @return array<string, array{parent: string, keywords: list<array{variants: list<string>, length: int}>, exclusions: list<string>}>
+     * @return array<string, array{parent: string, keywords: list<array{variants: list<string>, length: int, tokens: list<array{variants: list<string>, length: int}>}>, exclusions: list<string>}>
      */
     private function families(): array
     {
@@ -109,7 +103,26 @@ final class TaxonomyV43Matcher
                 )));
 
                 if ($variants !== []) {
-                    $keywords[] = ['variants' => $variants, 'length' => mb_strlen($item)];
+                    $tokens = [];
+
+                    foreach (array_filter(preg_split('/\s+/u', $item) ?: []) as $token) {
+                        $token = trim($token);
+
+                        if (mb_strlen($token) < 4 || in_array($token, ['para', 'con', 'como', 'desde', 'entre'], true)) {
+                            continue;
+                        }
+
+                        $tokenVariants = array_values(array_unique(array_filter(
+                            SearchText::variants($token),
+                            static fn (string $variant): bool => mb_strlen($variant) >= 4,
+                        )));
+
+                        if ($tokenVariants !== []) {
+                            $tokens[] = ['variants' => $tokenVariants, 'length' => mb_strlen($token)];
+                        }
+                    }
+
+                    $keywords[] = ['variants' => $variants, 'length' => mb_strlen($item), 'tokens' => $tokens];
                 }
             }
 
@@ -126,6 +139,40 @@ final class TaxonomyV43Matcher
         }
 
         return $this->families = $families;
+    }
+
+    /**
+     * @param  array{variants: list<string>, length: int, tokens: list<array{variants: list<string>, length: int}>}  $keyword
+     */
+    private function keywordScore(string $text, array $keyword): int
+    {
+        foreach ($keyword['variants'] as $variant) {
+            if (str_contains($text, ' '.$variant.' ') || str_contains($text, $variant)) {
+                return $keyword['length'];
+            }
+        }
+
+        $matched = [];
+
+        foreach ($keyword['tokens'] as $token) {
+            foreach ($token['variants'] as $variant) {
+                if (str_contains($text, ' '.$variant.' ') || str_contains($text, $variant)) {
+                    $matched[] = $token['length'];
+
+                    break;
+                }
+            }
+        }
+
+        if (count($matched) >= 2) {
+            return array_sum($matched);
+        }
+
+        if ($matched !== []) {
+            return $matched[0] + 4;
+        }
+
+        return 0;
     }
 
     /**
