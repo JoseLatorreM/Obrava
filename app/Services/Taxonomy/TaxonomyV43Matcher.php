@@ -17,17 +17,13 @@ final class TaxonomyV43Matcher
     /**
      * @return array{code: string, score: int}|null
      */
-    public function match(string $text, ?string $restrictToSubcategory = null): ?array
+    public function match(string $text, ?string $preferredParent = null): ?array
     {
         $text = ' '.SearchText::normalize($text).' ';
         $best = null;
         $bestScore = 0;
 
         foreach ($this->families() as $code => $family) {
-            if ($restrictToSubcategory !== null && $family['parent'] !== $restrictToSubcategory) {
-                continue;
-            }
-
             if ($this->hitsAny($text, $family['exclusions'])) {
                 continue;
             }
@@ -42,6 +38,10 @@ final class TaxonomyV43Matcher
                 if (str_contains($text, ' '.$keyword.' ') || str_contains($text, $keyword)) {
                     $score += mb_strlen($keyword);
                 }
+            }
+
+            if ($preferredParent !== null && $family['parent'] === $preferredParent) {
+                $score += 5;
             }
 
             if ($score > $bestScore) {
