@@ -23,6 +23,18 @@ class ExportV43QuarantineCommand extends Command
 
     protected $description = 'Exporta propuesta V4.3 para productos en cuarentena (CSV)';
 
+    /**
+     * Categorías de oferta que son marcas, estados o genéricos; no sirven
+     * para asignar una familia.
+     *
+     * @var list<string>
+     */
+    private const GENERIC_OFFER_CATEGORIES = [
+        'accesorios', 'ofertas', 'marca', 'marca propia', 'juegos', 'kits',
+        'ronix', 'smart tools', 'force', 'compac', 'einhell ofertas',
+        'einhell_ofertas', 'varios', 'otros',
+    ];
+
     public function handle(TaxonomyV43Matcher $matcher): int
     {
         $directory = storage_path('app/private/v43-recovery');
@@ -152,7 +164,7 @@ class ExportV43QuarantineCommand extends Command
         foreach ($categories as $category) {
             $needle = SearchText::normalize($category);
 
-            if (mb_strlen($needle) < 4) {
+            if (mb_strlen($needle) < 4 || in_array($needle, self::GENERIC_OFFER_CATEGORIES, true)) {
                 continue;
             }
 
