@@ -34,10 +34,7 @@ final class SeoFileGenerator
 
         Category::query()
             ->where('is_active', true)
-            ->where(function ($query): void {
-                $query->whereHas('products', fn ($products) => $products->where('is_active', true))
-                    ->orWhereHas('children.products', fn ($products) => $products->where('is_active', true));
-            })
+            ->whereIn('id', $this->indexableCategoryIds())
             ->orderBy('id')
             ->each(function (Category $category) use ($sitemap): void {
                 $sitemap->add($this->tag(
@@ -206,6 +203,32 @@ final class SeoFileGenerator
     /**
      * @return list<array{url: string, frequency: string, priority: float}>
      */
+    /**
+     * Categorías con productos activos propios o en su descendencia.
+     *
+     * @return list<int>
+     */
+    private function indexableCategoryIds(): array
+    {
+        $categories = Category::query()->get(['id', 'parent_id'])->keyBy('id');
+        $productCategoryIds = Product::query()
+            ->where('is_active', true)
+            ->whereNotNull('category_id')
+            ->distinct()
+            ->pluck('category_id');
+
+        $ids = [];
+
+        foreach ($productCategoryIds as $id) {
+            while ($id !== null && isset($categories[$id])) {
+                $ids[(int) $id] = true;
+                $id = $categories[$id]->parent_id;
+            }
+        }
+
+        return array_keys($ids);
+    }
+
     private function staticPages(): array
     {
         $pages = [

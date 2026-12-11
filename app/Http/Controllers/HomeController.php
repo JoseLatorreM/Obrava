@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Product;
 use App\Support\StructuredData;
-use App\Support\Taxonomy;
+use App\Support\TaxonomyV43;
 use Illuminate\Contracts\View\View;
 
 class HomeController extends Controller
@@ -19,7 +19,7 @@ class HomeController extends Controller
         $categories = Category::query()
             ->whereNull('parent_id')
             ->where('is_active', true)
-            ->whereIn('slug', Taxonomy::rootSlugs())
+            ->whereIn('slug', TaxonomyV43::rootSlugs())
             ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
             ->orderBy('sort_order')
             ->limit(8)

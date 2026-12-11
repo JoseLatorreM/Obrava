@@ -10,7 +10,7 @@ use App\Services\Analytics\AnalyticsRecorder;
 use App\Services\Catalog\CatalogSearchService;
 use App\Services\Catalog\Data\SearchOptions;
 use App\Settings\SiteSettings;
-use App\Support\Taxonomy;
+use App\Support\TaxonomyV43;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -82,13 +82,13 @@ class CatalogBrowser extends Component
             ->with(['category', 'brand', 'images']);
 
         if ($this->fixedCategoryId) {
-            $childIds = Category::where('parent_id', $this->fixedCategoryId)->pluck('id')->all();
-            $query->whereIn('category_id', array_merge([$this->fixedCategoryId], $childIds));
+            $fixedCategory = Category::query()->find($this->fixedCategoryId);
+            $categoryIds = $fixedCategory?->descendantIds() ?? [$this->fixedCategoryId];
+            $query->whereIn('category_id', $categoryIds);
         } elseif ($this->categorySlug) {
             $category = Category::where('slug', $this->categorySlug)->first();
             if ($category) {
-                $childIds = $category->children()->pluck('id')->all();
-                $query->whereIn('category_id', array_merge([$category->id], $childIds));
+                $query->whereIn('category_id', $category->descendantIds());
             }
         }
 
@@ -151,7 +151,7 @@ class CatalogBrowser extends Component
 
         return view('livewire.catalog-browser', [
             'products' => $query->paginate(12),
-            'categories' => Category::whereNull('parent_id')->where('is_active', true)->whereIn('slug', Taxonomy::rootSlugs())->orderBy('sort_order')->get(),
+            'categories' => Category::whereNull('parent_id')->where('is_active', true)->whereIn('slug', TaxonomyV43::rootSlugs())->orderBy('sort_order')->get(),
             'brands' => Brand::orderBy('name')->get(),
             'showPrices' => $showPrices,
         ]);

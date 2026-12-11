@@ -3,9 +3,9 @@
     $footerCategories = \App\Models\Category::query()
         ->whereNull('parent_id')
         ->where('is_active', true)
-        ->whereIn('slug', \App\Support\Taxonomy::rootSlugs())
+        ->whereIn('slug', \App\Support\TaxonomyV43::rootSlugs())
         ->orderBy('sort_order')
-        ->limit(8)
+        ->limit(15)
         ->get();
     $phoneHref = preg_replace('/[^\d+]/', '', $siteSettings->contact_phone);
 @endphp

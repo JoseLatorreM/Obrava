@@ -16,7 +16,10 @@ class Category extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'taxonomy_code',
         'parent_id',
+        'taxonomy_level',
+        'taxonomy_type',
         'api_source_id',
         'external_id',
         'name',
@@ -34,9 +37,40 @@ class Category extends Model
     protected function casts(): array
     {
         return [
+            'taxonomy_level' => 'integer',
             'is_active' => 'boolean',
             'is_featured' => 'boolean',
         ];
+    }
+
+    /**
+     * IDs de la categoría y todos sus descendientes (hasta 3 niveles).
+     *
+     * @return list<int>
+     */
+    public function descendantIds(): array
+    {
+        $ids = [(int) $this->id];
+        $frontier = [(int) $this->id];
+
+        while ($frontier !== []) {
+            $children = self::query()
+                ->whereIn('parent_id', $frontier)
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+
+            $children = array_values(array_diff($children, $ids));
+
+            if ($children === []) {
+                break;
+            }
+
+            $ids = array_merge($ids, $children);
+            $frontier = $children;
+        }
+
+        return $ids;
     }
 
     public function getSlugOptions(): SlugOptions

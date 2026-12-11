@@ -8,7 +8,7 @@ use App\Models\Product;
 /**
  * Catálogos PDF públicos (lead magnet).
  *
- * Tres selecciones que cubren las 8 raíces de la taxonomía. No incluyen
+ * Tres selecciones que cubren las raíces de la taxonomía V4.3. No incluyen
  * precios: el visitante entrega sus datos y recibe una selección de referencia
  * para cotizar. El contenido se regenera desde el catálogo vigente.
  */
@@ -19,21 +19,21 @@ final class LeadCatalogs
             'title' => 'EPP y seguridad en obra',
             'subtitle' => 'Protección para cabeza, visual, auditiva, respiratoria, manos, pies y trabajos en altura.',
             'description' => 'Una selección de referencia con los EPP y artículos de faena que más se cotizan. Revisa marca, unidad de venta, empaque y disponibilidad antes de armar tu requerimiento.',
-            'roots' => ['seguridad-y-epp', 'insumos-de-faena'],
+            'roots' => ['seguridad-industrial', 'aseo-higiene-y-servicios-generales'],
             'filename' => 'OBRAVA-catalogo-epp-y-seguridad.pdf',
         ],
         'ferreteria-y-fijaciones' => [
             'title' => 'Ferretería, fijaciones y herramientas',
             'subtitle' => 'Abrazaderas, cables, mangueras, pernos, anclajes, herramienta manual y medición.',
             'description' => 'Selección para mantenciones, montajes y obras que necesitan fijaciones y herramienta confiable. Incluye unidad de venta, empaque y disponibilidad por producto.',
-            'roots' => ['ferreteria-y-accesorios', 'pernos-y-fijaciones', 'herramientas'],
+            'roots' => ['herramientas', 'pernos-y-fijaciones', 'hidraulica-y-neumatica'],
             'filename' => 'OBRAVA-catalogo-ferreteria-y-fijaciones.pdf',
         ],
         'obra-y-maquinaria' => [
             'title' => 'Materiales, consumibles y maquinaria',
             'subtitle' => 'Aceros, perfiles, mallas, abrasivos, soldadura, lubricantes, equipos y bombas.',
             'description' => 'Selección para abastecer faena y taller: materiales, consumibles y equipos con datos públicos verificados. Ideal para preparar una lista de materiales antes de cotizar.',
-            'roots' => ['materiales', 'consumibles', 'maquinaria-y-equipos'],
+            'roots' => ['materiales-de-construccion', 'soldadura-y-abrasivos', 'maquinaria-y-repuestos'],
             'filename' => 'OBRAVA-catalogo-obra-y-maquinaria.pdf',
         ],
     ];
@@ -70,7 +70,7 @@ final class LeadCatalogs
      */
     public static function rootLabels(array $catalog): array
     {
-        $names = array_column(Taxonomy::roots(), 'name', 'slug');
+        $names = array_column(TaxonomyV43::roots(), 'name', 'slug');
 
         return array_values(array_filter(array_map(
             fn (string $slug): ?string => $names[$slug] ?? null,
@@ -108,16 +108,14 @@ final class LeadCatalogs
      */
     private static function query(array $catalog)
     {
-        $rootIds = Category::query()
-            ->whereNull('parent_id')
-            ->whereIn('slug', $catalog['roots'])
-            ->pluck('id')
-            ->all();
+        $categoryIds = [];
+
+        foreach (Category::query()->whereIn('slug', $catalog['roots'])->get() as $root) {
+            $categoryIds = array_merge($categoryIds, $root->descendantIds());
+        }
 
         return Product::query()
             ->where('is_active', true)
-            ->whereHas('category', function ($query) use ($rootIds): void {
-                $query->whereIn('id', $rootIds)->orWhereIn('parent_id', $rootIds);
-            });
+            ->whereIn('category_id', array_values(array_unique($categoryIds)));
     }
 }

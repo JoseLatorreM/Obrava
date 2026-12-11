@@ -75,10 +75,8 @@ class CatalogController extends Controller
      */
     private function categoryProducts(Category $category): \Illuminate\Support\Collection
     {
-        $categoryIds = array_merge([$category->id], $category->children->pluck('id')->all());
-
         return Product::query()
-            ->whereIn('category_id', $categoryIds)
+            ->whereIn('category_id', $category->descendantIds())
             ->where('is_active', true)
             ->orderByDesc('is_featured')
             ->orderBy('name')

@@ -8,7 +8,7 @@ use App\Models\Brand;
 use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\SupplierOffer;
-use App\Services\Taxonomy\TaxonomyCategoryResolver;
+use App\Services\Taxonomy\TaxonomyV43Resolver;
 use App\Support\ProductAttributeVisibility;
 use Illuminate\Support\Facades\DB;
 
@@ -17,7 +17,7 @@ class SupplierImportPipeline
     public function __construct(
         private readonly PricingEngine $pricing,
         private readonly OfferComparator $comparator,
-        private readonly TaxonomyCategoryResolver $categories,
+        private readonly TaxonomyV43Resolver $categories,
     ) {}
 
     /**
