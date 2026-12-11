@@ -61,7 +61,7 @@ final class TaxonomyClassifier
 
         // Herramientas
         'herramientas-neumaticas' => ['neumatico', 'neumatica', 'neumaticos', 'neumaticas', 'pistola de aire', 'clavadora', 'engrapadora', 'llave de impacto'],
-        'herramientas-electricas' => ['taladro', 'taladros', 'rotomartillo', 'rotomartillos', 'esmeril', 'esmeriles', 'amoladora', 'amoladoras', 'lijadora', 'lijadoras', 'atornillador', 'atornilladores', 'demoledor', 'demoledores', 'motosierra', 'motosierras', 'ingleteadora', 'inglete', 'tronzadora', 'rebordeadora', 'rectificador', 'bateria', 'baterias', 'percutor', 'pulidora', 'sierra', 'sierras'],
+        'herramientas-electricas' => ['taladro', 'taladros', 'rotomartillo', 'rotomartillos', 'esmeril', 'esmeriles', 'amoladora', 'amoladoras', 'lijadora', 'lijadoras', 'atornillador', 'atornilladores', 'demoledor', 'demoledores', 'motosierra', 'motosierras', 'ingleteadora', 'inglete', 'tronzadora', 'rebordeadora', 'rectificador', 'bateria', 'baterias', 'percutor', 'pulidora', 'sierra', 'sierras', 'broca', 'brocas'],
         'medicion' => ['medicion', 'huincha', 'huinchas', 'cinta metrica', 'nivel laser', 'calibre', 'micrometro', 'escuadra', 'flexometro', 'teodolito', 'trazado'],
         'corte-y-preparacion-de-tubos' => ['cortatubo', 'cortatubos', 'doblador', 'dobladores', 'roscadora', 'terraja', 'prensa de tubo', 'tuberia'],
         'herramientas-manuales' => ['llave', 'llaves', 'destornillador', 'destornilladores', 'alicate', 'alicates', 'martillo', 'martillos', 'serrucho', 'nivel', 'cuchillo', 'dado', 'dados', 'picota', 'combo', 'sargento', 'sargentos', 'prensa', 'prensas', 'lima', 'limas', 'escofina', 'escofinas', 'hacha', 'paleta', 'fratacho', 'espatula', 'extractor', 'extractores', 'escariador', 'escariadores', 'fresa', 'fresas', 'moleteador', 'moleteadores', 'corchetera', 'corcheteras', 'horqueta', 'horquetas', 'barre hoja', 'barre hojas', 'porta macho', 'porta machos', 'terraja', 'terrajas', 'corta perno', 'corta pernos', 'tijera', 'tijeras', 'inserto', 'insertos', 'barrote', 'barrotes'],
@@ -110,6 +110,11 @@ final class TaxonomyClassifier
         $category = SearchText::normalize((string) $categoryName);
         $product = SearchText::normalize((string) $productName);
         $brand = SearchText::normalize((string) $brandName);
+
+        // Categorías compuestas que mezclan herramienta y fijación.
+        if ($category !== '' && (str_contains($category, 'tijera') || str_contains($category, 'corta perno'))) {
+            return 'herramientas-manuales';
+        }
 
         // La categoría del proveedor suele ser más específica que el título crudo.
         foreach (self::KEYWORDS as $leaf => $keywords) {
