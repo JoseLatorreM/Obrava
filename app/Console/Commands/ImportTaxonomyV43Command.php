@@ -412,6 +412,21 @@ class ImportTaxonomyV43Command extends Command
             );
         }
 
+        // Cualquier categoría legada sin redirección explícita: evitar 410 en
+        // fichas que aún muestran su nombre mientras se clasifican.
+        foreach (Category::query()->whereNull('taxonomy_code')->get(['slug', 'name']) as $legacyCategory) {
+            if (CategoryRedirect::query()->where('from_slug', $legacyCategory->slug)->exists()) {
+                continue;
+            }
+
+            $subcategory = $this->subcategoryFor($legacyCategory->name);
+
+            CategoryRedirect::updateOrCreate(
+                ['from_slug' => $legacyCategory->slug],
+                ['to_slug' => $subcategory['slug'] ?? 'herramientas'],
+            );
+        }
+
         // Redirecciones antiguas que apuntaban a una hoja provisoria.
         foreach (CategoryRedirect::all() as $redirect) {
             $targetCode = self::LEGACY_SUBCATEGORY_MAP[$redirect->to_slug] ?? null;
