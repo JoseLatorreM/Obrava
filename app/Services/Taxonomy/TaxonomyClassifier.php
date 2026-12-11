@@ -19,7 +19,7 @@ final class TaxonomyClassifier
      */
     private const KEYWORDS = [
         // Seguridad y EPP
-        'proteccion-caidas' => ['arnes', 'arneses', 'caida', 'caidas', 'linea de vida', 'eslinga', 'eslingas', 'detencion de caidas', 'posicionamiento'],
+        'proteccion-caidas' => ['arnes', 'arneses', 'caida', 'caidas', 'linea de vida', 'eslinga', 'eslingas', 'detencion de caidas', 'posicionamiento', 'lifeline', 'retractil', 'retractiles', 'cinturon', 'cinturones', 'rescate', 'conector', 'conectores', 'mosqueton', 'mosquetones'],
         'calzado-seguridad' => ['calzado de seguridad', 'botin', 'botines', 'zapato de seguridad', 'zapatos de seguridad', 'puntera'],
         'proteccion-respiratoria' => ['respirador', 'respiradores', 'mascara', 'mascaras', 'mascarilla', 'mascarillas', 'respiracion', 'filtro', 'filtros', 'polvo', 'vapores'],
         'proteccion-auditiva' => ['auditiva', 'auditivo', 'orejera', 'orejeras', 'tapon', 'tapones', 'proteccion auditiva', 'fono'],
@@ -57,14 +57,14 @@ final class TaxonomyClassifier
         'cadenas' => ['cadena', 'cadenas', 'grillete', 'grilletes', 'eslabon', 'eslabones'],
         'mangueras' => ['manguera', 'mangueras', 'manga', 'mangas'],
         'fittings' => ['fitting', 'fittings', 'conexion', 'conexiones', 'union', 'uniones', 'codo', 'codos', 'tee', 'tees', 'valvula', 'valvulas', 'niple', 'niples', 'adaptador', 'adaptadores', 'reductor', 'reductores', 'brida'],
-        'cables' => ['cable', 'cables', 'alambre', 'alambres', 'cordel', 'cordon', 'cuerda', 'cuerdas', 'guaya', 'guayas'],
+        'cables' => ['cable', 'cables', 'cabo', 'cabos', 'alambre', 'alambres', 'cordel', 'cordon', 'cuerda', 'cuerdas', 'guaya', 'guayas'],
 
         // Herramientas
         'herramientas-neumaticas' => ['neumatico', 'neumatica', 'neumaticos', 'neumaticas', 'pistola de aire', 'clavadora', 'engrapadora', 'llave de impacto'],
         'herramientas-electricas' => ['taladro', 'taladros', 'rotomartillo', 'rotomartillos', 'esmeril', 'esmeriles', 'amoladora', 'amoladoras', 'lijadora', 'lijadoras', 'atornillador', 'atornilladores', 'demoledor', 'demoledores', 'motosierra', 'motosierras', 'ingleteadora', 'inglete', 'tronzadora', 'rebordeadora', 'rectificador', 'bateria', 'baterias', 'percutor', 'pulidora', 'sierra', 'sierras'],
-        'medicion' => ['medicion', 'huincha', 'huinchas', 'cinta metrica', 'nivel laser', 'calibre', 'micrometro', 'escuadra', 'flexometro', 'teodolito'],
+        'medicion' => ['medicion', 'huincha', 'huinchas', 'cinta metrica', 'nivel laser', 'calibre', 'micrometro', 'escuadra', 'flexometro', 'teodolito', 'trazado'],
         'corte-y-preparacion-de-tubos' => ['cortatubo', 'cortatubos', 'doblador', 'dobladores', 'roscadora', 'terraja', 'prensa de tubo', 'tuberia'],
-        'herramientas-manuales' => ['llave', 'llaves', 'destornillador', 'destornilladores', 'alicate', 'alicates', 'martillo', 'martillos', 'serrucho', 'nivel', 'cuchillo', 'dado', 'dados', 'picota', 'combo', 'sargento', 'prensa', 'lima', 'limas', 'hacha', 'paleta', 'fratacho', 'espatula'],
+        'herramientas-manuales' => ['llave', 'llaves', 'destornillador', 'destornilladores', 'alicate', 'alicates', 'martillo', 'martillos', 'serrucho', 'nivel', 'cuchillo', 'dado', 'dados', 'picota', 'combo', 'sargento', 'sargentos', 'prensa', 'prensas', 'lima', 'limas', 'escofina', 'escofinas', 'hacha', 'paleta', 'fratacho', 'espatula', 'extractor', 'extractores', 'escariador', 'escariadores', 'fresa', 'fresas', 'moleteador', 'moleteadores', 'corchetera', 'corcheteras', 'horqueta', 'horquetas', 'barre hoja', 'barre hojas', 'porta macho', 'porta machos', 'terraja', 'terrajas', 'corta perno', 'corta pernos', 'tijera', 'tijeras', 'inserto', 'insertos', 'barrote', 'barrotes'],
 
         // Insumos de faena
         'aseo-industrial' => ['aseo', 'limpieza', 'papel higienico', 'jabon', 'jabones', 'basura', 'desinfectante', 'cloro', 'detergente', 'escoba', 'trapeador'],

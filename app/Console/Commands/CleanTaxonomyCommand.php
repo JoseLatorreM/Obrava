@@ -46,7 +46,11 @@ class CleanTaxonomyCommand extends Command
         $redirects = 0;
 
         foreach ($oldCategories as $category) {
-            $targetSlug = $classifier->classify($category->name);
+            $targetSlug = $classifier->classify(
+                $category->name,
+                null,
+                Taxonomy::isBrandCategory($category->slug) ? $category->name : null,
+            );
 
             if (! isset($targetIds[$targetSlug]) && ! $dryRun) {
                 $targetSlug = Taxonomy::fallbackLeaf();
