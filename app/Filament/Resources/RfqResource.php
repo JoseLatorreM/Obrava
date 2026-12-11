@@ -3,10 +3,13 @@
 namespace App\Filament\Resources;
 
 use App\Enums\RfqStatus;
+use App\Enums\RfqSuggestionStatus;
 use App\Filament\Resources\RfqResource\Pages;
+use App\Jobs\GenerateRfqSuggestionJob;
 use App\Models\Rfq;
 use App\Models\SupplierOffer;
 use App\Services\QuoteWorkflowService;
+use App\Services\Rfq\RfqSuggestionService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -22,6 +25,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 class RfqResource extends Resource
@@ -35,6 +39,11 @@ class RfqResource extends Resource
     protected static ?string $modelLabel = 'Requerimiento (RFQ)';
 
     protected static ?string $pluralModelLabel = 'Requerimientos (RFQ)';
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->with('latestSuggestion');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -109,6 +118,12 @@ class RfqResource extends Resource
                     ->badge()
                     ->formatStateUsing(fn (RfqStatus $state): string => $state->label())
                     ->color(fn (RfqStatus $state): string => $state->color()),
+                TextColumn::make('latestSuggestion.status')
+                    ->label('Borrador IA')
+                    ->badge()
+                    ->formatStateUsing(fn (?RfqSuggestionStatus $state): string => $state?->label() ?? 'Sin borrador')
+                    ->color(fn (?RfqSuggestionStatus $state): string => $state?->color() ?? 'gray')
+                    ->placeholder('Sin borrador'),
                 TextColumn::make('created_at')->label('Ingreso')->dateTime('d/m/Y H:i')->sortable(),
             ])
             ->filters([
@@ -117,6 +132,64 @@ class RfqResource extends Resource
                     ->options(collect(RfqStatus::cases())->mapWithKeys(fn (RfqStatus $s): array => [$s->value => $s->label()])),
             ])
             ->recordActions([
+                Action::make('generateSuggestion')
+                    ->label('Generar borrador IA')
+                    ->icon('heroicon-o-sparkles')
+                    ->color('info')
+                    ->requiresConfirmation()
+                    ->modalDescription('Genera un borrador de respuesta para el ejecutivo. No emite cotización ni fija precios.')
+                    ->action(function (Rfq $record): void {
+                        GenerateRfqSuggestionJob::dispatch($record->id);
+
+                        Notification::make()
+                            ->title('Borrador en cola')
+                            ->body('Se generará con el contexto actual del RFQ.')
+                            ->success()
+                            ->send();
+                    }),
+                Action::make('viewSuggestion')
+                    ->label('Ver borrador')
+                    ->icon('heroicon-o-document-text')
+                    ->visible(fn (Rfq $record): bool => $record->latestSuggestion !== null)
+                    ->modalHeading(fn (Rfq $record): string => "Borrador IA · {$record->folio}")
+                    ->modalContent(fn (Rfq $record) => view('filament.rfq-suggestion', [
+                        'suggestion' => $record->latestSuggestion,
+                    ]))
+                    ->modalWidth('3xl')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Cerrar'),
+                Action::make('useSuggestion')
+                    ->label('Marcar borrador usado')
+                    ->icon('heroicon-o-check')
+                    ->color('success')
+                    ->visible(fn (Rfq $record): bool => $record->latestSuggestion?->status === RfqSuggestionStatus::Pendiente)
+                    ->action(function (Rfq $record): void {
+                        $suggestion = $record->latestSuggestion;
+
+                        if ($suggestion === null) {
+                            return;
+                        }
+
+                        app(RfqSuggestionService::class)->markUsed($suggestion, auth()->user());
+
+                        Notification::make()->title('Borrador marcado como usado')->success()->send();
+                    }),
+                Action::make('dismissSuggestion')
+                    ->label('Descartar borrador')
+                    ->icon('heroicon-o-x-mark')
+                    ->color('gray')
+                    ->visible(fn (Rfq $record): bool => $record->latestSuggestion?->status === RfqSuggestionStatus::Pendiente)
+                    ->action(function (Rfq $record): void {
+                        $suggestion = $record->latestSuggestion;
+
+                        if ($suggestion === null) {
+                            return;
+                        }
+
+                        app(RfqSuggestionService::class)->dismiss($suggestion, auth()->user());
+
+                        Notification::make()->title('Borrador descartado')->success()->send();
+                    }),
                 Action::make('issueQuote')
                     ->label('Emitir cotización')
                     ->icon('heroicon-o-paper-airplane')

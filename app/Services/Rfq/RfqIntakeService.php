@@ -3,6 +3,7 @@
 namespace App\Services\Rfq;
 
 use App\Enums\RfqStatus;
+use App\Jobs\GenerateRfqSuggestionJob;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\Rfq;
@@ -56,7 +57,7 @@ class RfqIntakeService
 
         $parsedAttachment = $attachment ? $this->attachmentParser->parse($attachment) : null;
 
-        return DB::transaction(function () use ($payload, $company, $actor, $attachment, $parsedAttachment, $idempotencyKey): Rfq {
+        $rfq = DB::transaction(function () use ($payload, $company, $actor, $attachment, $parsedAttachment, $idempotencyKey): Rfq {
             $rawText = trim((string) ($payload['raw_text'] ?? ''));
             $title = trim((string) ($payload['title'] ?? '')) ?: Str::limit($rawText ?: ($attachment?->getClientOriginalName() ?? 'Solicitud de cotización'), 80);
 
@@ -222,6 +223,12 @@ class RfqIntakeService
 
             return $rfq->fresh(['lines.matchedProduct', 'attachments']);
         });
+
+        if ((bool) config('obrava.rfq_assistant.enabled', true)) {
+            GenerateRfqSuggestionJob::dispatch($rfq->id)->afterCommit();
+        }
+
+        return $rfq;
     }
 
     /**

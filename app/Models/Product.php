@@ -8,6 +8,7 @@ use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Scout\Searchable;
 use Spatie\Sluggable\HasSlug;
@@ -183,6 +184,11 @@ class Product extends Model
     public function brand(): BelongsTo
     {
         return $this->belongsTo(Brand::class);
+    }
+
+    public function taxonomyProposal(): HasOne
+    {
+        return $this->hasOne(TaxonomyProposal::class);
     }
 
     public function offers(): HasMany

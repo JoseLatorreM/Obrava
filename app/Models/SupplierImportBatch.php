@@ -2,9 +2,13 @@
 
 namespace App\Models;
 
+use App\Observers\SupplierImportBatchObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+#[ObservedBy([SupplierImportBatchObserver::class])]
 class SupplierImportBatch extends Model
 {
     /**
@@ -52,5 +56,10 @@ class SupplierImportBatch extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function taxonomyProposals(): HasMany
+    {
+        return $this->hasMany(TaxonomyProposal::class);
     }
 }

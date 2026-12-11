@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources;
 
+use App\Enums\UserRole;
 use App\Filament\Resources\SupplierImportBatchResource\Pages;
 use App\Jobs\ImportSegmaCatalogJob;
+use App\Jobs\ProposeTaxonomyJob;
 use App\Models\SupplierImportBatch;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -50,6 +52,27 @@ class SupplierImportBatchResource extends Resource
             ])
             ->defaultSort('id', 'desc')
             ->poll('5s')
+            ->recordActions([
+                Action::make('proposeTaxonomy')
+                    ->label('Proponer categorías')
+                    ->icon('heroicon-o-sparkles')
+                    ->visible(fn (): bool => in_array(
+                        auth()->user()?->role,
+                        [UserRole::Admin, UserRole::Catalogo, UserRole::Supervisor],
+                        true,
+                    ))
+                    ->requiresConfirmation()
+                    ->modalDescription('Genera propuestas pendientes para los productos sin categoría V4.3. No publica nada sin aprobación.')
+                    ->action(function (SupplierImportBatch $record): void {
+                        ProposeTaxonomyJob::dispatch($record->id);
+
+                        Notification::make()
+                            ->title('Propuestas de categoría en cola')
+                            ->body('Revisa Catálogo → Propuestas de categoría.')
+                            ->success()
+                            ->send();
+                    }),
+            ])
             ->headerActions([
                 Action::make('importSegma')
                     ->label('Importar SEGMA')

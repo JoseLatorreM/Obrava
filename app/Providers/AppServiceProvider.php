@@ -7,7 +7,11 @@ use App\Services\Ai\Catalog\MinimaxCatalogIntentInterpreter;
 use App\Services\Ai\Contracts\ChatCompletion;
 use App\Services\Ai\MinimaxChatCompletion;
 use App\Services\Ai\Rfq\Contracts\RfqLineInterpreter;
+use App\Services\Ai\Rfq\Contracts\RfqResponseInterpreter;
 use App\Services\Ai\Rfq\MinimaxRfqLineInterpreter;
+use App\Services\Ai\Rfq\MinimaxRfqResponseInterpreter;
+use App\Services\Ai\Taxonomy\Contracts\TaxonomyInterpreter;
+use App\Services\Ai\Taxonomy\MinimaxTaxonomyInterpreter;
 use App\Services\Commercial\CommercialParameters;
 use App\Services\Payment\Contracts\PaymentGateway;
 use App\Services\Payment\WebpayPlusGateway;
@@ -27,7 +31,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PaymentGateway::class, WebpayPlusGateway::class);
         $this->app->bind(ChatCompletion::class, MinimaxChatCompletion::class);
         $this->app->bind(RfqLineInterpreter::class, MinimaxRfqLineInterpreter::class);
+        $this->app->bind(RfqResponseInterpreter::class, MinimaxRfqResponseInterpreter::class);
         $this->app->bind(CatalogIntentInterpreter::class, MinimaxCatalogIntentInterpreter::class);
+        $this->app->bind(TaxonomyInterpreter::class, MinimaxTaxonomyInterpreter::class);
         $this->app->bind(WhatsAppGateway::class, OpenWaGateway::class);
     }
 

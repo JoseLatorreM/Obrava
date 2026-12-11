@@ -6,6 +6,7 @@ use App\Enums\RfqStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Rfq extends Model
 {
@@ -91,5 +92,15 @@ class Rfq extends Model
     public function quotes(): HasMany
     {
         return $this->hasMany(Quote::class)->orderByDesc('version');
+    }
+
+    public function suggestions(): HasMany
+    {
+        return $this->hasMany(RfqSuggestion::class);
+    }
+
+    public function latestSuggestion(): HasOne
+    {
+        return $this->hasOne(RfqSuggestion::class)->latestOfMany();
     }
 }

@@ -58,6 +58,19 @@ return [
             'max_tokens' => (int) env('MINIMAX_MAX_TOKENS', 8192),
         ],
     ],
+    'taxonomy_agent' => [
+        // Agente interno de categorías: propone, nunca publica sin aprobación.
+        'enabled' => (bool) env('OBRAVA_TAXONOMY_AGENT_ENABLED', true),
+        'ai_min_confidence' => (int) env('OBRAVA_TAXONOMY_AI_MIN_CONFIDENCE', 65),
+        'max_per_run' => (int) env('OBRAVA_TAXONOMY_MAX_PER_RUN', 200),
+        'candidates' => (int) env('OBRAVA_TAXONOMY_CANDIDATES', 10),
+    ],
+    'rfq_assistant' => [
+        // Borradores de respuesta para RFQ: proponen, no emiten cotizaciones.
+        'enabled' => (bool) env('OBRAVA_RFQ_ASSISTANT_ENABLED', true),
+        'max_lines' => (int) env('OBRAVA_RFQ_ASSISTANT_MAX_LINES', 40),
+        'candidates' => (int) env('OBRAVA_RFQ_ASSISTANT_CANDIDATES', 5),
+    ],
     'attachments' => [
         'max_size_kb' => 5120,
         'max_rows' => 200,
