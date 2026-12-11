@@ -17,6 +17,30 @@ final class TitleNormalizer
     private const MIN_LENGTH = 12;
 
     /**
+     * Marcas y términos que conservan una grafía propia aunque no llegue la
+     * relación de marca del producto.
+     *
+     * @var array<string, string>
+     */
+    private const PROTECTED_WORDS = [
+        'masprot' => 'MASPROT',
+        'segma' => 'SEGMA',
+        'makita' => 'Makita',
+        'bosch' => 'Bosch',
+        'dewalt' => 'DeWalt',
+        'milwaukee' => 'Milwaukee',
+        'bellota' => 'Bellota',
+        'irwin' => 'Irwin',
+        'knipex' => 'Knipex',
+        'husqvarna' => 'Husqvarna',
+        'einhell' => 'Einhell',
+        'dremel' => 'Dremel',
+        'gys' => 'GYS',
+        'purity eco' => 'Purity Eco',
+        'hermanos villar' => 'Hermanos Villar',
+    ];
+
+    /**
      * Siglas que se escriben en mayúscula dentro del título.
      *
      * @var array<string, string>
@@ -60,6 +84,7 @@ final class TitleNormalizer
         $title = $this->uppercaseBrand($title, $brandName);
         $title = $this->uppercaseAcronyms($title);
         $title = $this->uppercaseCodeTokens($title);
+        $title = $this->restoreProtectedWords($title);
         $title = $this->normalizeUnits($title);
         $title = $this->stripDuplicatedBrand($title, $brandName);
         $title = $this->enforceMaxLength($title);
@@ -149,6 +174,19 @@ final class TitleNormalizer
             static fn (array $matches): string => 'talla '.mb_strtoupper($matches[1]),
             $title,
         );
+    }
+
+    private function restoreProtectedWords(string $title): string
+    {
+        foreach (self::PROTECTED_WORDS as $needle => $replacement) {
+            $title = (string) preg_replace(
+                '/\b'.preg_quote($needle, '/').'\b/iu',
+                $replacement,
+                $title,
+            );
+        }
+
+        return $title;
     }
 
     private function normalizeUnits(string $title): string
