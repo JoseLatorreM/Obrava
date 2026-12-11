@@ -5,8 +5,8 @@ namespace App\Console\Commands;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\Taxonomy\TaxonomyV43Matcher;
-use App\Support\SearchText;
 use App\Support\TaxonomyV43;
+use App\Support\TaxonomyV43OfferMap;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
@@ -19,25 +19,16 @@ use Illuminate\Support\Facades\File;
  */
 class ExportV43QuarantineCommand extends Command
 {
-    protected $signature = 'obrava:export-v43-quarantine';
+    protected $signature = 'obrava:export-v43-quarantine
+                            {--path= : Directorio de salida (por defecto storage/imports/v43-recovery)}';
 
     protected $description = 'Exporta propuesta V4.3 para productos en cuarentena (CSV)';
 
-    /**
-     * Categorías de oferta que son marcas, estados o genéricos; no sirven
-     * para asignar una familia.
-     *
-     * @var list<string>
-     */
-    private const GENERIC_OFFER_CATEGORIES = [
-        'accesorios', 'ofertas', 'marca', 'marca propia', 'juegos', 'kits',
-        'ronix', 'smart tools', 'force', 'compac', 'einhell ofertas',
-        'einhell_ofertas', 'varios', 'otros',
-    ];
+    private const OUTPUT_DIRECTORY = 'storage/imports/v43-recovery';
 
     public function handle(TaxonomyV43Matcher $matcher): int
     {
-        $directory = storage_path('app/private/v43-recovery');
+        $directory = $this->resolveOutputDirectory();
         File::ensureDirectoryExists($directory);
 
         $csvPath = $directory.'/quarantine-proposed.csv';
@@ -50,7 +41,7 @@ class ExportV43QuarantineCommand extends Command
             return self::FAILURE;
         }
 
-        fputcsv($handle, ['product_id', 'product_name', 'legacy_category', 'offer_categories', 'target_code', 'target_path', 'method', 'score']);
+        fputcsv($handle, ['product_id', 'product_name', 'legacy_category', 'offer_categories', 'target_code', 'target_path', 'method', 'score'], ',', '"', '');
 
         $legacyIds = Category::query()->whereNull('taxonomy_code')->pluck('id');
         $stats = ['total' => 0, 'offer' => 0, 'guide' => 0, 'review' => 0];
@@ -74,13 +65,26 @@ class ExportV43QuarantineCommand extends Command
                         ->values()
                         ->all();
 
-                    $match = $this->matchOfferCategory($categories);
-                    $method = 'offer_category';
+                    $productText = trim($product->name.' '.($product->brand?->name ?? ''));
+
+                    // 1) El nombre del producto manda: es la señal más confiable.
+                    $match = $matcher->match($productText);
+                    $method = 'product_guide';
                     $score = $match['score'] ?? 0;
 
+                    // 2) Categoría de oferta curada (coincidencia exacta, sin
+                    //    contenciones parciales que confundan "CERRADURAS" con
+                    //    "Cerraduras electrónicas" o "PISTOLAS" con "Pistolas de calor".
                     if ($match === null) {
-                        $match = $matcher->match(implode(' ', array_merge([$product->name, $product->brand?->name], $categories)));
-                        $method = 'product_guide';
+                        $match = $this->matchOfferCategories($categories);
+                        $method = 'offer_category';
+                        $score = $match['score'] ?? 0;
+                    }
+
+                    // 3) La Guía IA con el texto combinado como último respaldo.
+                    if ($match === null) {
+                        $match = $matcher->match(trim($productText.' '.implode(' ', $categories)));
+                        $method = 'offer_category';
                         $score = $match['score'] ?? 0;
                     }
 
@@ -106,7 +110,7 @@ class ExportV43QuarantineCommand extends Command
                         $node['path'] ?? '',
                         $method,
                         $score,
-                    ]);
+                    ], ',', '"', '');
 
                     $stats['total']++;
                 }
@@ -132,8 +136,9 @@ class ExportV43QuarantineCommand extends Command
 
         $summary .= "\n## Cómo continuar\n\n";
         $summary .= "1. Revisar `quarantine-proposed.csv` y corregir `target_code` en los casos dudosos.\n";
-        $summary .= "2. Aplicar las propuestas con un comando que lea el CSV (o con `obrava:import-taxonomy-v43` una vez ajustadas las palabras clave).\n";
-        $summary .= "3. No publicar automáticamente los casos marcados `review`.\n";
+        $summary .= "2. Simular la aplicación con `php artisan obrava:apply-v43-proposal` (no escribe).\n";
+        $summary .= "3. Aplicar solo las filas aprobadas con `php artisan obrava:apply-v43-proposal --apply`; los casos `review` se omiten por defecto.\n";
+        $summary .= "4. No publicar automáticamente los casos marcados `review`.\n";
 
         File::put($summaryPath, $summary);
         File::put($directory.'/offer-unresolved.csv', $this->csvFromCounts($unresolvedCategories));
@@ -151,48 +156,32 @@ class ExportV43QuarantineCommand extends Command
     }
 
     /**
-     * Busca la categoría de oferta contra los nombres de subcategorías y familias.
+     * Resuelve la categoría de oferta con el mapa curado y valida que el nodo
+     * exista en el maestro V4.3.
      *
      * @param  list<string>  $categories
      * @return array{code: string, score: int}|null
      */
-    private function matchOfferCategory(array $categories): ?array
+    private function matchOfferCategories(array $categories): ?array
     {
-        $best = null;
-        $bestScore = 0;
-
         foreach ($categories as $category) {
-            $needle = SearchText::normalize($category);
+            $code = TaxonomyV43OfferMap::resolve($category);
 
-            if (mb_strlen($needle) < 4 || in_array($needle, self::GENERIC_OFFER_CATEGORIES, true)) {
+            if ($code === null || TaxonomyV43::byCode($code) === null) {
                 continue;
             }
 
-            foreach (TaxonomyV43::nodes() as $node) {
-                if ((int) $node['level'] < 2) {
-                    continue;
-                }
-
-                $name = SearchText::normalize((string) $node['name']);
-
-                if ($name === '' || mb_strlen($name) < 4) {
-                    continue;
-                }
-
-                if (! str_contains($name, $needle) && ! str_contains($needle, $name)) {
-                    continue;
-                }
-
-                $score = mb_strlen($name);
-
-                if ($score > $bestScore) {
-                    $bestScore = $score;
-                    $best = ['code' => $node['code'], 'score' => $score];
-                }
-            }
+            return ['code' => $code, 'score' => 95];
         }
 
-        return $bestScore >= 5 ? $best : null;
+        return null;
+    }
+
+    private function resolveOutputDirectory(): string
+    {
+        $path = (string) ($this->option('path') ?: self::OUTPUT_DIRECTORY);
+
+        return str_starts_with($path, '/') ? $path : base_path($path);
     }
 
     /**

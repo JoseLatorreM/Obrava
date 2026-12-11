@@ -19,12 +19,82 @@ final class TaxonomyV43Matcher
 
     /**
      * Términos frecuentes que la Guía IA no lista con esa palabra.
+     * Se evalúan del más largo al más corto para que las frases específicas
+     * ganen sobre palabras contenidas en ellas.
      *
      * @var array<string, string>
      */
     private const TERM_OVERRIDES = [
         'amortiguador' => 'D11-F02',
         'absorbedor' => 'D11-F02',
+
+        // Corte y perforación.
+        'hoja de sierra' => 'D04-F05',
+        'sierra sable' => 'D04-F05',
+        'sierra copa' => 'D04-F04',
+        'sierras copa' => 'D04-F04',
+
+        // Instrumentación de medición.
+        'medidor de distancia' => 'D31-F06',
+        'multiplicador de torque' => 'D31-F07',
+        'verificador torque' => 'D31-F07',
+        'verificador diametro' => 'D31-F13',
+        'reloj comparador' => 'D31-F10',
+        'reloj palpador' => 'D31-F10',
+        'base magnetica' => 'D31-F10',
+        'calibre espesor' => 'D31-F14',
+        'medidor de capas' => 'D31-F14',
+        'rugosimetro' => 'D31-F14',
+        'escala lineal' => 'D31-F11',
+        'telemetro' => 'D31-F06',
+        'termometro' => 'D31-F04',
+        'multitester' => 'D31-F02',
+        'amperimetro' => 'D31-F02',
+        'busca polo' => 'D31-F02',
+
+        // Maquinaria y equipos.
+        'hidrolavadora' => 'D15-F06',
+        'aspiradora' => 'D15-F06',
+        'motobomba' => 'D15-F01',
+        'motor bencinero' => 'D15-F04',
+        'motor diesel' => 'D15-F04',
+        'cilindro hidraulico' => 'D19-F03',
+        'cilindro neumatico' => 'D20-F03',
+        'curvadora' => 'D54-F03',
+        'engrasadora' => 'D21-F04',
+        'compactadora' => 'D14-F03',
+        'alisadora' => 'D14-F05',
+        'carretilla manual' => 'D35-F06',
+
+        // Abrasivos, limpieza y pintura.
+        'cepillo de alambre' => 'D05-F05',
+        'escobilla' => 'D05-F05',
+        'grata' => 'D05-F05',
+        'diamantada' => 'D05-F08',
+        'pasta de pulir' => 'D05-F07',
+        'liquido pulidor' => 'D05-F07',
+        'disco de fieltro' => 'D05-F07',
+        'cera protectora' => 'D05-F07',
+        'toalla de papel' => 'D34-F02',
+        'toallita humeda' => 'D34-F11',
+        'huaipe' => 'D34-F04',
+
+        // Herramientas y almacenamiento.
+        'cepillo electrico' => 'D02-F10',
+        'caja de herramienta' => 'D35-F08',
+        'maleta para herramienta' => 'D35-F08',
+        'mochila porta herramienta' => 'D35-F08',
+        'carro de herramienta' => 'D35-F09',
+        'mueble para herramienta' => 'D35-F09',
+        'knock out' => 'D01-F15',
+        'sacabocado' => 'D01-F15',
+        'cuchillo cartonero' => 'D01-F06',
+        'filtro regulador' => 'D20-F05',
+        'lubricador de aire' => 'D20-F05',
+
+        // Seguridad y electricidad.
+        'cerradura electrica' => 'D42-F04',
+        'detector de gases' => 'D12-F07',
     ];
 
     /**
@@ -40,7 +110,7 @@ final class TaxonomyV43Matcher
             return ['code' => $caseCode, 'score' => 100];
         }
 
-        foreach (self::TERM_OVERRIDES as $term => $code) {
+        foreach ($this->termOverrides() as $term => $code) {
             if (str_contains($text, $term)) {
                 return ['code' => $code, 'score' => 90];
             }
@@ -77,6 +147,17 @@ final class TaxonomyV43Matcher
         }
 
         return $bestScore >= 8 ? $best : null;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function termOverrides(): array
+    {
+        $terms = self::TERM_OVERRIDES;
+        uksort($terms, static fn (string $left, string $right): int => mb_strlen($right) <=> mb_strlen($left));
+
+        return $terms;
     }
 
     /**
