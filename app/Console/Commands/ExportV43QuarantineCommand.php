@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Services\Taxonomy\TaxonomyV43Matcher;
 use App\Support\TaxonomyV43;
 use App\Support\TaxonomyV43OfferMap;
+use App\Support\TaxonomyV43RecoveryRules;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
@@ -44,7 +45,7 @@ class ExportV43QuarantineCommand extends Command
         fputcsv($handle, ['product_id', 'product_name', 'legacy_category', 'offer_categories', 'target_code', 'target_path', 'method', 'score'], ',', '"', '');
 
         $legacyIds = Category::query()->whereNull('taxonomy_code')->pluck('id');
-        $stats = ['total' => 0, 'offer' => 0, 'guide' => 0, 'review' => 0];
+        $stats = ['total' => 0, 'offer' => 0, 'guide' => 0, 'rule' => 0, 'review' => 0];
         $unresolvedCategories = [];
 
         Product::query()
@@ -81,11 +82,22 @@ class ExportV43QuarantineCommand extends Command
                         $score = $match['score'] ?? 0;
                     }
 
-                    // 3) La Guía IA con el texto combinado como último respaldo.
+                    // 3) La Guía IA con el texto combinado como respaldo.
                     if ($match === null) {
                         $match = $matcher->match(trim($productText.' '.implode(' ', $categories)));
                         $method = 'offer_category';
                         $score = $match['score'] ?? 0;
+                    }
+
+                    // 4) Reglas curadas de la segunda pasada de recuperación.
+                    if ($match === null) {
+                        $code = TaxonomyV43RecoveryRules::resolve($productText, $categories);
+
+                        if ($code !== null && TaxonomyV43::byCode($code) !== null) {
+                            $match = ['code' => $code, 'score' => 80];
+                            $method = 'rule';
+                            $score = 80;
+                        }
                     }
 
                     if ($match === null) {
@@ -96,7 +108,8 @@ class ExportV43QuarantineCommand extends Command
                             $unresolvedCategories[$category] = ($unresolvedCategories[$category] ?? 0) + 1;
                         }
                     } else {
-                        $stats[$method === 'offer_category' ? 'offer' : 'guide']++;
+                        $key = $method === 'offer_category' ? 'offer' : ($method === 'product_guide' ? 'guide' : 'rule');
+                        $stats[$key]++;
                     }
 
                     $node = $match !== null ? TaxonomyV43::byCode($match['code']) : null;
@@ -126,6 +139,7 @@ class ExportV43QuarantineCommand extends Command
         $summary .= "| Método | Productos |\n|---|---:|\n";
         $summary .= "| Categoría de oferta | {$stats['offer']} |\n";
         $summary .= "| Guía IA por nombre | {$stats['guide']} |\n";
+        $summary .= "| Reglas curadas | {$stats['rule']} |\n";
         $summary .= "| Revisar | {$stats['review']} |\n";
         $summary .= "| Total | {$stats['total']} |\n\n";
         $summary .= "## Categorías de oferta sin resolver (top 30)\n\n";
@@ -147,6 +161,7 @@ class ExportV43QuarantineCommand extends Command
             ['Productos exportados', (string) $stats['total']],
             ['Resueltos por categoría de oferta', (string) $stats['offer']],
             ['Resueltos por Guía IA', (string) $stats['guide']],
+            ['Resueltos por reglas curadas', (string) $stats['rule']],
             ['Para revisión', (string) $stats['review']],
             ['CSV', $csvPath],
             ['Resumen', $summaryPath],
