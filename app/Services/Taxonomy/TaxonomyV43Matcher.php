@@ -28,9 +28,25 @@ final class TaxonomyV43Matcher
         'amortiguador' => 'D11-F02',
         'absorbedor' => 'D11-F02',
 
-        // Corte y perforación.
+        // Herramientas eléctricas portátiles.
+        'atornillador de impacto' => 'D02-F08',
+        'cortadora multifuncional' => 'D02-F07',
+        'taladro percutor' => 'D02-F01',
+        'esmeril angular' => 'D02-F02',
+        'pulidora angular' => 'D02-F05',
+        'pulidora' => 'D02-F05',
+        'sierra circular' => 'D02-F03',
+        'rotomartillo' => 'D02-F04',
+        'motosierra' => 'D02-F03',
+        'sierra sable' => 'D02-F03',
+
+        // Hojas y accesorios de corte (van antes que "sierra sable").
+        'hoja de sierra sable' => 'D04-F05',
+        'hoja sierra sable' => 'D04-F05',
+        'jgo sierra sable' => 'D04-F05',
+        'kit sierra sable' => 'D04-F05',
+        'un sierra sable' => 'D04-F05',
         'hoja de sierra' => 'D04-F05',
-        'sierra sable' => 'D04-F05',
         'sierra copa' => 'D04-F04',
         'sierras copa' => 'D04-F04',
 
@@ -66,9 +82,15 @@ final class TaxonomyV43Matcher
         'alisadora' => 'D14-F05',
         'carretilla manual' => 'D35-F06',
 
-        // Abrasivos, limpieza y pintura.
+        // Abrasivos, limpieza y pintura. Ojo: "sin escobillas" es motor
+        // brushless, no una escobilla abrasiva.
         'cepillo de alambre' => 'D05-F05',
-        'escobilla' => 'D05-F05',
+        'escobilla alambre' => 'D05-F05',
+        'escobilla laton' => 'D05-F05',
+        'escobilla de bronce' => 'D05-F05',
+        'escobilla de acero' => 'D05-F05',
+        'escobilla c mango' => 'D05-F05',
+        'escobilla bronce' => 'D05-F05',
         'grata' => 'D05-F05',
         'diamantada' => 'D05-F08',
         'pasta de pulir' => 'D05-F07',
