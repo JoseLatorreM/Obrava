@@ -128,7 +128,7 @@ class ImportTaxonomyV43Command extends Command
                 ->where('category_id', $category->id)
                 ->with('brand')
                 ->orderBy('id')
-                ->chunkById(200, function ($products) use ($category, $targetCode, $matcher, $apply, $targetId, $targetSlug, $limit, &$stats): bool {
+                ->chunkById(200, function ($products) use ($category, $targetCode, $matcher, $apply, $targetId, $targetSlug, $byCode, $limit, &$stats): bool {
                     foreach ($products as $product) {
                         if ($limit > 0 && $stats['legacy_products'] >= $limit) {
                             return false;
