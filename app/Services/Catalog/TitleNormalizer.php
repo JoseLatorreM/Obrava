@@ -137,7 +137,7 @@ final class TitleNormalizer
         $title = (string) preg_replace('/(?<=\d)(kva|kw|mm|cm|kg|lt|w|v|a|m|l|g)\b/u', ' $1', $title);
 
         // Potencia, tensión y corriente en mayúscula.
-        return (string) preg_replace(
+        return (string) preg_replace_callback(
             '/\b(\d+(?:[.,]\d+)?) (kva|kw|w|v|a)\b/u',
             static fn (array $matches): string => $matches[1].' '.mb_strtoupper($matches[2]),
             $title,
