@@ -35,6 +35,8 @@ final class TitleNormalizer
         'ansi' => 'ANSI',
         'nch' => 'NCh',
         'iso' => 'ISO',
+        'mma' => 'MMA',
+        'plus' => 'Plus',
     ];
 
     public function normalize(string $rawName, ?string $brandName = null): NormalizedTitle
@@ -57,6 +59,7 @@ final class TitleNormalizer
         $title = $this->sentenceCase($title);
         $title = $this->uppercaseBrand($title, $brandName);
         $title = $this->uppercaseAcronyms($title);
+        $title = $this->uppercaseCodeTokens($title);
         $title = $this->normalizeUnits($title);
         $title = $this->stripDuplicatedBrand($title, $brandName);
         $title = $this->enforceMaxLength($title);
@@ -127,6 +130,23 @@ final class TitleNormalizer
         return (string) preg_replace_callback(
             '/\b(en|iso|nch|ansi|astm|din|sae)\s+(\d[\d.\-]*)/iu',
             static fn (array $matches): string => mb_strtoupper($matches[1]).' '.$matches[2],
+            $title,
+        );
+    }
+
+    private function uppercaseCodeTokens(string $title): string
+    {
+        // Códigos técnicos con letra y número: m12 -> M12, m8500 -> M8500.
+        $title = (string) preg_replace_callback(
+            '/\b(?=[a-z][a-z0-9.\/-]*\d)[a-z][a-z0-9]*(?:[.\/-][a-z0-9]+)*\b/iu',
+            static fn (array $matches): string => mb_strtoupper($matches[0]),
+            $title,
+        );
+
+        // Tallas: "talla m" -> "talla M".
+        return (string) preg_replace_callback(
+            '/\btalla\s+([a-z0-9]{1,3})\b/iu',
+            static fn (array $matches): string => 'talla '.mb_strtoupper($matches[1]),
             $title,
         );
     }
