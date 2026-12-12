@@ -56,6 +56,7 @@ Stack de producción en el VPS de SolucionHost. **Estado: desplegado y operativo
   cd /opt/obrava
   docker compose build php
   docker compose up -d --force-recreate php queue scheduler mysql
+  docker compose exec -T web nginx -s reload   # Nginx cachea la IP de php:9000
   ```
 
 ## Estructura en el servidor
