@@ -1,0 +1,190 @@
+<?php
+
+namespace App\Services\Catalog;
+
+use App\Models\Product;
+use App\Support\SearchText;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Busca imágenes de producto en la web y las puntúa contra la marca, el MPN y
+ * el nombre. No decide por sí sola: la confianza la evalúa el comando que la
+ * usa, y solo se asignan candidatos sobre el umbral.
+ */
+final class ProductImageSearch
+{
+    private const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0 Safari/537.36';
+
+    private const MAX_RESULTS = 20;
+
+    /**
+     * @return array{blocked: bool, items: list<array{image: string, page: string, title: string, score: int}>}
+     */
+    public function candidates(Product $product, int $limit = 8): array
+    {
+        $query = $this->query($product);
+        $response = Http::withHeaders([
+            'User-Agent' => self::USER_AGENT,
+            'Accept-Language' => 'es-CL,es;q=0.9,en;q=0.8',
+        ])->timeout(25)->get('https://www.bing.com/images/search', [
+            'q' => $query,
+            'form' => 'HDRSC2',
+        ]);
+
+        if (in_array($response->status(), [403, 429, 503], true)) {
+            return ['blocked' => true, 'items' => []];
+        }
+
+        if (! $response->successful()) {
+            return ['blocked' => false, 'items' => []];
+        }
+
+        $scored = [];
+
+        foreach ($this->parse($response->body()) as $candidate) {
+            if ($this->isNoise($candidate)) {
+                continue;
+            }
+
+            $candidate['score'] = $this->score($product, $candidate);
+            $scored[] = $candidate;
+        }
+
+        usort($scored, static fn (array $left, array $right): int => $right['score'] <=> $left['score']);
+
+        return [
+            'blocked' => false,
+            'items' => array_slice($scored, 0, max(1, $limit)),
+        ];
+    }
+
+    private function query(Product $product): string
+    {
+        $parts = array_filter([
+            $product->brand?->name,
+            $product->mpn,
+            $product->name,
+        ], static fn (mixed $value): bool => is_string($value) && trim($value) !== '');
+
+        return implode(' ', array_unique(array_map('trim', $parts)));
+    }
+
+    /**
+     * @return list<array{image: string, page: string, title: string}>
+     */
+    private function parse(string $html): array
+    {
+        preg_match_all('/\bm="([^"]+)"/', $html, $matches);
+
+        $items = [];
+        $seen = [];
+
+        foreach ($matches[1] ?? [] as $raw) {
+            $data = json_decode(html_entity_decode($raw, ENT_QUOTES | ENT_HTML5), true);
+
+            if (! is_array($data)) {
+                continue;
+            }
+
+            $image = trim((string) ($data['murl'] ?? ''));
+
+            if ($image === '' || isset($seen[$image]) || ! preg_match('#^https?://#i', $image)) {
+                continue;
+            }
+
+            $seen[$image] = true;
+            $items[] = [
+                'image' => $image,
+                'page' => trim((string) ($data['purl'] ?? '')),
+                'title' => trim((string) ($data['t'] ?? '')),
+            ];
+
+            if (count($items) >= self::MAX_RESULTS) {
+                break;
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * @param  array{image: string, page: string, title: string}  $candidate
+     */
+    private function score(Product $product, array $candidate): int
+    {
+        $haystack = $this->normalize($candidate['title'].' '.$candidate['page'].' '.$candidate['image']);
+        $brand = $this->normalize((string) ($product->brand?->name ?? ''));
+        $mpn = $this->normalize((string) ($product->mpn ?? ''));
+        $name = $this->normalize((string) $product->name);
+
+        $score = 0;
+
+        if ($mpn !== '' && str_contains($haystack, $mpn)) {
+            $score += 50;
+        }
+
+        if ($brand !== '' && str_contains($haystack, $brand)) {
+            $score += 20;
+        }
+
+        $tokens = $this->nameTokens($name);
+
+        if ($tokens !== []) {
+            $hits = 0;
+
+            foreach ($tokens as $token) {
+                if (str_contains($haystack, $token)) {
+                    $hits++;
+                }
+            }
+
+            $score += (int) round(25 * $hits / count($tokens));
+        }
+
+        if ($name !== '' && str_contains($haystack, $name)) {
+            $score += 10;
+        }
+
+        $host = $this->normalize((string) parse_url($candidate['page'], PHP_URL_HOST));
+
+        if ($brand !== '' && $host !== '' && str_contains($host, $brand)) {
+            $score += 10;
+        }
+
+        return min(100, $score);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function nameTokens(string $normalizedName): array
+    {
+        $tokens = [];
+
+        foreach (SearchText::tokenGroups($normalizedName, 8) as $group) {
+            $token = $group['token'] ?? '';
+
+            if (is_string($token) && mb_strlen($token) >= 3) {
+                $tokens[] = $token;
+            }
+        }
+
+        return array_values(array_unique($tokens));
+    }
+
+    /**
+     * @param  array{image: string, page: string, title: string}  $candidate
+     */
+    private function isNoise(array $candidate): bool
+    {
+        return preg_match(
+            '/(logo|icon|sprite|favicon|avatar|placeholder|default[_-]?image|sin[_-]?imagen)/i',
+            $candidate['image'].' '.$candidate['title'].' '.$candidate['page'],
+        ) === 1;
+    }
+
+    private function normalize(string $value): string
+    {
+        return SearchText::normalize($value);
+    }
+}
