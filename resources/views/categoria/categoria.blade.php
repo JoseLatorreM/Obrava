@@ -1,20 +1,16 @@
 @extends('layouts.app', ['seo' => $seo])
 
 @section('content')
-    <div class="bg-obrava-azul text-white py-10">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <nav class="text-xs text-white/70 mb-2 flex items-center gap-2">
-                <a href="{{ route('inicio') }}" class="hover:text-obrava-amarillo">Inicio</a>
-                <span>/</span>
-                <a href="{{ route('catalogo') }}" class="hover:text-obrava-amarillo">Catálogo</a>
-                <span>/</span>
-                <span class="text-obrava-amarillo font-bold">{{ $category->name }}</span>
-            </nav>
-            <h1 class="text-3xl font-extrabold text-white">{{ $category->name }}</h1>
-            @if ($category->description)
-                <p class="text-sm text-white/80 mt-2 max-w-2xl">{{ $category->description }}</p>
-            @endif
-        </div>
+    <x-page-hero
+        eyebrow="Área de catálogo"
+        title="{{ $category->name }}"
+        :description="$category->description"
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Catálogo', 'url' => route('catalogo')],
+            ['label' => $category->name],
+        ]"
+    />
     </div>
 
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 space-y-8">

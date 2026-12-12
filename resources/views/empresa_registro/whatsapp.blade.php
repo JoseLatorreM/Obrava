@@ -1,14 +1,16 @@
 @extends('layouts.app', ['seo' => $seo])
 
 @section('content')
-    <div class="bg-obrava-azul text-white py-10 border-b-4 border-obrava-amarillo">
-        <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <p class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo">OBRAVA.CL · Registro iniciado por WhatsApp</p>
-            <h1 class="text-3xl font-extrabold text-white mt-1">Confirma el registro de tu empresa</h1>
-            <p class="text-sm text-white/80 mt-2 max-w-2xl">
-                Revisa los datos que enviaste a BRAVO. Al confirmar, defines tu contraseña y aceptas los términos y la política de privacidad.
-            </p>
-        </div>
+    <x-page-hero
+        variant="compact"
+        eyebrow="OBRAVA.CL · Registro iniciado por WhatsApp"
+        title="Confirma el registro de tu empresa"
+        description="Revisa los datos que enviaste a BRAVO. Al confirmar, defines tu contraseña y aceptas los términos y la política de privacidad."
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Registro empresa'],
+        ]"
+    />
     </div>
 
     <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-10 space-y-6">

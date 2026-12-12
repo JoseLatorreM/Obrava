@@ -1,13 +1,23 @@
 @extends('layouts.app', ['title' => 'Mi cuenta'])
 
 @section('content')
-    <div class="bg-obrava-azul text-white py-10">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4">
-            <div>
-                <p class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo">OBRAVA.CL</p>
-                <h1 class="text-3xl font-extrabold text-white mt-1">Mi cuenta</h1>
-                <p class="text-sm text-white/80 mt-1">{{ $user->name }} · {{ $user->email }}</p>
-            </div>
+    <x-page-hero
+        variant="compact"
+        eyebrow="OBRAVA.CL"
+        title="Mi cuenta"
+        description="{{ $user->name }} · {{ $user->email }}"
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Mi cuenta'],
+        ]"
+    >
+        <x-slot:actions>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <x-button type="submit" variant="primary" size="sm">Cerrar sesión</x-button>
+            </form>
+        </x-slot:actions>
+    </x-page-hero>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <x-button type="submit" variant="primary" size="sm">Cerrar sesión</x-button>

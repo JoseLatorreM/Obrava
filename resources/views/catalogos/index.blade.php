@@ -1,19 +1,15 @@
 @extends('layouts.app', ['seo' => $seo])
 
 @section('content')
-    <div class="bg-obrava-azul text-white py-10 reticula-tecnica border-b-4 border-obrava-amarillo">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <nav class="mb-2 flex flex-wrap items-center gap-2 text-xs text-white/70" aria-label="Migas de pan">
-                <a href="{{ route('inicio') }}" class="hover:text-obrava-amarillo">Inicio</a>
-                <span>/</span>
-                <span class="font-bold text-obrava-amarillo">Catálogos</span>
-            </nav>
-            <h1 class="text-3xl font-extrabold text-white sm:text-4xl">Catálogos de referencia</h1>
-            <p class="mt-2 max-w-2xl text-sm text-white/80">
-                Tres selecciones en PDF para preparar tu lista de materiales: EPP y seguridad, ferretería y
-                fijaciones, materiales y maquinaria. Sin precios y con datos públicos verificados.
-            </p>
-        </div>
+    <x-page-hero
+        eyebrow="PDF sin precios"
+        title="Catálogos de referencia"
+        description="Tres selecciones en PDF para preparar tu lista de materiales: EPP y seguridad, ferretería y fijaciones, materiales y maquinaria. Sin precios y con datos públicos verificados."
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Catálogos'],
+        ]"
+    />
     </div>
 
     <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">

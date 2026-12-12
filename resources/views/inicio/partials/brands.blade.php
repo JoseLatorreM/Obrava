@@ -32,6 +32,18 @@
                             ? (\App\Support\MediaUrl::isOwn($logoPath) ? $logoPath : null)
                             : (is_file(public_path($logoPath)) ? asset($logoPath) : null);
                     }
+
+                    // Convención versionada: public/images/brands/{slug}.{ext}
+                    if (! $logoUrl) {
+                        foreach (['svg', 'png', 'webp', 'jpg', 'jpeg'] as $extension) {
+                            $candidate = 'images/brands/'.$brand->slug.'.'.$extension;
+
+                            if (is_file(public_path($candidate))) {
+                                $logoUrl = asset($candidate);
+                                break;
+                            }
+                        }
+                    }
                 @endphp
 
                 <li>
@@ -43,7 +55,7 @@
                                      alt="{{ $brand->name }}"
                                      loading="lazy"
                                      decoding="async"
-                                     class="h-8 w-auto max-w-[9rem] object-contain">
+                                     class="max-h-12 w-auto max-w-[11rem] object-contain">
                             @else
                                 <span class="block truncate text-sm font-extrabold text-obrava-azul group-hover:text-obrava-azul-800">
                                     {{ $brand->name }}

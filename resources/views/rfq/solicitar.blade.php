@@ -1,14 +1,16 @@
 @extends('layouts.app', ['seo' => $seo])
 
 @section('content')
-    <div class="bg-obrava-azul text-white py-10 border-b-4 border-obrava-amarillo">
-        <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-            <p class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo">Requerimientos · OBRAVA.CL</p>
-            <h1 class="text-3xl font-extrabold text-white mt-1">¿No lo encuentras? Lo buscamos.</h1>
-            <p class="text-sm text-white/80 mt-2">
-                Escribe tu listado de insumos o adjunta tu archivo Excel/CSV/PDF. Consolidamos una oferta verificada para tu empresa u obra.
-            </p>
-        </div>
+    <x-page-hero
+        variant="compact"
+        eyebrow="Requerimientos · OBRAVA.CL"
+        title="¿No lo encuentras? Lo buscamos."
+        description="Escribe tu listado de insumos o adjunta tu archivo Excel/CSV/PDF. Consolidamos una oferta verificada para tu empresa u obra."
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Solicitar cotización'],
+        ]"
+    />
     </div>
 
     <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-10">

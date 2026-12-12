@@ -8,21 +8,20 @@
 @endphp
 
 @section('content')
-    <div class="bg-obrava-azul text-white py-10 reticula-tecnica">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <nav class="text-xs text-white/70 mb-2 flex flex-wrap items-center gap-2" aria-label="Migas de pan">
-                <a href="{{ route('inicio') }}" class="hover:text-obrava-amarillo">Inicio</a>
-                <span>/</span>
-                <a href="{{ route('guias.index') }}" class="hover:text-obrava-amarillo">Guías</a>
-                <span>/</span>
-                <span class="text-obrava-amarillo font-bold">{{ $guide['title'] }}</span>
-            </nav>
-            <h1 class="text-3xl sm:text-4xl font-extrabold text-white">{{ $guide['title'] }}</h1>
-            <p class="text-sm text-white/80 mt-2 max-w-2xl">{{ $guide['summary'] }}</p>
-            <p class="mt-3 text-xs text-white/60">
-                Actualizado el {{ \Carbon\Carbon::parse($updatedAt)->format('d/m/Y') }} · {{ $guide['reading_minutes'] ?? 4 }} min de lectura
-            </p>
-        </div>
+    <x-page-hero
+        eyebrow="Guía técnica"
+        title="{{ $guide['title'] }}"
+        description="{{ $guide['summary'] }}"
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Guías', 'url' => route('guias.index')],
+            ['label' => $guide['title']],
+        ]"
+    >
+        <x-slot:meta>
+            Actualizado el {{ \Carbon\Carbon::parse($updatedAt)->format('d/m/Y') }} · {{ $guide['reading_minutes'] ?? 4 }} min de lectura
+        </x-slot:meta>
+    </x-page-hero>
     </div>
 
     <article class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-12">

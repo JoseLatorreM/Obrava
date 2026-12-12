@@ -1,24 +1,24 @@
 @extends('layouts.app', ['seo' => $seo])
 
 @section('content')
-    <section class="border-b-4 border-obrava-amarillo bg-obrava-azul py-14 text-white">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-obrava-amarillo">OBRAVA Empresas</p>
-            <h1 class="mt-2 text-4xl font-extrabold text-white sm:text-5xl">Simplificamos tus compras.</h1>
-            <p class="mt-2 text-lg font-semibold text-obrava-amarillo">Compras industriales bajo control.</p>
-            <p class="mt-3 max-w-2xl text-base text-white/80">
-                Un programa B2B por RUT para centralizar requerimientos, precios privados, aprobaciones y documentos tributarios de tu empresa. Sin registros personales ni compras sueltas: cada solicitud queda trazada.
-            </p>
-            <div class="mt-6 flex flex-wrap gap-3">
-                @if (config('obrava.preview.company_registration_enabled', false))
-                    <x-button variant="primary" size="lg" :href="route('empresa.registro')">Crear cuenta empresa gratis</x-button>
-                @else
-                    <x-button variant="primary" size="lg" :href="route('contacto')">Solicitar acceso empresa</x-button>
-                @endif
-                <x-button variant="outline" size="lg" :href="route('rfq.public.create')" class="!border-white !text-white hover:!bg-white hover:!text-obrava-azul">Enviar un requerimiento</x-button>
-            </div>
-        </div>
-    </section>
+    <x-page-hero
+        eyebrow="Programa B2B"
+        title="Simplificamos tus compras."
+        description="Compras industriales bajo control. Un programa B2B por RUT para centralizar requerimientos, precios privados, aprobaciones y documentos tributarios de tu empresa. Sin registros personales ni compras sueltas: cada solicitud queda trazada."
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'OBRAVA Empresas'],
+        ]"
+    >
+        <x-slot:actions>
+            @if (config('obrava.preview.company_registration_enabled', false))
+                <x-button variant="primary" size="lg" :href="route('empresa.registro')">Crear cuenta empresa gratis</x-button>
+            @else
+                <x-button variant="primary" size="lg" :href="route('contacto')">Solicitar acceso empresa</x-button>
+            @endif
+            <x-button variant="outline" size="lg" :href="route('rfq.public.create')" class="!border-white !text-white hover:!bg-white hover:!text-obrava-azul">Enviar un requerimiento</x-button>
+        </x-slot:actions>
+    </x-page-hero>
 
     <section class="mx-auto max-w-7xl space-y-10 px-4 py-14 sm:px-6 lg:px-8">
         <div>

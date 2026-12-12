@@ -1,14 +1,15 @@
 @extends('layouts.app', ['seo' => $seo])
 
 @section('content')
-    <div class="bg-obrava-azul text-white py-12 reticula-tecnica border-b-4 border-obrava-amarillo">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <p class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo">OBRAVA.CL · Atención comercial</p>
-            <h1 class="text-3xl sm:text-4xl font-extrabold text-white mt-2">Contacto</h1>
-            <p class="text-sm text-white/80 mt-2 max-w-2xl">
-                Consultas comerciales, cotizaciones por volumen o integración de catálogos de proveedores por API.
-            </p>
-        </div>
+    <x-page-hero
+        eyebrow="OBRAVA.CL · Atención comercial"
+        title="Contacto"
+        description="Consultas comerciales, cotizaciones por volumen o integración de catálogos de proveedores por API."
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Contacto'],
+        ]"
+    />
     </div>
 
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 gap-10 lg:grid-cols-12">
@@ -29,31 +30,31 @@
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Nombre *</label>
-                        <input type="text" name="name" required value="{{ old('name') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                        <label for="name" class="block text-xs font-bold text-obrava-azul mb-1">Nombre *</label>
+                        <input id="name" type="text" name="name" autocomplete="name" required value="{{ old('name') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Correo electrónico *</label>
-                        <input type="email" name="email" required value="{{ old('email') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                        <label for="email" class="block text-xs font-bold text-obrava-azul mb-1">Correo electrónico *</label>
+                        <input id="email" type="email" name="email" autocomplete="email" required value="{{ old('email') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Teléfono</label>
-                        <input type="text" name="phone" value="{{ old('phone') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                        <label for="phone" class="block text-xs font-bold text-obrava-azul mb-1">Teléfono</label>
+                        <input id="phone" type="text" name="phone" autocomplete="tel" value="{{ old('phone') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Empresa</label>
-                        <input type="text" name="company" value="{{ old('company') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                        <label for="company" class="block text-xs font-bold text-obrava-azul mb-1">Empresa</label>
+                        <input id="company" type="text" name="company" autocomplete="organization" value="{{ old('company') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-obrava-azul mb-1">Asunto *</label>
-                    <input type="text" name="subject" required value="{{ old('subject') }}" placeholder="Ej: Cotización por volumen / Integración API proveedor" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                    <label for="subject" class="block text-xs font-bold text-obrava-azul mb-1">Asunto *</label>
+                    <input id="subject" type="text" name="subject" required value="{{ old('subject') }}" placeholder="Ej: Cotización por volumen / Integración API proveedor" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-obrava-azul mb-1">Mensaje *</label>
-                    <textarea name="message" rows="5" required class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">{{ old('message') }}</textarea>
+                    <label for="message" class="block text-xs font-bold text-obrava-azul mb-1">Mensaje *</label>
+                    <textarea id="message" name="message" rows="5" required class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">{{ old('message') }}</textarea>
                 </div>
 
                 <x-button type="submit" variant="primary" size="lg">Enviar mensaje</x-button>

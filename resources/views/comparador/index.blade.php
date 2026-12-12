@@ -6,21 +6,16 @@
 @endphp
 
 @section('content')
-    <div class="bg-obrava-azul text-white py-10 reticula-tecnica">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <nav class="mb-2 flex flex-wrap items-center gap-2 text-xs text-white/70" aria-label="Migas de pan">
-                <a href="{{ route('inicio') }}" class="hover:text-obrava-amarillo">Inicio</a>
-                <span>/</span>
-                <a href="{{ route('catalogo') }}" class="hover:text-obrava-amarillo">Catálogo</a>
-                <span>/</span>
-                <span class="font-bold text-obrava-amarillo">Comparador</span>
-            </nav>
-            <h1 class="text-3xl font-extrabold text-white sm:text-4xl">Comparar productos</h1>
-            <p class="mt-2 max-w-2xl text-sm text-white/80">
-                Hasta 4 productos, lado a lado, con datos públicos verificados: marca, norma, unidad de venta,
-                empaque, disponibilidad y especificaciones. Sin precios: la cotización la prepara el equipo comercial.
-            </p>
-        </div>
+    <x-page-hero
+        eyebrow="Hasta 4 productos"
+        title="Comparar productos"
+        description="Hasta 4 productos, lado a lado, con datos públicos verificados: marca, norma, unidad de venta, empaque, disponibilidad y especificaciones. Sin precios: la cotización la prepara el equipo comercial."
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Catálogo', 'url' => route('catalogo')],
+            ['label' => 'Comparador'],
+        ]"
+    />
     </div>
 
     <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">

@@ -1,14 +1,15 @@
 @extends('layouts.app', ['seo' => $seo])
 
 @section('content')
-    <div class="bg-obrava-azul text-white py-10 border-b-4 border-obrava-amarillo">
-        <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-            <p class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo">OBRAVA.CL · Portal Empresarial B2B</p>
-            <h1 class="text-3xl font-extrabold text-white mt-1">Registro empresarial gratuito por RUT</h1>
-            <p class="text-sm text-white/80 mt-2 max-w-2xl">
-                Registra tu empresa para gestionar usuarios por departamento, enviar requerimientos por texto o Excel/PDF y habilitar precios B2B privados tras verificación comercial.
-            </p>
-        </div>
+    <x-page-hero
+        eyebrow="OBRAVA.CL · Portal Empresarial B2B"
+        title="Registro empresarial gratuito por RUT"
+        description="Registra tu empresa para gestionar usuarios por departamento, enviar requerimientos por texto o Excel/PDF y habilitar precios B2B privados tras verificación comercial."
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Registro empresa'],
+        ]"
+    />
     </div>
 
     <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-10">

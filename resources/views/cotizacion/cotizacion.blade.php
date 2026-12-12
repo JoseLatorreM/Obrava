@@ -1,14 +1,16 @@
 @extends('layouts.app', ['title' => 'Solicitar cotización'])
 
 @section('content')
-    <div class="bg-obrava-azul text-white py-10">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <p class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo">OBRAVA.CL · Ventas</p>
-            <h1 class="text-3xl font-extrabold text-white mt-1">Solicitar cotización formal</h1>
-            <p class="text-sm text-white/80 mt-2">
-                Completa tus datos para generar tu cotización en PDF y recibir atención directa de nuestro equipo comercial.
-            </p>
-        </div>
+    <x-page-hero
+        variant="compact"
+        eyebrow="OBRAVA.CL · Ventas"
+        title="Solicitar cotización formal"
+        description="Completa tus datos para generar tu cotización en PDF y recibir atención directa de nuestro equipo comercial."
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Solicitar cotización'],
+        ]"
+    />
     </div>
 
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10">

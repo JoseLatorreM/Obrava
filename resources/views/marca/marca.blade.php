@@ -1,21 +1,16 @@
 @extends('layouts.app', ['seo' => $seo])
 
 @section('content')
-    <div class="bg-obrava-azul text-white py-10">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <nav class="text-xs text-white/70 mb-2 flex flex-wrap items-center gap-2" aria-label="Migas de pan">
-                <a href="{{ route('inicio') }}" class="hover:text-obrava-amarillo">Inicio</a>
-                <span>/</span>
-                <a href="{{ route('catalogo') }}" class="hover:text-obrava-amarillo">Catálogo</a>
-                <span>/</span>
-                <span class="text-obrava-amarillo font-bold">{{ $brand->name }}</span>
-            </nav>
-            <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-obrava-amarillo">{{ $copy['tagline'] }}</p>
-            <h1 class="mt-2 text-3xl sm:text-4xl font-extrabold text-white">{{ $brand->name }}</h1>
-            <p class="text-sm text-white/80 mt-2 max-w-2xl">
-                {{ $products->total() }} productos disponibles para cotizar con tu empresa.
-            </p>
-        </div>
+    <x-page-hero
+        eyebrow="{{ $copy['tagline'] }}"
+        title="{{ $brand->name }}"
+        description="{{ $products->total() }} productos disponibles para cotizar con tu empresa."
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Catálogo', 'url' => route('catalogo')],
+            ['label' => $brand->name],
+        ]"
+    />
     </div>
 
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 space-y-10">

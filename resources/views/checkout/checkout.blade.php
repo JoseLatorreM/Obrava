@@ -1,14 +1,17 @@
 @extends('layouts.app', ['title' => 'Checkout — Pago online'])
 
 @section('content')
-    <div class="bg-obrava-azul text-white py-10">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <p class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo">OBRAVA.CL · Compra online</p>
-            <h1 class="text-3xl font-extrabold text-white mt-1">Finalizar compra</h1>
-            <p class="text-sm text-white/80 mt-2">
-                Compra directa para empresas verificadas. Confirma los datos de contacto y entrega; la factura se emitirá a nombre de {{ $company->business_name }}.
-            </p>
-        </div>
+    <x-page-hero
+        variant="compact"
+        eyebrow="OBRAVA.CL · Compra online"
+        title="Finalizar compra"
+        description="Compra directa para empresas verificadas. Confirma los datos de contacto y entrega; la factura se emitirá a nombre de {{ $company->business_name }}."
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Carrito', 'url' => route('carrito.index')],
+            ['label' => 'Finalizar compra'],
+        ]"
+    />
     </div>
 
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10">

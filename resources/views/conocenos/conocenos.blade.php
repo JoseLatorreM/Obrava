@@ -1,14 +1,15 @@
 @extends('layouts.app', ['seo' => $seo])
 
 @section('content')
-    <div class="bg-obrava-azul text-white py-12 border-b-4 border-obrava-amarillo">
-        <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-            <p class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo">OBRAVA.CL · Soluciones industriales</p>
-            <h1 class="text-3xl sm:text-4xl font-extrabold text-white mt-2">{{ $page?->title ?? 'Conócenos' }}</h1>
-            <p class="text-sm sm:text-base text-white/85 font-semibold mt-2">
-                Tu aliado de abastecimiento.
-            </p>
-        </div>
+    <x-page-hero
+        eyebrow="OBRAVA.CL · Soluciones industriales"
+        title="Conócenos"
+        description="Tu aliado de abastecimiento."
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Conócenos'],
+        ]"
+    />
     </div>
 
     <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-12">

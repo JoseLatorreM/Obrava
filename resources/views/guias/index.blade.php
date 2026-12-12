@@ -6,18 +6,15 @@
 @endphp
 
 @section('content')
-    <div class="bg-obrava-azul text-white py-10 reticula-tecnica">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <nav class="text-xs text-white/70 mb-2 flex items-center gap-2" aria-label="Migas de pan">
-                <a href="{{ route('inicio') }}" class="hover:text-obrava-amarillo">Inicio</a>
-                <span>/</span>
-                <span class="text-obrava-amarillo font-bold">Guías</span>
-            </nav>
-            <h1 class="text-3xl sm:text-4xl font-extrabold text-white">Guías de compra y abastecimiento</h1>
-            <p class="text-sm text-white/80 mt-2 max-w-2xl">
-                Criterios técnicos para elegir productos, cotizar y coordinar el abastecimiento de tu empresa.
-            </p>
-        </div>
+    <x-page-hero
+        eyebrow="Biblioteca técnica"
+        title="Guías de compra y abastecimiento"
+        description="Criterios técnicos para elegir productos, cotizar y coordinar el abastecimiento de tu empresa."
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Guías'],
+        ]"
+    />
     </div>
 
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-12">

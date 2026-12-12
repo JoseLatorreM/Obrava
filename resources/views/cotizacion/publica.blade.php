@@ -10,17 +10,25 @@
 @endphp
 
 @section('content')
-    <div class="border-b-4 border-obrava-amarillo bg-obrava-azul py-10 text-white">
-        <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                    <x-badge variant="amarillo">Cotización referencial</x-badge>
-                    <h1 class="mt-2 text-3xl font-extrabold text-white">Cotización {{ $draft->folio() }}</h1>
-                    <p class="mt-1 text-sm text-white/80">
-                        Preparada por BRAVO el {{ $draft->createdAt->format('d/m/Y H:i') }}.
-                        Enlace disponible hasta el {{ $draft->expiresAt->format('d/m/Y H:i') }}.
-                    </p>
-                </div>
+    <x-page-hero
+        eyebrow="Cotización referencial"
+        title="Cotización {{ $draft->folio() }}"
+        description="Preparada por BRAVO el {{ $draft->createdAt->format('d/m/Y H:i') }}. Enlace disponible hasta el {{ $draft->expiresAt->format('d/m/Y H:i') }}."
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Cotización referencial'],
+        ]"
+    >
+        <x-slot:actions>
+            <a href="{{ route('cotizacion.publica.pdf', $draft->token) }}"
+               class="inline-flex min-h-11 items-center gap-2 rounded-md bg-obrava-amarillo px-5 py-3 text-sm font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600">
+                Descargar PDF
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/>
+                </svg>
+            </a>
+        </x-slot:actions>
+    </x-page-hero>
 
                 <a href="{{ route('cotizacion.publica.pdf', $draft->token) }}"
                    class="inline-flex items-center gap-2 rounded-[8px] bg-obrava-amarillo px-5 py-3 text-sm font-extrabold text-obrava-azul hover:bg-obrava-amarillo-600 transition">

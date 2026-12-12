@@ -1,18 +1,16 @@
 @extends('layouts.app', ['seo' => $seo])
 
 @section('content')
-    <div class="bg-obrava-azul text-white py-10 reticula-tecnica border-b-4 border-obrava-amarillo">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <nav class="mb-2 flex flex-wrap items-center gap-2 text-xs text-white/70" aria-label="Migas de pan">
-                <a href="{{ route('inicio') }}" class="hover:text-obrava-amarillo">Inicio</a>
-                <span>/</span>
-                <a href="{{ route('catalogos.index') }}" class="hover:text-obrava-amarillo">Catálogos</a>
-                <span>/</span>
-                <span class="font-bold text-obrava-amarillo">{{ $catalog['title'] }}</span>
-            </nav>
-            <h1 class="text-3xl font-extrabold text-white sm:text-4xl">{{ $catalog['title'] }}</h1>
-            <p class="mt-2 max-w-2xl text-sm text-white/80">{{ $catalog['subtitle'] }}</p>
-        </div>
+    <x-page-hero
+        eyebrow="Catálogo de referencia"
+        title="{{ $catalog['title'] }}"
+        description="{{ $catalog['subtitle'] }}"
+        :breadcrumbs="[
+            ['label' => 'Inicio', 'url' => route('inicio')],
+            ['label' => 'Catálogos', 'url' => route('catalogos.index')],
+            ['label' => $catalog['title']],
+        ]"
+    />
     </div>
 
     <div class="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:px-8">
