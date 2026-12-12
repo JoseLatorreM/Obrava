@@ -175,6 +175,7 @@ final class RfqSuggestionService
                 'product_id' => $productId,
                 'product_name' => $product['name'] ?? null,
                 'product_sku' => $product['sku'] ?? null,
+                'product_category' => $product['category'] ?? null,
                 'reason' => mb_substr(trim((string) ($row['reason'] ?? '')), 0, self::MAX_LINE_REASON) ?: null,
             ];
 

@@ -60,6 +60,9 @@
                                         @if (filled($line['product_sku'] ?? null))
                                             <span class="text-gray-500 dark:text-gray-400">· {{ $line['product_sku'] }}</span>
                                         @endif
+                                        @if (filled($line['product_category'] ?? null))
+                                            <div class="text-gray-500 dark:text-gray-400">{{ $line['product_category'] }}</div>
+                                        @endif
                                     @else
                                         —
                                     @endif

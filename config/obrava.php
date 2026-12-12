@@ -68,7 +68,7 @@ return [
     'rfq_assistant' => [
         // Borradores de respuesta para RFQ: proponen, no emiten cotizaciones.
         'enabled' => (bool) env('OBRAVA_RFQ_ASSISTANT_ENABLED', true),
-        'max_lines' => (int) env('OBRAVA_RFQ_ASSISTANT_MAX_LINES', 40),
+        'max_lines' => (int) env('OBRAVA_RFQ_ASSISTANT_MAX_LINES', 25),
         'candidates' => (int) env('OBRAVA_RFQ_ASSISTANT_CANDIDATES', 5),
     ],
     'attachments' => [

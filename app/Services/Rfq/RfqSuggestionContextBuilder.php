@@ -29,10 +29,11 @@ final class RfqSuggestionContextBuilder
     {
         $rfq->loadMissing([
             'company:id,business_name',
-            'lines.matchedProduct:id,name,obrava_sku,sku,unit',
+            'lines.matchedProduct:id,name,obrava_sku,sku,unit,category_id',
+            'lines.matchedProduct.category:id,name',
         ]);
 
-        $maxLines = max(1, (int) config('obrava.rfq_assistant.max_lines', 40));
+        $maxLines = max(1, (int) config('obrava.rfq_assistant.max_lines', 25));
         $maxCandidates = max(1, (int) config('obrava.rfq_assistant.candidates', 5));
 
         $lines = [];
@@ -42,20 +43,20 @@ final class RfqSuggestionContextBuilder
 
         foreach ($rfq->lines->take($maxLines) as $line) {
             $candidates = [];
+            $candidateLimit = $line->match_status === 'exacta'
+                ? min(3, $maxCandidates)
+                : $maxCandidates;
+            $ranked = $this->catalog->ranked($line->original_text, new SearchOptions(
+                limit: $candidateLimit,
+                allowDescriptionFallback: false,
+                minScore: 30,
+                requireNameOrSku: false,
+            ));
 
-            if ($line->match_status !== 'exacta') {
-                $ranked = $this->catalog->ranked($line->original_text, new SearchOptions(
-                    limit: $maxCandidates,
-                    allowDescriptionFallback: false,
-                    minScore: 30,
-                    requireNameOrSku: false,
-                ));
-
-                foreach ($ranked as $row) {
-                    $payload = $this->productPayload($row['product']);
-                    $candidates[$payload['id']] = $payload;
-                    $products[$payload['id']] = $payload;
-                }
+            foreach ($ranked as $row) {
+                $payload = $this->productPayload($row['product']);
+                $candidates[$payload['id']] = $payload;
+                $products[$payload['id']] = $payload;
             }
 
             if ($line->matchedProduct !== null) {
@@ -109,6 +110,7 @@ final class RfqSuggestionContextBuilder
             'name' => $product->name,
             'sku' => $product->obrava_sku ?: $product->sku,
             'unit' => $product->unit,
+            'category' => $product->category?->name,
         ];
     }
 }
