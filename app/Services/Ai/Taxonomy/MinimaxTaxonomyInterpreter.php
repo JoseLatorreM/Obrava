@@ -82,6 +82,7 @@ PROMPT;
                 'json' => true,
                 'temperature' => 0.1,
                 'max_tokens' => 400,
+                'model' => config('obrava.taxonomy_agent.model') ?: null,
             ]);
 
             $decoded = AiJson::decodeObject($completion->content);

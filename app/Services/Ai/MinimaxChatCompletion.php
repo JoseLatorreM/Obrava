@@ -77,8 +77,10 @@ final class MinimaxChatCompletion implements ChatCompletion
      */
     private function payload(array $messages, array $options, bool $jsonMode): array
     {
+        $model = trim((string) ($options['model'] ?? ''));
+
         $payload = [
-            'model' => (string) config('obrava.ai.minimax.model', 'MiniMax-M3.1-Flash'),
+            'model' => $model !== '' ? $model : (string) config('obrava.ai.minimax.model', 'MiniMax-M3.1-Flash'),
             'messages' => $messages,
             'reasoning_effort' => (string) config('obrava.ai.minimax.reasoning_effort', 'low'),
             'max_completion_tokens' => (int) ($options['max_tokens'] ?? config('obrava.ai.minimax.max_tokens', 8192)),

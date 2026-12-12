@@ -61,6 +61,7 @@ return [
     'taxonomy_agent' => [
         // Agente interno de categorías: propone, nunca publica sin aprobación.
         'enabled' => (bool) env('OBRAVA_TAXONOMY_AGENT_ENABLED', true),
+        'model' => env('OBRAVA_TAXONOMY_MODEL') ?: null,
         'ai_min_confidence' => (int) env('OBRAVA_TAXONOMY_AI_MIN_CONFIDENCE', 65),
         'max_per_run' => (int) env('OBRAVA_TAXONOMY_MAX_PER_RUN', 200),
         'candidates' => (int) env('OBRAVA_TAXONOMY_CANDIDATES', 10),
@@ -68,6 +69,7 @@ return [
     'rfq_assistant' => [
         // Borradores de respuesta para RFQ: proponen, no emiten cotizaciones.
         'enabled' => (bool) env('OBRAVA_RFQ_ASSISTANT_ENABLED', true),
+        'model' => env('OBRAVA_RFQ_MODEL') ?: null,
         'max_lines' => (int) env('OBRAVA_RFQ_ASSISTANT_MAX_LINES', 25),
         'candidates' => (int) env('OBRAVA_RFQ_ASSISTANT_CANDIDATES', 5),
     ],

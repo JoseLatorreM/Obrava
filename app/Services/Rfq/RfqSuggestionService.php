@@ -73,6 +73,8 @@ final class RfqSuggestionService
             return null;
         }
 
+        $model = (string) (config('obrava.rfq_assistant.model') ?: config('obrava.ai.minimax.model', 'MiniMax-M3.1-Flash'));
+
         $suggestion = RfqSuggestion::create([
             'rfq_id' => $rfq->id,
             'company_id' => $rfq->company_id,
@@ -82,11 +84,12 @@ final class RfqSuggestionService
             'line_suggestions' => $lines,
             'draft_response' => $draft !== '' ? mb_substr($draft, 0, 8000) : null,
             'provider' => (string) config('obrava.ai.provider', 'minimax'),
-            'model' => (string) config('obrava.ai.minimax.model', 'MiniMax-M3.1-Flash'),
+            'model' => $model,
             'metadata' => [
                 'lines' => count($lines),
                 'questions' => count($questions),
                 'context_lines' => count($context['payload']['lines']),
+                'model' => $model,
             ],
         ]);
 

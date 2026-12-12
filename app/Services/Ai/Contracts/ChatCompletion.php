@@ -8,7 +8,7 @@ interface ChatCompletion
 {
     /**
      * @param  list<array{role: string, content: string|list<array<string, mixed>>}>  $messages
-     * @param  array{json?: bool, temperature?: float, max_tokens?: int}  $options
+     * @param  array{json?: bool, temperature?: float, max_tokens?: int, model?: string}  $options
      */
     public function complete(array $messages, array $options = []): AiCompletion;
 

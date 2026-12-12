@@ -130,6 +130,7 @@ final class TaxonomyProposalClassifier
             'code' => $preview['code'],
             'method' => $preview['method'],
             'confidence' => $preview['confidence'],
+            'model' => (string) (config('obrava.taxonomy_agent.model') ?: config('obrava.ai.minimax.model', 'MiniMax-M3.1-Flash')),
         ]);
 
         return $proposal;

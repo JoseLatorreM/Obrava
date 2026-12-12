@@ -63,6 +63,7 @@ PROMPT;
                 'json' => true,
                 'temperature' => 0.2,
                 'max_tokens' => 2500,
+                'model' => config('obrava.rfq_assistant.model') ?: null,
             ]);
 
             return AiJson::decodeObject($completion->content);
