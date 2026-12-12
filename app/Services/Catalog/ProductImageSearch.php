@@ -247,6 +247,21 @@ final class ProductImageSearch
     {
         $pairs = [];
 
+        // Las fracciones de pulgada (3/4", 1/2") se convierten a decimal para
+        // no confundirlas con el denominador como si fuera una pulgada entera.
+        preg_match_all('/(\d+)\s*\/\s*(\d+)\s*(?:"|”|pulgadas?|in\b)/iu', $value, $fractions, PREG_SET_ORDER);
+
+        foreach ($fractions as $match) {
+            $denominator = (float) $match[2];
+
+            if ($denominator > 0) {
+                $decimal = rtrim(rtrim(number_format((float) $match[1] / $denominator, 4, '.', ''), '0'), '.');
+                $pairs[] = $decimal.' in';
+            }
+        }
+
+        $value = (string) preg_replace('/(\d+)\s*\/\s*(\d+)\s*(?:"|”|pulgadas?|in\b)/iu', ' ', $value);
+
         // Las pulgadas se detectan antes de normalizar porque la normalización
         // elimina las comillas; luego se comparan como "in".
         preg_match_all('/(\d+(?:[.,]\d+)?)\s*(?:"|”|pulgadas?|in\b)/iu', $value, $inchMatches, PREG_SET_ORDER);
