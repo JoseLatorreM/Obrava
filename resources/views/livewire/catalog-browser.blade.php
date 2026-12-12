@@ -146,19 +146,36 @@
         {{-- Resultados --}}
         <div class="space-y-6 lg:col-span-3">
             <div class="flex flex-wrap items-center justify-between gap-4 border-b border-obrava-linea pb-4">
-                <p class="text-sm text-obrava-gris">
-                    Mostrando <span class="font-bold text-obrava-azul">{{ $products->total() }}</span> productos
+                <p class="text-sm text-obrava-gris" aria-live="polite">
+                    @if ($products->total() > 0)
+                        Mostrando <span class="font-bold text-obrava-azul">{{ $products->firstItem() }}–{{ $products->lastItem() }}</span>
+                        de <span class="font-bold text-obrava-azul">{{ number_format($products->total(), 0, ',', '.') }}</span> productos
+                    @else
+                        0 productos
+                    @endif
                 </p>
-                <div class="flex items-center gap-3">
-                    <select wire:model.live="sort"
-                            aria-label="Ordenar productos"
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <label for="catalog-per-page" class="sr-only">Productos por página</label>
+                    <select id="catalog-per-page"
+                            wire:model.live="perPage"
+                            class="rounded-md border border-obrava-linea bg-white px-3 py-1.5 text-sm font-medium text-obrava-grafito focus:border-obrava-azul focus:outline-none">
+                        <option value="12">12 por página</option>
+                        <option value="24">24 por página</option>
+                        <option value="48">48 por página</option>
+                    </select>
+
+                    <label for="catalog-sort" class="sr-only">Ordenar productos</label>
+                    <select id="catalog-sort"
+                            wire:model.live="sort"
                             class="rounded-md border border-obrava-linea bg-white px-3 py-1.5 text-sm font-medium text-obrava-grafito focus:border-obrava-azul focus:outline-none">
                         <option value="featured">Destacados</option>
+                        <option value="stock">Disponibles primero</option>
+                        <option value="name_asc">Nombre A-Z</option>
                         @if ($showPrices)
                             <option value="price_asc">Menor precio</option>
                             <option value="price_desc">Mayor precio</option>
                         @endif
-                        <option value="name_asc">Nombre A-Z</option>
                     </select>
                 </div>
             </div>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\CategoryRedirect;
 use App\Models\Product;
@@ -10,6 +11,7 @@ use App\Services\Catalog\ProductSheetBuilder;
 use App\Settings\SiteSettings;
 use App\Support\PublicGuides;
 use App\Support\StructuredData;
+use App\Support\TaxonomyV43;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,9 +21,18 @@ class CatalogController extends Controller
     public function index(): View
     {
         return view('catalogo.catalogo', [
+            'catalogTotal' => Product::query()->where('is_active', true)->count(),
+            'categoryTotal' => Category::query()
+                ->whereNull('parent_id')
+                ->where('is_active', true)
+                ->whereIn('slug', TaxonomyV43::rootSlugs())
+                ->count(),
+            'brandTotal' => Brand::query()
+                ->whereHas('products', fn ($query) => $query->where('is_active', true))
+                ->count(),
             'seo' => [
                 'title' => 'Catálogo de productos industriales',
-                'description' => 'Explora herramientas, EPP, pernos, consumibles, materiales y maquinaria para empresas. Cotiza online o solicita un requerimiento a medida.',
+                'description' => 'Explora herramientas, EPP, pernos, consumibles, materiales y maquinaria para empresas. Revisa disponibilidad y cotiza con tu ejecutivo.',
                 'canonical' => route('catalogo'),
                 'json_ld' => StructuredData::breadcrumbs([
                     ['name' => 'Inicio', 'url' => route('inicio')],

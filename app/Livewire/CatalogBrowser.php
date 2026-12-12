@@ -32,6 +32,9 @@ class CatalogBrowser extends Component
     #[Url(as: 'orden')]
     public string $sort = 'featured';
 
+    #[Url(as: 'por')]
+    public int $perPage = 12;
+
     #[Url(as: 'disponible')]
     public bool $onlyInStock = false;
 
@@ -42,6 +45,7 @@ class CatalogBrowser extends Component
     public function mount(?int $fixedCategoryId = null): void
     {
         $this->fixedCategoryId = $fixedCategoryId;
+        $this->perPage = in_array($this->perPage, [12, 24, 48], true) ? $this->perPage : 12;
     }
 
     public function updatingSearch(): void
@@ -66,6 +70,13 @@ class CatalogBrowser extends Component
 
     public function updatingOnlyInStock(): void
     {
+        $this->resetPage();
+    }
+
+    public function updatedPerPage(mixed $value): void
+    {
+        $value = (int) $value;
+        $this->perPage = in_array($value, [12, 24, 48], true) ? $value : 12;
         $this->resetPage();
     }
 
@@ -177,6 +188,9 @@ class CatalogBrowser extends Component
                 'price_asc' => $query->orderBy('price'),
                 'price_desc' => $query->orderByDesc('price'),
                 'name_asc' => $query->orderBy('name'),
+                'stock' => $query
+                    ->orderByRaw('CASE WHEN availability = ? THEN 0 ELSE 1 END', [ProductAvailability::InStock->value])
+                    ->orderBy('name'),
                 default => $query->orderByDesc('is_featured')->orderBy('name'),
             };
         }
@@ -198,7 +212,7 @@ class CatalogBrowser extends Component
             ->get();
 
         return view('livewire.catalog-browser', [
-            'products' => $query->paginate(12),
+            'products' => $query->paginate($this->perPage),
             'categories' => $categories,
             'brands' => Brand::orderBy('name')->get(),
             'showPrices' => $showPrices,
