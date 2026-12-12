@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Product;
+use App\Models\ProductImage;
 use App\Services\Catalog\ProductImageSearch;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
@@ -127,6 +128,13 @@ class FindProductImagesCommand extends Command
                 continue;
             }
 
+            if ($this->imageAlreadyAssigned($product, $top['image'])) {
+                $notFound++;
+                $this->writeReportRow($report, $product, $top, 'imagen_duplicada');
+                $this->line('  La imagen ya está asignada a otro producto; se omite.');
+                continue;
+            }
+
             if ($dryRun) {
                 $this->writeReportRow($report, $product, $top, 'candidato');
                 $this->line("  {$top['score']} · {$top['title']}");
@@ -177,6 +185,14 @@ class FindProductImagesCommand extends Command
             $candidate['page'] ?? '',
             $candidate['title'] ?? '',
         ], ',', '"', '');
+    }
+
+    private function imageAlreadyAssigned(Product $product, string $url): bool
+    {
+        return ProductImage::query()
+            ->where('source_url', $url)
+            ->where('product_id', '!=', $product->id)
+            ->exists();
     }
 
     private function attach(Product $product, string $path, string $sourceUrl): void
