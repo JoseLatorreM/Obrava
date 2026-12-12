@@ -133,8 +133,13 @@ final class ProductImageSearch
         // debe traerla: evita asignar la foto de otra variante de la familia.
         $productUnits = $this->unitPairs((string) $product->name);
         $candidateUnits = $this->unitPairs($candidate['title'].' '.$candidate['page'].' '.$candidate['image']);
+        $imageUnits = $this->unitPairs($candidate['image']);
 
-        if (array_diff($productUnits, $candidateUnits) !== []) {
+        // La imagen no puede declarar una medida distinta a la del producto,
+        // aunque la página haya acertado el título (típico en fotos genéricas).
+        $imageConflict = $imageUnits !== [] && array_diff($imageUnits, $productUnits) !== [];
+
+        if ($imageConflict || array_diff($productUnits, $candidateUnits) !== []) {
             return [
                 'score' => 0,
                 'coverage' => 0,
@@ -315,7 +320,7 @@ final class ProductImageSearch
     private function isNoise(array $candidate): bool
     {
         return preg_match(
-            '/(logo|icon|sprite|favicon|avatar|placeholder|default[_-]?image|sin[_-]?imagen|banner|slider|hero|portada|cabecera|screenshot|captura[_-]?de[_-]?pantalla|canva)/i',
+            '/(logo|icon|sprite|favicon|avatar|placeholder|default[_-]?image|sin[_-]?imagen|banner|slider|hero|portada|cabecera|screenshot|captura[_-]?de[_-]?pantalla|canva|gemini|ai[_-]?generated|generated[_-]?image)/i',
             $candidate['image'].' '.$candidate['title'].' '.$candidate['page'],
         ) === 1;
     }
