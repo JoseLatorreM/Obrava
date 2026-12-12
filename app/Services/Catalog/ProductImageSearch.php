@@ -315,7 +315,7 @@ final class ProductImageSearch
     private function isNoise(array $candidate): bool
     {
         return preg_match(
-            '/(logo|icon|sprite|favicon|avatar|placeholder|default[_-]?image|sin[_-]?imagen|banner|slider|hero|portada|cabecera)/i',
+            '/(logo|icon|sprite|favicon|avatar|placeholder|default[_-]?image|sin[_-]?imagen|banner|slider|hero|portada|cabecera|screenshot|captura[_-]?de[_-]?pantalla|canva)/i',
             $candidate['image'].' '.$candidate['title'].' '.$candidate['page'],
         ) === 1;
     }
