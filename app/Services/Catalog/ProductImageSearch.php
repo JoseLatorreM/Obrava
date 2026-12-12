@@ -34,23 +34,39 @@ final class ProductImageSearch
         }
 
         $query = $this->query($product);
+        $response = null;
+        $lastError = null;
 
-        try {
-            $response = Http::timeout(30)->get('https://serpapi.com/search.json', [
-                'engine' => 'google_images',
-                'q' => $query,
-                'api_key' => $key,
-                'google_domain' => 'google.cl',
-                'hl' => 'es',
-                'gl' => 'cl',
-                'num' => 20,
-            ]);
-        } catch (Throwable $exception) {
-            report($exception);
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
+            try {
+                $response = Http::timeout(30)->get('https://serpapi.com/search.json', [
+                    'engine' => 'google_images',
+                    'q' => $query,
+                    'api_key' => $key,
+                    'google_domain' => 'google.cl',
+                    'hl' => 'es',
+                    'gl' => 'cl',
+                    'num' => 20,
+                ]);
+
+                if ($response->successful() || in_array($response->status(), [400, 401, 403, 404], true)) {
+                    break;
+                }
+            } catch (Throwable $exception) {
+                $lastError = $exception;
+            }
+
+            if ($attempt < 3) {
+                sleep(3);
+            }
+        }
+
+        if ($response === null) {
+            report($lastError);
 
             return [
                 'blocked' => true,
-                'message' => 'No se pudo conectar con SerpAPI.',
+                'message' => 'No se pudo conectar con SerpAPI después de 3 intentos.',
                 'items' => [],
             ];
         }
