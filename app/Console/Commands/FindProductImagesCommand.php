@@ -26,6 +26,7 @@ class FindProductImagesCommand extends Command
     protected $signature = 'obrava:find-product-images
                             {--limit=20 : Productos a procesar (0 = todos)}
                             {--product= : Procesar solo este ID}
+                            {--after-id=0 : Procesar solo IDs mayores a este}
                             {--min-score=55 : Puntaje mínimo de confianza (0-100)}
                             {--dry-run : Buscar y reportar sin descargar ni escribir}';
 
@@ -37,6 +38,7 @@ class FindProductImagesCommand extends Command
         $minScore = min(100, max(1, (int) $this->option('min-score')));
         $dryRun = (bool) $this->option('dry-run');
         $productId = (int) $this->option('product');
+        $afterId = max(0, (int) $this->option('after-id'));
 
         $query = Product::query()
             ->where('is_active', true)
@@ -50,6 +52,10 @@ class FindProductImagesCommand extends Command
 
         if ($productId > 0) {
             $query->whereKey($productId);
+        }
+
+        if ($afterId > 0) {
+            $query->where('id', '>', $afterId);
         }
 
         if ($limit > 0) {
