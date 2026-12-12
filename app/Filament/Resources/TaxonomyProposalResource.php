@@ -11,7 +11,9 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
@@ -134,6 +136,27 @@ class TaxonomyProposalResource extends Resource
                 SelectFilter::make('supplier_import_batch_id')
                     ->label('Lote')
                     ->relationship('batch', 'filename'),
+                TernaryFilter::make('has_code')
+                    ->label('Con código propuesto')
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->whereNotNull('proposed_code'),
+                        false: fn (Builder $query): Builder => $query->whereNull('proposed_code'),
+                    ),
+                SelectFilter::make('confidence_range')
+                    ->label('Confianza')
+                    ->options([
+                        'alta' => 'Alta (85+)',
+                        'media' => 'Media (60-84)',
+                        'baja' => 'Baja (<60)',
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return match ($data['value'] ?? null) {
+                            'alta' => $query->where('confidence', '>=', 85),
+                            'media' => $query->whereBetween('confidence', [60, 84]),
+                            'baja' => $query->where('confidence', '<', 60),
+                            default => $query,
+                        };
+                    }),
             ])
             ->recordActions(TaxonomyProposalActions::record())
             ->bulkActions(TaxonomyProposalActions::bulk());

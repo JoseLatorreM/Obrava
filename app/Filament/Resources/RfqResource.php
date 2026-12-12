@@ -24,6 +24,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
@@ -130,6 +131,24 @@ class RfqResource extends Resource
                 SelectFilter::make('status')
                     ->label('Estado')
                     ->options(collect(RfqStatus::cases())->mapWithKeys(fn (RfqStatus $s): array => [$s->value => $s->label()])),
+                TernaryFilter::make('has_suggestion')
+                    ->label('Borrador IA')
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->whereHas('latestSuggestion'),
+                        false: fn (Builder $query): Builder => $query->whereDoesntHave('latestSuggestion'),
+                    ),
+                TernaryFilter::make('pending_suggestion')
+                    ->label('Borrador pendiente')
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->whereHas(
+                            'latestSuggestion',
+                            fn (Builder $suggestion): Builder => $suggestion->where('status', RfqSuggestionStatus::Pendiente->value),
+                        ),
+                        false: fn (Builder $query): Builder => $query->whereDoesntHave(
+                            'latestSuggestion',
+                            fn (Builder $suggestion): Builder => $suggestion->where('status', RfqSuggestionStatus::Pendiente->value),
+                        ),
+                    ),
             ])
             ->recordActions([
                 Action::make('generateSuggestion')
