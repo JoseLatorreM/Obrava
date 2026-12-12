@@ -178,7 +178,8 @@ function initHomeCatalog() {
     const categoryMenus = Array.from(root.querySelectorAll('[data-category-menu]'));
     const isMousePointer = (event) => event.pointerType === 'mouse';
 
-    // Mantiene el panel dentro del viewport en pantallas angostas.
+    // Mantiene el panel dentro del viewport: lo abre hacia arriba si no cabe
+    // abajo y limita su alto para que siempre sea visible y navegable.
     const positionMenu = (menu) => {
         const trigger = menu.querySelector('[data-category-menu-trigger]');
         const panel = menu.querySelector('[data-category-menu-panel]');
@@ -194,6 +195,20 @@ function initHomeCatalog() {
 
         panel.style.width = `${width}px`;
         panel.style.left = `${left - triggerRect.left}px`;
+        panel.style.maxHeight = 'none';
+
+        const panelHeight = panel.offsetHeight;
+        const spaceBelow = window.innerHeight - triggerRect.bottom - margin;
+        const spaceAbove = triggerRect.top - margin;
+        const openUp = panelHeight > spaceBelow && spaceAbove > spaceBelow;
+
+        panel.classList.toggle('top-full', ! openUp);
+        panel.classList.toggle('bottom-full', openUp);
+        panel.classList.toggle('pt-2', ! openUp);
+        panel.classList.toggle('pb-2', openUp);
+
+        panel.style.maxHeight = `${Math.max(160, openUp ? spaceAbove : spaceBelow)}px`;
+        panel.style.overflowY = 'auto';
     };
 
     const setMenuOpen = (menu, open) => {
@@ -205,10 +220,12 @@ function initHomeCatalog() {
         }
 
         if (open) {
+            panel.hidden = false;
             positionMenu(menu);
+        } else {
+            panel.hidden = true;
         }
 
-        panel.hidden = ! open;
         trigger.setAttribute('aria-expanded', String(open));
     };
 
