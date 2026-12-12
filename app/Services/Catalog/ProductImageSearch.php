@@ -22,7 +22,7 @@ final class ProductImageSearch
     private static ?array $knownBrands = null;
 
     /**
-     * @return array{blocked: bool, items: list<array{image: string, page: string, title: string, score: int, coverage: int, brand_match: bool, core_match: bool}>}
+     * @return array{blocked: bool, items: list<array{image: string, page: string, title: string, score: int, coverage: int, brand_match: bool, core_match: bool, mpn_match: bool, brand_domain: bool}>}
      */
     public function candidates(Product $product, int $limit = 8): array
     {
@@ -55,6 +55,8 @@ final class ProductImageSearch
             $candidate['coverage'] = $result['coverage'];
             $candidate['brand_match'] = $result['brand_match'];
             $candidate['core_match'] = $result['core_match'];
+            $candidate['mpn_match'] = $result['mpn_match'];
+            $candidate['brand_domain'] = $result['brand_domain'];
             $scored[] = $candidate;
         }
 
@@ -117,7 +119,7 @@ final class ProductImageSearch
 
     /**
      * @param  array{image: string, page: string, title: string}  $candidate
-     * @return array{score: int, coverage: int, brand_match: bool, core_match: bool}
+     * @return array{score: int, coverage: int, brand_match: bool, core_match: bool, mpn_match: bool, brand_domain: bool}
      */
     private function score(Product $product, array $candidate): array
     {
@@ -133,15 +135,23 @@ final class ProductImageSearch
         $candidateUnits = $this->unitPairs($candidate['title'].' '.$candidate['page'].' '.$candidate['image']);
 
         if (array_diff($productUnits, $candidateUnits) !== []) {
-            return ['score' => 0, 'coverage' => 0, 'brand_match' => false, 'core_match' => false];
+            return [
+                'score' => 0,
+                'coverage' => 0,
+                'brand_match' => false,
+                'core_match' => false,
+                'mpn_match' => false,
+                'brand_domain' => false,
+            ];
         }
 
         $score = 0;
         $coverage = 0;
         $brandMatch = $brand !== '' && str_contains($haystack, $brand);
         $coreMatch = $coreName !== '' && str_contains($haystack, $coreName);
+        $mpnMatch = $mpn !== '' && str_contains($haystack, $mpn);
 
-        if ($mpn !== '' && str_contains($haystack, $mpn)) {
+        if ($mpnMatch) {
             $score += 50;
         }
 
@@ -179,8 +189,9 @@ final class ProductImageSearch
         }
 
         $host = $this->normalize((string) parse_url($candidate['page'], PHP_URL_HOST));
+        $brandDomain = $brand !== '' && $host !== '' && str_contains($host, $brand);
 
-        if ($brand !== '' && $host !== '' && str_contains($host, $brand)) {
+        if ($brandDomain) {
             $score += 10;
         }
 
@@ -189,6 +200,8 @@ final class ProductImageSearch
             'coverage' => $coverage,
             'brand_match' => $brandMatch,
             'core_match' => $coreMatch,
+            'mpn_match' => $mpnMatch,
+            'brand_domain' => $brandDomain,
         ];
     }
 
@@ -227,6 +240,16 @@ final class ProductImageSearch
      */
     private function unitPairs(string $value): array
     {
+        $pairs = [];
+
+        // Las pulgadas se detectan antes de normalizar porque la normalización
+        // elimina las comillas; luego se comparan como "in".
+        preg_match_all('/(\d+(?:[.,]\d+)?)\s*(?:"|”|pulgadas?|in\b)/iu', $value, $inchMatches, PREG_SET_ORDER);
+
+        foreach ($inchMatches as $match) {
+            $pairs[] = str_replace(',', '.', $match[1]).' in';
+        }
+
         $value = $this->normalize($value);
 
         preg_match_all(
@@ -235,8 +258,6 @@ final class ProductImageSearch
             $matches,
             PREG_SET_ORDER,
         );
-
-        $pairs = [];
 
         foreach ($matches as $match) {
             $unit = match ($match[2]) {

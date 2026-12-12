@@ -95,11 +95,18 @@ class FindProductImagesCommand extends Command
             }
 
             $top = null;
+            $hasMpn = trim((string) ($product->mpn ?? '')) !== '';
 
             foreach ($result['items'] as $candidate) {
                 $coverage = (int) ($candidate['coverage'] ?? 0);
-                $trusted = $candidate['score'] >= $minScore
-                    || ($coverage >= 100 && (($candidate['brand_match'] ?? false) || ($candidate['core_match'] ?? false)));
+
+                $trusted = $candidate['mpn_match']
+                    || (! $hasMpn && (
+                        $candidate['score'] >= $minScore
+                        || ($coverage >= 100 && (($candidate['brand_match'] ?? false) || ($candidate['core_match'] ?? false)))
+                    ))
+                    || ($hasMpn && $candidate['score'] >= 70)
+                    || ($hasMpn && ($candidate['brand_domain'] ?? false) && $coverage >= 100);
 
                 if ($trusted) {
                     $top = $candidate;
