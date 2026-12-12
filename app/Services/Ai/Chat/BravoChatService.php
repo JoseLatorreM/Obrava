@@ -17,8 +17,10 @@ use App\Services\Catalog\CatalogSearchService;
 use App\Services\Catalog\Data\SearchOptions;
 use App\Services\Commercial\CommercialParameters;
 use App\Support\AiStatus;
+use App\Support\BravoLanguageGuard;
 use App\Support\BravoPolicy;
 use App\Support\BravoVoice;
+use App\Support\TaxonomyV43;
 use App\Support\SearchText;
 use Illuminate\Support\Collection;
 
@@ -98,9 +100,14 @@ final class BravoChatService
             ...$history,
         ], $this->prompt->options(BravoVoice::PORTAL));
 
+        $content = BravoLanguageGuard::safe(
+            trim($completion->content),
+            'No pude redactar una respuesta confiable en español. Reformula tu consulta o revisa el catálogo; si necesitas cotizar, usa el Cotizador.',
+        );
+
         $assistant = $conversation->messages()->create([
             'role' => 'assistant',
-            'content' => $completion->content,
+            'content' => $content,
             'metadata' => [
                 'provider' => config('obrava.ai.provider', 'minimax'),
                 'model' => $completion->model,
@@ -167,6 +174,9 @@ final class BravoChatService
             'RFQ de la empresa: '.Rfq::where('company_id', $company->id)->count(),
             'Cotizaciones de la empresa: '.Quote::where('company_id', $company->id)->count(),
             'Órdenes de la empresa: '.Order::where('company_id', $company->id)->count(),
+            'Catálogo activo: '.Product::query()->where('is_active', true)->count().' productos en estas áreas: '
+                .implode(', ', array_map(static fn (array $root): string => (string) $root['name'], TaxonomyV43::roots())).'.',
+            'La lista de productos es una muestra de la búsqueda; si no aparece uno, no afirmes que no existe: pide nombre, SKU o marca, o deriva al Cotizador.',
             'Parámetros comerciales publicados:',
             $this->parameters->publicContext(),
         ];
@@ -257,10 +267,23 @@ final class BravoChatService
      */
     private function catalogMatches(string $message, bool $canViewPrices): array
     {
-        $products = $this->catalogSearch->search($message, new SearchOptions(
-            limit: 5,
-            minScore: 20,
-        ));
+        $products = collect();
+
+        foreach (BravoRequestSegments::from($message) as $segment) {
+            $products = $products->merge($this->catalogSearch->search($segment, new SearchOptions(
+                limit: 8,
+                minScore: 10,
+            )));
+        }
+
+        if ($products->isEmpty()) {
+            $products = $this->catalogSearch->search($message, new SearchOptions(
+                limit: 12,
+                minScore: 10,
+            ));
+        }
+
+        $products = $products->unique('id')->take(12);
 
         return $products->map(function (Product $product) use ($canViewPrices): string {
             $line = "- {$product->name} (SKU {$product->obrava_sku}) · unidad: {$product->unit}";

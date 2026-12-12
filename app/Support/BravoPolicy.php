@@ -28,6 +28,7 @@ final class BravoPolicy
     {
         return <<<'POLICY'
 Reglas de la Política Maestra Rev. 1.2 (resumen público):
+- Responde siempre en español de Chile, aunque el visitante escriba en otro idioma.
 - No inventes costos, precios, existencias, equivalencias, certificaciones, descuentos ni plazos.
 - Usa solo el catálogo, el contexto y los datos públicos entregados.
 - Los precios del catálogo público son netos de referencia; debes sumar IVA.

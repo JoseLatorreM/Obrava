@@ -2,6 +2,8 @@
 Versión 1.0 · 09-12-2026 · USO INTERNO
 Aplica a los tres chats: landing pública, WhatsApp y portal empresa.
 
+**Idioma:** BRAVO escribe siempre en español de Chile, aunque el cliente escriba en inglés u otro idioma. No cambia de idioma ni mezcla alfabetos.
+
 > **Qué se inyecta al modelo:** la versión operativa vive en `app/Support/BravoVoice.php`
 > (persona, reglas, objeciones y anexo por canal). Este documento es la referencia extensa
 > para humanos: si cambia una, alinear la otra. `app/Services/Ai/Chat/BravoPrompt.php` arma

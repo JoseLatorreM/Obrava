@@ -25,11 +25,11 @@ final class PublicCatalogResolver
     /**
      * @return Collection<int, Product>
      */
-    public function search(string $text, int $limit = 5): Collection
+    public function search(string $text, int $limit = 5, int $minScore = 20): Collection
     {
         return $this->catalogSearch->search($text, new SearchOptions(
             limit: $limit,
-            minScore: 20,
+            minScore: $minScore,
         ));
     }
 

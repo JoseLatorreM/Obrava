@@ -9,7 +9,9 @@ use App\Services\PublicQuote\PublicCatalogResolver;
 use App\Services\PublicQuote\PublicPrice;
 use App\Settings\SiteSettings;
 use App\Support\AiStatus;
+use App\Support\BravoLanguageGuard;
 use App\Support\BravoPolicy;
+use App\Support\TaxonomyV43;
 use App\Support\PublicGuides;
 use App\Support\SearchText;
 use Illuminate\Support\Collection;
@@ -67,7 +69,7 @@ final class PublicBravoChatService
 
         $search = $this->catalogSearch($message, $history);
         $matches = $search['products'];
-        $productIds = $matches->take(4)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $productIds = $matches->take(8)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
 
         if (! $this->isAvailable()) {
             return new PublicChatReply(
@@ -84,10 +86,11 @@ final class PublicBravoChatService
                 ['role' => 'user', 'content' => $message],
             ], $this->prompt->options($channel));
 
-            $content = trim($completion->content);
+            $fallback = $this->deterministicReply($message, $matches);
+            $content = BravoLanguageGuard::safe(trim($completion->content), $fallback);
 
             return new PublicChatReply(
-                $content !== '' ? $content : $this->deterministicReply($message, $matches),
+                $content !== '' ? $content : $fallback,
                 $productIds,
                 $search['query'],
             );
@@ -138,18 +141,25 @@ final class PublicBravoChatService
             "- Horario: {$this->settings->business_hours}",
         ];
 
+        $catalogTotal = \App\Models\Product::query()->where('is_active', true)->count();
+        $areas = implode(', ', array_map(static fn (array $root): string => (string) $root['name'], TaxonomyV43::roots()));
+        $lines[] = '';
+        $lines[] = "Catálogo activo: {$catalogTotal} productos en estas áreas: {$areas}.";
+        $lines[] = 'La lista de abajo es una muestra de la búsqueda automática. Si un producto no aparece, no afirmes que no existe: pide nombre, SKU o marca, o deriva al catálogo o al formulario de requerimiento.';
+
         if ($matches->isNotEmpty()) {
             $lines[] = '';
-            $lines[] = 'Productos del catálogo relacionados:';
+            $lines[] = 'Productos del catálogo relacionados (revisa la lista completa):';
 
             foreach ($matches as $product) {
                 $lines[] = $this->catalogLine($product);
             }
 
-            $lines[] = '- La interfaz muestra estos productos como tarjetas con foto, precio y disponibilidad: no repitas sus datos técnicos, menciónalos por nombre y deja que el cliente abra la ficha.';
+            $lines[] = '- Si el cliente pidió varios productos, responde por cada uno que aparezca en esta lista. No digas que no hay un producto cuando sí está listado.';
+            $lines[] = '- La interfaz muestra hasta 8 productos como tarjetas con foto, precio y disponibilidad: no repitas sus datos técnicos, menciónalos por nombre y deja que el cliente abra la ficha.';
         } else {
             $lines[] = '';
-            $lines[] = 'Sin coincidencias directas en catálogo para este mensaje.';
+            $lines[] = 'Sin coincidencias directas en catálogo para este mensaje. Ofrece buscar por otra descripción, código o marca, o enviar el listado completo.';
         }
 
         if ($channel === 'whatsapp') {
@@ -231,7 +241,7 @@ final class PublicBravoChatService
         if (SearchText::tokenGroups($message) !== []) {
             return [
                 'query' => $message,
-                'products' => $this->distinctModels($this->catalog->search($message, 30)),
+                'products' => $this->searchCatalog($message),
             ];
         }
 
@@ -246,7 +256,7 @@ final class PublicBravoChatService
                 continue;
             }
 
-            $matches = $this->distinctModels($this->catalog->search($text, 30));
+            $matches = $this->searchCatalog($text);
 
             if ($matches->isNotEmpty()) {
                 return ['query' => $text, 'products' => $matches];
@@ -254,6 +264,26 @@ final class PublicBravoChatService
         }
 
         return ['query' => '', 'products' => collect()];
+    }
+
+    /**
+     * Busca cada producto de una lista por separado y fusiona los resultados.
+     *
+     * @return Collection<int, Product>
+     */
+    private function searchCatalog(string $text): Collection
+    {
+        $products = collect();
+
+        foreach (BravoRequestSegments::from($text) as $segment) {
+            $products = $products->merge($this->catalog->search($segment, 10, 10));
+        }
+
+        if ($products->isEmpty()) {
+            $products = $this->catalog->search($text, 30, 10);
+        }
+
+        return $this->distinctModels($products, 20);
     }
 
     /**
@@ -298,6 +328,9 @@ final class PublicBravoChatService
             $normalized,
         ) ?? $normalized;
 
+        // Tallas y medidas no convierten una variante en otro modelo.
+        $normalized = preg_replace('/\b(talla|talle|size|numero|n[°º]?)\s*[a-z0-9.]+/u', ' ', $normalized) ?? $normalized;
+
         return trim((string) preg_replace('/\s+/', ' ', $normalized));
     }
 
@@ -317,6 +350,17 @@ final class PublicBravoChatService
 
             return "Precios públicos con IVA, sin descuentos:\n{$products}\n\n"
                 .'Al registrar la empresa accedes a 3%–10%. Si quieres, dime las cantidades y armamos la cotización referencial.';
+        }
+
+        $terms = collect(SearchText::tokenGroups($message))
+            ->pluck('token')
+            ->filter()
+            ->take(4)
+            ->implode(', ');
+
+        if ($terms !== '') {
+            return "No encontré coincidencias para «{$terms}» en esta búsqueda. "
+                .'Puedo buscarlo por nombre, SKU o marca, o recibir tu listado completo en el formulario de cotización.';
         }
 
         if (preg_match('/\b(precio|precios|cuanto|cuánto|cuesta|valor|tarifa)\b/u', $text) === 1) {

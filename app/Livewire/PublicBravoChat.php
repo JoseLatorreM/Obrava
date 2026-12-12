@@ -93,7 +93,11 @@ class PublicBravoChat extends Component
             ];
         } catch (Throwable $exception) {
             report($exception);
-            $this->error = 'BRAVO no pudo responder ahora. Intenta nuevamente en unos segundos.';
+            // El mensaje vuelve al compositor para que el usuario pueda reintentar
+            // sin perder lo que escribió ni duplicar la burbuja en el hilo.
+            array_pop($this->messages);
+            $this->draft = $message;
+            $this->error = 'BRAVO no pudo responder ahora. Revisa tu conexión e inténtalo de nuevo.';
         } finally {
             $this->persist();
             $this->dispatch('public-bravo-message');
