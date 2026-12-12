@@ -61,7 +61,7 @@ final class ProductImageSearch
     private function query(Product $product): string
     {
         $parts = array_filter([
-            $product->brand?->name,
+            $this->brandHint($product),
             $product->mpn,
             $product->name,
         ], static fn (mixed $value): bool => is_string($value) && trim($value) !== '');
@@ -113,9 +113,10 @@ final class ProductImageSearch
     private function score(Product $product, array $candidate): int
     {
         $haystack = $this->normalize($candidate['title'].' '.$candidate['page'].' '.$candidate['image']);
-        $brand = $this->normalize((string) ($product->brand?->name ?? ''));
+        $brand = $this->normalize($this->brandHint($product));
         $mpn = $this->normalize((string) ($product->mpn ?? ''));
         $name = $this->normalize((string) $product->name);
+        $coreName = $this->coreName((string) $product->name);
 
         $score = 0;
 
@@ -145,6 +146,16 @@ final class ProductImageSearch
             $score += 10;
         }
 
+        // El título de la ficha suele omitir la talla o el sufijo entre
+        // guiones; comparar el nombre base evita perder coincidencias buenas.
+        if ($coreName !== '' && str_contains($haystack, $coreName)) {
+            $score += 15;
+        }
+
+        if ($this->looksLikeListingPage($candidate)) {
+            $score -= 15;
+        }
+
         $host = $this->normalize((string) parse_url($candidate['page'], PHP_URL_HOST));
 
         if ($brand !== '' && $host !== '' && str_contains($host, $brand)) {
@@ -152,6 +163,40 @@ final class ProductImageSearch
         }
 
         return min(100, $score);
+    }
+
+    private function brandHint(Product $product): string
+    {
+        $brand = trim((string) ($product->brand?->name ?? ''));
+
+        if ($brand !== '') {
+            return $brand;
+        }
+
+        return trim((string) ($product->offers->first()?->supplier?->name ?? ''));
+    }
+
+    private function coreName(string $name): string
+    {
+        $name = (string) preg_replace('/\(.*$/u', ' ', $name);
+        $parts = preg_split('/\s+[–-]\s+/u', $name) ?: [$name];
+
+        return $this->normalize((string) ($parts[0] ?? ''));
+    }
+
+    /**
+     * @param  array{image: string, page: string, title: string}  $candidate
+     */
+    private function looksLikeListingPage(array $candidate): bool
+    {
+        $page = mb_strtolower($candidate['page']);
+        $title = mb_strtolower($candidate['title']);
+
+        return str_contains($page, '/categoria')
+            || str_contains($page, '/category')
+            || str_contains($page, '/coleccion')
+            || str_contains($title, 'categoría')
+            || str_contains($title, 'category');
     }
 
     /**

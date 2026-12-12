@@ -40,7 +40,7 @@ class FindProductImagesCommand extends Command
 
         $query = Product::query()
             ->where('is_active', true)
-            ->with(['brand', 'images'])
+            ->with(['brand', 'images', 'offers.supplier'])
             ->whereDoesntHave('images', fn ($images) => $images->where(function ($visible): void {
                 $visible->whereNotNull('path')
                     ->orWhere('source_url', 'like', 'https://obrava.cl/%')
