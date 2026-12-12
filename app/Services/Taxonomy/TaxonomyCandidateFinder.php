@@ -16,6 +16,18 @@ final class TaxonomyCandidateFinder
 {
     private const MIN_SCORE = 6;
 
+    /**
+     * Palabras que aparecen en muchas familias y no discriminan.
+     *
+     * @var list<string>
+     */
+    private const GENERIC_WORDS = [
+        'accesorio', 'accesorios', 'herramienta', 'herramientas', 'equipo', 'equipos',
+        'repuesto', 'repuestos', 'kit', 'juego', 'set', 'universal', 'industrial',
+        'electrico', 'electrica', 'electricos', 'electricas', 'manual', 'manuales',
+        'varios', 'otras', 'otros', 'general', 'generales', 'producto', 'productos',
+    ];
+
     /** @var array<string, array{words: list<string>, level: int, path: string}>|null */
     private ?array $nodes = null;
 
@@ -30,7 +42,8 @@ final class TaxonomyCandidateFinder
     public function find(string $productName, ?string $brand, array $offerCategories, int $limit = 10): array
     {
         $limit = max(1, $limit);
-        $text = trim($productName.' '.($brand ?? '').' '.implode(' ', $offerCategories));
+        $productText = trim($productName.' '.($brand ?? ''));
+        $text = trim($productText.' '.implode(' ', $offerCategories));
         $scores = [];
 
         $match = $this->matcher->match($text);
@@ -53,7 +66,7 @@ final class TaxonomyCandidateFinder
             }
         }
 
-        $words = $this->words($text);
+        $words = $this->words($productText);
 
         foreach ($this->nodes() as $code => $node) {
             $score = 0;
@@ -130,7 +143,7 @@ final class TaxonomyCandidateFinder
             foreach ($group['variants'] as $variant) {
                 $variant = trim((string) $variant);
 
-                if (mb_strlen($variant) >= 4) {
+                if (mb_strlen($variant) >= 4 && ! in_array($variant, self::GENERIC_WORDS, true)) {
                     $words[$variant] = true;
                 }
             }
