@@ -126,9 +126,32 @@ final class CatalogSearchService
             return [];
         }
 
-        usort($results, static fn (array $left, array $right): int => $right['score'] <=> $left['score']);
+        usort($results, [$this, 'compareResults']);
 
         return array_slice($results, 0, max(1, $options->limit));
+    }
+
+    /**
+     * Ordena por relevancia y, en empates, primero lo que tiene stock y luego
+     * por nombre para que el resultado sea estable y fácil de leer.
+     *
+     * @param  array{product: Product, score: int}  $left
+     * @param  array{product: Product, score: int}  $right
+     */
+    private function compareResults(array $left, array $right): int
+    {
+        if ($left['score'] !== $right['score']) {
+            return $right['score'] <=> $left['score'];
+        }
+
+        $leftStock = (int) ($left['product']->stock ?? 0) > 0 ? 1 : 0;
+        $rightStock = (int) ($right['product']->stock ?? 0) > 0 ? 1 : 0;
+
+        if ($leftStock !== $rightStock) {
+            return $rightStock <=> $leftStock;
+        }
+
+        return strcasecmp((string) $left['product']->name, (string) $right['product']->name);
     }
 
     /**

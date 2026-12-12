@@ -231,7 +231,7 @@ final class PublicBravoChatService
         if (SearchText::tokenGroups($message) !== []) {
             return [
                 'query' => $message,
-                'products' => $this->catalog->search($message, 4),
+                'products' => $this->distinctModels($this->catalog->search($message, 20)),
             ];
         }
 
@@ -246,7 +246,7 @@ final class PublicBravoChatService
                 continue;
             }
 
-            $matches = $this->catalog->search($text, 4);
+            $matches = $this->distinctModels($this->catalog->search($text, 20));
 
             if ($matches->isNotEmpty()) {
                 return ['query' => $text, 'products' => $matches];
@@ -254,6 +254,49 @@ final class PublicBravoChatService
         }
 
         return ['query' => '', 'products' => collect()];
+    }
+
+    /**
+     * Evita que el chat muestre cuatro colores del mismo modelo: agrupa por
+     * nombre base (sin color ni paréntesis) y devuelve hasta 4 modelos.
+     *
+     * @param  Collection<int, Product>  $products
+     * @return Collection<int, Product>
+     */
+    private function distinctModels(Collection $products, int $limit = 4): Collection
+    {
+        $seen = [];
+        $selected = collect();
+
+        foreach ($products as $product) {
+            $key = $this->modelKey((string) $product->name);
+
+            if ($key === '' || isset($seen[$key])) {
+                continue;
+            }
+
+            $seen[$key] = true;
+            $selected->push($product);
+
+            if ($selected->count() >= $limit) {
+                break;
+            }
+        }
+
+        return $selected;
+    }
+
+    private function modelKey(string $name): string
+    {
+        $normalized = SearchText::normalize($name);
+        $normalized = preg_replace('/\([^)]*\)/u', ' ', $normalized) ?? $normalized;
+        $normalized = preg_replace(
+            '/\b(amarillo|azul|blanco|negro|rojo|verde|gris|marron|naranjo|naranja|fluor|fluorescente|cafe|beige|morado|rosado|celeste|turquesa|dorado|plata|transparente|humo|camuflaje)\b/u',
+            ' ',
+            $normalized,
+        ) ?? $normalized;
+
+        return trim((string) preg_replace('/\s+/', ' ', $normalized));
     }
 
     /**

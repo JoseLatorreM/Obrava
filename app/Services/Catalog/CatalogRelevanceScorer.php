@@ -139,6 +139,12 @@ final class CatalogRelevanceScorer
         $score += $this->softFilterBonus($product, $category, $brand, $options);
         $score += $matchedGroups * 15;
 
+        // La disponibilidad desempata y ayuda a que el visitante vea primero
+        // lo que se puede despachar; no supera una coincidencia de nombre.
+        if ((int) ($product->stock ?? 0) > 0) {
+            $score += 6;
+        }
+
         if ($product->is_featured) {
             $score += 5;
         }
