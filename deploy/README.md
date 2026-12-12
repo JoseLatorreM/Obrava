@@ -46,6 +46,18 @@ Stack de producción en el VPS de SolucionHost. **Estado: desplegado y operativo
   los archivos quedan con permisos que el worker no puede leer (pasó con los adjuntos de la bandeja).
 - `queue` y `scheduler` corren como UID/GID 33 (`www-data`).
 
+## Capacidad
+
+- **PHP-FPM:** `pm.max_children = 24`, `start_servers = 8`, `min_spare = 4`, `max_spare = 8`, `max_requests = 500`. Dimensionado para picos de catálogo en 4 vCPU / 8 GB; con ~100 MB por worker ocupa ~2,5 GB.
+- **MySQL:** `innodb_buffer_pool_size = 1G` para cachear catálogo, sesiones y caché de Laravel (que viven en la misma base).
+- **Nginx:** sirve imágenes y assets estáticos con caché de 7 días; no pasan por PHP-FPM.
+- Al cambiar el pool o la configuración de MySQL hay que reconstruir la imagen PHP y recrear los contenedores:
+  ```bash
+  cd /opt/obrava
+  docker compose build php
+  docker compose up -d --force-recreate php queue scheduler mysql
+  ```
+
 ## Estructura en el servidor
 
 ```

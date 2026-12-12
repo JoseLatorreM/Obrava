@@ -51,6 +51,8 @@ services:
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
+      # 1 GB para cachear catálogo y sesiones bajo carga (servidor de 8 GB).
+      - --innodb-buffer-pool-size=1G
     environment:
       MYSQL_DATABASE: ${DB_NAME:-obrava}
       MYSQL_USER: ${DB_USER:-obrava}
