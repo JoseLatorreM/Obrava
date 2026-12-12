@@ -68,6 +68,7 @@ return [
         ['pattern' => '\\bdado .*llantas|\\bdado ', 'code' => 'D01-F10'],
         ['pattern' => '\\bjgo dados|juego de dados', 'code' => 'D01-F10'],
         ['pattern' => '\\btacometro|cuenta revoluciones', 'code' => 'D31'],
+        ['pattern' => '\\bmitutoyo\\b', 'code' => 'D31'],
         ['pattern' => '\\btrazador altura|\\bcompas\\b', 'code' => 'D31-F13'],
         ['pattern' => '\\bvisualizador|\\bmagnificador|\\breticulo|dispositivo iluminador|\\boptica', 'code' => 'D31'],
         ['pattern' => '\\breceptor laser|\\bautonivel', 'code' => 'D31-F12'],

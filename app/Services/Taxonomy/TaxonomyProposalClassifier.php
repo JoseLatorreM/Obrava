@@ -8,6 +8,7 @@ use App\Models\SupplierImportBatch;
 use App\Models\TaxonomyProposal;
 use App\Services\Ai\Taxonomy\Contracts\TaxonomyInterpreter;
 use App\Services\AuditLogger;
+use App\Support\SearchText;
 use App\Support\TaxonomyV43;
 use App\Support\TaxonomyV43OfferMap;
 use App\Support\TaxonomyV43RecoveryRules;
@@ -18,6 +19,8 @@ use App\Support\TaxonomyV43RecoveryRules;
  */
 final class TaxonomyProposalClassifier
 {
+    private const NON_PRODUCT_PATTERN = '/\b(?:libro|manual de|curso|capacitacion|flete|servicio de|pendon|letrero|tarjeta)\b/';
+
     public function __construct(
         private readonly TaxonomyV43Matcher $matcher,
         private readonly TaxonomyCandidateFinder $finder,
@@ -33,6 +36,10 @@ final class TaxonomyProposalClassifier
     public function preview(Product $product, bool $useAi = true): array
     {
         $product->loadMissing(['brand:id,name', 'offers:id,product_id,category_name']);
+
+        if ($this->isNonProduct($product->name)) {
+            return $this->review('No es un producto de catálogo (libro, curso, servicio o similar).');
+        }
 
         $categories = $this->offerCategories($product);
         $text = $this->productText($product);
@@ -143,7 +150,7 @@ final class TaxonomyProposalClassifier
             }
         }
 
-        $rule = TaxonomyV43RecoveryRules::resolve($product->name, $categories);
+        $rule = TaxonomyV43RecoveryRules::resolve($text, $categories);
 
         if ($rule !== null) {
             $node = TaxonomyV43::byCode($rule);
@@ -215,5 +222,10 @@ final class TaxonomyProposalClassifier
     private function productText(Product $product): string
     {
         return trim($product->name.' '.($product->brand?->name ?? ''));
+    }
+
+    private function isNonProduct(string $name): bool
+    {
+        return (bool) preg_match(self::NON_PRODUCT_PATTERN, SearchText::normalize($name));
     }
 }

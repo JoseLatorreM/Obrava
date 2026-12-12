@@ -52,7 +52,7 @@ final class TaxonomyCandidateFinder
             $scores[$match['code']] = 100;
         }
 
-        $rule = TaxonomyV43RecoveryRules::resolve($productName, $offerCategories);
+        $rule = TaxonomyV43RecoveryRules::resolve($productText, $offerCategories);
 
         if ($rule !== null && TaxonomyV43::byCode($rule) !== null) {
             $scores[$rule] = max($scores[$rule] ?? 0, 95);
