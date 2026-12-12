@@ -87,6 +87,7 @@ function initHomeCatalog() {
         card,
         wrapper: card.closest('[data-card-reveal]') ?? card,
         category: card.dataset.category ?? '',
+        rootCategory: card.dataset.categoryRoot ?? '',
         haystack: normalizeText(card.dataset.search),
     }));
 
@@ -135,9 +136,11 @@ function initHomeCatalog() {
         const term = normalizeText(searchInput.value);
         let visible = 0;
 
-        cards.forEach(({ wrapper, category, haystack }) => {
+        cards.forEach(({ wrapper, category, rootCategory, haystack }) => {
             const matchesText = term === '' || haystack.includes(term);
-            const matchesCategory = activeCategory === 'all' || category === activeCategory;
+            const matchesCategory = activeCategory === 'all'
+                || category === activeCategory
+                || rootCategory === activeCategory;
             const show = matchesText && matchesCategory;
 
             wrapper.hidden = !show;
@@ -167,6 +170,107 @@ function initHomeCatalog() {
 
     chips.forEach((chip) => {
         chip.addEventListener('click', () => setCategory(chip.dataset.categoryFilter ?? 'all'));
+    });
+
+    // Subcategorías de cada área: se abren con hover en escritorio y con
+    // clic/teclado en cualquier dispositivo (el hover no existe en táctil).
+    const categoryMenus = Array.from(root.querySelectorAll('[data-category-menu]'));
+    const hoverCapable = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+    // Mantiene el panel dentro del viewport en pantallas angostas.
+    const positionMenu = (menu) => {
+        const trigger = menu.querySelector('[data-category-menu-trigger]');
+        const panel = menu.querySelector('[data-category-menu-panel]');
+
+        if (! trigger || ! panel) {
+            return;
+        }
+
+        const margin = 16;
+        const width = Math.min(256, window.innerWidth - margin * 2);
+        const triggerRect = trigger.getBoundingClientRect();
+        const left = Math.max(margin, Math.min(triggerRect.left, window.innerWidth - margin - width));
+
+        panel.style.width = `${width}px`;
+        panel.style.left = `${left - triggerRect.left}px`;
+    };
+
+    const setMenuOpen = (menu, open) => {
+        const trigger = menu.querySelector('[data-category-menu-trigger]');
+        const panel = menu.querySelector('[data-category-menu-panel]');
+
+        if (! trigger || ! panel) {
+            return;
+        }
+
+        if (open) {
+            positionMenu(menu);
+        }
+
+        panel.hidden = ! open;
+        trigger.setAttribute('aria-expanded', String(open));
+    };
+
+    const closeCategoryMenus = (keep = null) => {
+        categoryMenus.forEach((menu) => {
+            if (menu !== keep) {
+                setMenuOpen(menu, false);
+            }
+        });
+    };
+
+    categoryMenus.forEach((menu) => {
+        const trigger = menu.querySelector('[data-category-menu-trigger]');
+        const panel = menu.querySelector('[data-category-menu-panel]');
+
+        if (! trigger || ! panel) {
+            return;
+        }
+
+        trigger.addEventListener('click', () => {
+            closeCategoryMenus(menu);
+            setMenuOpen(menu, true);
+        });
+
+        if (hoverCapable.matches) {
+            menu.addEventListener('pointerenter', () => {
+                closeCategoryMenus(menu);
+                setMenuOpen(menu, true);
+            });
+
+            menu.addEventListener('pointerleave', () => setMenuOpen(menu, false));
+        }
+
+        menu.addEventListener('focusout', (event) => {
+            if (! menu.contains(event.relatedTarget)) {
+                setMenuOpen(menu, false);
+            }
+        });
+
+        menu.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && ! panel.hidden) {
+                setMenuOpen(menu, false);
+                trigger.focus();
+            }
+        });
+    });
+
+    document.addEventListener('click', (event) => {
+        categoryMenus.forEach((menu) => {
+            if (! menu.contains(event.target)) {
+                setMenuOpen(menu, false);
+            }
+        });
+    });
+
+    window.addEventListener('resize', () => {
+        categoryMenus.forEach((menu) => {
+            const panel = menu.querySelector('[data-category-menu-panel]');
+
+            if (panel && ! panel.hidden) {
+                positionMenu(menu);
+            }
+        });
     });
 
     searchInput.addEventListener('input', () => applyFilters());

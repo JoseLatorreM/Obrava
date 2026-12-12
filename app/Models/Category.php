@@ -81,6 +81,20 @@ class Category extends Model
             ->preventOverwrite();
     }
 
+    /**
+     * Categoría raíz de la rama (área V4.3) a la que pertenece esta categoría.
+     */
+    public function root(): ?self
+    {
+        $category = $this;
+
+        while ($category->parent !== null) {
+            $category = $category->parent;
+        }
+
+        return $category;
+    }
+
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_id');

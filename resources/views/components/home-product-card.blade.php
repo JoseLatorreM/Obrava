@@ -4,6 +4,7 @@
     $code = $product->obrava_sku ?: $product->sku;
     $categoryName = $product->category?->name ?? 'Catálogo';
     $categorySlug = $product->category?->slug ?? '';
+    $rootCategorySlug = $product->category?->root()?->slug ?? '';
     $unit = $product->unit ?: 'unidad';
     $quoteUrl = route('rfq.public.create', ['producto' => trim($code.' - '.$product->name)]);
     $imageUrl = $product->primaryImageUrl();
@@ -12,6 +13,7 @@
 
 <article data-product-card
          data-category="{{ $categorySlug }}"
+         data-category-root="{{ $rootCategorySlug }}"
          data-search="{{ $product->name.' '.$code.' '.$categoryName.' '.($product->mpn ?? '') }}"
          class="ob-product-card group flex h-full flex-col overflow-hidden rounded-xl border border-obrava-linea bg-white">
     <div class="ob-card-visual relative flex aspect-[4/3] items-center justify-center overflow-hidden border-b border-obrava-linea/70 bg-[#edf1f6]">

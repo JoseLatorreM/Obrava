@@ -1,8 +1,9 @@
 {{-- Catálogo de la home: búsqueda, filtros por categoría y conteo. --}}
 @php
-    // Los productos viven en hojas; el filtro de la home agrupa por raíz.
+    // Los productos viven en familias/subcategorías; el filtro de la home
+    // agrupa por área raíz para que los chips coincidan con la tarjeta.
     $visibleByCategory = $products
-        ->groupBy(fn ($product) => $product->category?->parent_id ?? $product->category_id)
+        ->groupBy(fn ($product) => $product->category?->root()?->id)
         ->map->count();
     $visibleTotal = $products->count();
     $hasMore = $catalogTotal > $visibleTotal;
@@ -58,15 +59,60 @@
                 </button>
 
                 @foreach ($categories as $category)
-                    <button type="button"
-                            data-category-filter="{{ $category->slug }}"
-                            aria-pressed="false"
-                            class="ob-filter-chip inline-flex min-h-9 items-center gap-2 rounded-full border border-obrava-linea bg-white px-3.5 py-1.5 text-xs font-bold text-obrava-azul transition-colors hover:border-obrava-azul">
-                        {{ $category->name }}
-                        <span class="ob-filter-count inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-obrava-superficie px-1.5 text-[10px] font-bold text-obrava-acero">
-                            {{ $visibleByCategory[$category->id] ?? 0 }}
-                        </span>
-                    </button>
+                    @php($subcategories = $category->children)
+                    <div class="relative" data-category-menu>
+                        <button type="button"
+                                data-category-filter="{{ $category->slug }}"
+                                data-category-menu-trigger
+                                aria-pressed="false"
+                                @if ($subcategories->isNotEmpty())
+                                    aria-haspopup="true"
+                                    aria-expanded="false"
+                                    aria-controls="category-menu-{{ $category->id }}"
+                                @endif
+                                class="ob-filter-chip inline-flex min-h-9 items-center gap-2 rounded-full border border-obrava-linea bg-white px-3.5 py-1.5 text-xs font-bold text-obrava-azul transition-colors hover:border-obrava-azul focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obrava-azul">
+                            {{ $category->name }}
+                            <span class="ob-filter-count inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-obrava-superficie px-1.5 text-[10px] font-bold text-obrava-acero">
+                                {{ $visibleByCategory[$category->id] ?? 0 }}
+                            </span>
+                            @if ($subcategories->isNotEmpty())
+                                <svg data-category-menu-chevron class="h-3 w-3 shrink-0 text-current transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                                    <path d="m6 9 6 6 6-6"/>
+                                </svg>
+                            @endif
+                        </button>
+
+                        @if ($subcategories->isNotEmpty())
+                            <div id="category-menu-{{ $category->id }}"
+                                 data-category-menu-panel
+                                 hidden
+                                 class="absolute left-0 top-full z-30 w-64 max-w-[calc(100vw-3rem)] pt-2">
+                                {{-- El padding superior mantiene abierto el panel al bajar el mouse. --}}
+                                <div class="overflow-hidden rounded-lg border border-obrava-linea bg-white shadow-[0_18px_40px_rgba(11,31,59,0.16)]">
+                                    <p class="border-b border-obrava-linea bg-obrava-superficie px-4 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-obrava-acero">
+                                        Explorar {{ $category->name }}
+                                    </p>
+                                    <ul class="py-1.5">
+                                        @foreach ($subcategories as $subcategory)
+                                            <li>
+                                                <a href="{{ route('categoria.show', $subcategory->slug) }}"
+                                                   class="group flex items-center justify-between gap-3 px-4 py-2 text-sm font-semibold text-obrava-azul transition-colors hover:bg-obrava-superficie hover:text-obrava-azul-800">
+                                                    {{ $subcategory->name }}
+                                                    <svg class="h-3.5 w-3.5 shrink-0 text-obrava-acero transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-obrava-azul" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                        <path d="M5 12h14m-5-5 5 5-5 5"/>
+                                                    </svg>
+                                                </a>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                    <a href="{{ route('categoria.show', $category->slug) }}"
+                                       class="block border-t border-obrava-linea px-4 py-2.5 text-xs font-extrabold text-obrava-azul transition-colors hover:bg-obrava-superficie">
+                                        Ver todo {{ $category->name }}
+                                    </a>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
                 @endforeach
             </div>
         </div>

@@ -20,6 +20,7 @@ class HomeController extends Controller
             ->whereNull('parent_id')
             ->where('is_active', true)
             ->whereIn('slug', TaxonomyV43::rootSlugs())
+            ->with(['children' => fn ($q) => $q->where('is_active', true)])
             ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
             ->orderBy('sort_order')
             ->limit(8)
@@ -27,7 +28,7 @@ class HomeController extends Controller
 
         $products = Product::query()
             ->where('is_active', true)
-            ->with(['category', 'images'])
+            ->with(['category.parent.parent', 'images'])
             ->orderByDesc('is_featured')
             ->orderBy('name')
             ->limit(24)
