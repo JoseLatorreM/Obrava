@@ -95,8 +95,13 @@ class FindProductImagesCommand extends Command
             }
 
             $top = $result['items'][0] ?? null;
+            $coverage = (int) ($top['coverage'] ?? 0);
+            $trusted = $top !== null && (
+                $top['score'] >= $minScore
+                || ($coverage >= 100 && (($top['brand_match'] ?? false) || ($top['core_match'] ?? false)))
+            );
 
-            if ($top === null || $top['score'] < $minScore) {
+            if (! $trusted) {
                 $notFound++;
                 $this->writeReportRow($report, $product, $top, 'sin_candidato_confiable');
                 $this->line('  Sin candidato sobre '.$minScore.' puntos.');

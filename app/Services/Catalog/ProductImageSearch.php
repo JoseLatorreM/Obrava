@@ -2,6 +2,7 @@
 
 namespace App\Services\Catalog;
 
+use App\Models\Brand;
 use App\Models\Product;
 use App\Support\SearchText;
 use Illuminate\Support\Facades\Http;
@@ -17,8 +18,11 @@ final class ProductImageSearch
 
     private const MAX_RESULTS = 20;
 
+    /** @var list<string>|null */
+    private static ?array $knownBrands = null;
+
     /**
-     * @return array{blocked: bool, items: list<array{image: string, page: string, title: string, score: int}>}
+     * @return array{blocked: bool, items: list<array{image: string, page: string, title: string, score: int, coverage: int, brand_match: bool, core_match: bool}>}
      */
     public function candidates(Product $product, int $limit = 8): array
     {
@@ -46,7 +50,11 @@ final class ProductImageSearch
                 continue;
             }
 
-            $candidate['score'] = $this->score($product, $candidate);
+            $result = $this->score($product, $candidate);
+            $candidate['score'] = $result['score'];
+            $candidate['coverage'] = $result['coverage'];
+            $candidate['brand_match'] = $result['brand_match'];
+            $candidate['core_match'] = $result['core_match'];
             $scored[] = $candidate;
         }
 
@@ -109,8 +117,9 @@ final class ProductImageSearch
 
     /**
      * @param  array{image: string, page: string, title: string}  $candidate
+     * @return array{score: int, coverage: int, brand_match: bool, core_match: bool}
      */
-    private function score(Product $product, array $candidate): int
+    private function score(Product $product, array $candidate): array
     {
         $haystack = $this->normalize($candidate['title'].' '.$candidate['page'].' '.$candidate['image']);
         $brand = $this->normalize($this->brandHint($product));
@@ -119,12 +128,15 @@ final class ProductImageSearch
         $coreName = $this->coreName((string) $product->name);
 
         $score = 0;
+        $coverage = 0;
+        $brandMatch = $brand !== '' && str_contains($haystack, $brand);
+        $coreMatch = $coreName !== '' && str_contains($haystack, $coreName);
 
         if ($mpn !== '' && str_contains($haystack, $mpn)) {
             $score += 50;
         }
 
-        if ($brand !== '' && str_contains($haystack, $brand)) {
+        if ($brandMatch) {
             $score += 20;
         }
 
@@ -139,6 +151,7 @@ final class ProductImageSearch
                 }
             }
 
+            $coverage = (int) round(100 * $hits / count($tokens));
             $score += (int) round(25 * $hits / count($tokens));
         }
 
@@ -148,7 +161,7 @@ final class ProductImageSearch
 
         // El título de la ficha suele omitir la talla o el sufijo entre
         // guiones; comparar el nombre base evita perder coincidencias buenas.
-        if ($coreName !== '' && str_contains($haystack, $coreName)) {
+        if ($coreMatch) {
             $score += 15;
         }
 
@@ -162,7 +175,12 @@ final class ProductImageSearch
             $score += 10;
         }
 
-        return min(100, $score);
+        return [
+            'score' => min(100, $score),
+            'coverage' => $coverage,
+            'brand_match' => $brandMatch,
+            'core_match' => $coreMatch,
+        ];
     }
 
     private function brandHint(Product $product): string
@@ -171,6 +189,17 @@ final class ProductImageSearch
 
         if ($brand !== '') {
             return $brand;
+        }
+
+        $name = $this->normalize((string) $product->name);
+        self::$knownBrands ??= Brand::query()->pluck('name')->all();
+
+        foreach (self::$knownBrands as $known) {
+            $needle = $this->normalize((string) $known);
+
+            if (mb_strlen($needle) >= 3 && str_contains($name, $needle)) {
+                return (string) $known;
+            }
         }
 
         return trim((string) ($product->offers->first()?->supplier?->name ?? ''));
