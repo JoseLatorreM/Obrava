@@ -75,20 +75,60 @@ class CatalogBrowser extends Component
         $this->resetPage();
     }
 
+    public function selectCategory(?string $slug): void
+    {
+        $this->categorySlug = $slug !== null && $slug !== '' ? $slug : null;
+        $this->resetPage();
+    }
+
+    public function clearSearch(): void
+    {
+        $this->search = '';
+        $this->resetPage();
+    }
+
+    public function clearCategory(): void
+    {
+        $this->categorySlug = null;
+        $this->resetPage();
+    }
+
+    public function clearBrand(): void
+    {
+        $this->brandSlug = null;
+        $this->resetPage();
+    }
+
+    public function clearStock(): void
+    {
+        $this->onlyInStock = false;
+        $this->resetPage();
+    }
+
+    public function activeFilterCount(): int
+    {
+        return (int) ($this->search !== '')
+            + (int) ($this->categorySlug !== null)
+            + (int) ($this->brandSlug !== null)
+            + (int) $this->onlyInStock;
+    }
+
     public function render(): View
     {
         $query = Product::query()
             ->where('is_active', true)
             ->with(['category', 'brand', 'images']);
 
+        $activeCategory = null;
+
         if ($this->fixedCategoryId) {
-            $fixedCategory = Category::query()->find($this->fixedCategoryId);
-            $categoryIds = $fixedCategory?->descendantIds() ?? [$this->fixedCategoryId];
+            $activeCategory = Category::query()->find($this->fixedCategoryId);
+            $categoryIds = $activeCategory?->descendantIds() ?? [$this->fixedCategoryId];
             $query->whereIn('category_id', $categoryIds);
         } elseif ($this->categorySlug) {
-            $category = Category::where('slug', $this->categorySlug)->first();
-            if ($category) {
-                $query->whereIn('category_id', $category->descendantIds());
+            $activeCategory = Category::where('slug', $this->categorySlug)->first();
+            if ($activeCategory) {
+                $query->whereIn('category_id', $activeCategory->descendantIds());
             }
         }
 
@@ -149,11 +189,23 @@ class CatalogBrowser extends Component
             ], request(), dedupeKey: 'search:'.$searchTerm, dedupeSeconds: 300);
         }
 
+        $categories = Category::query()
+            ->whereNull('parent_id')
+            ->where('is_active', true)
+            ->whereIn('slug', TaxonomyV43::rootSlugs())
+            ->with(['children' => fn ($query) => $query->where('is_active', true)])
+            ->orderBy('sort_order')
+            ->get();
+
         return view('livewire.catalog-browser', [
             'products' => $query->paginate(12),
-            'categories' => Category::whereNull('parent_id')->where('is_active', true)->whereIn('slug', TaxonomyV43::rootSlugs())->orderBy('sort_order')->get(),
+            'categories' => $categories,
             'brands' => Brand::orderBy('name')->get(),
             'showPrices' => $showPrices,
+            'activeCategory' => $activeCategory,
+            'activeRootSlug' => $activeCategory?->root()?->slug,
+            'activeBrandName' => $this->brandSlug ? Brand::where('slug', $this->brandSlug)->value('name') : null,
+            'activeFilterCount' => $this->activeFilterCount(),
         ]);
     }
 }
