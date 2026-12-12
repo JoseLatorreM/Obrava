@@ -42,4 +42,8 @@ return [
         'folder' => env('CLOUDINARY_FOLDER', 'obrava/productos'),
     ],
 
+    'serpapi' => [
+        'key' => env('SERPAPI_API_KEY', ''),
+    ],
+
 ];

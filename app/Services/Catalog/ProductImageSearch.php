@@ -15,45 +15,85 @@ use Throwable;
  */
 final class ProductImageSearch
 {
-    private const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0 Safari/537.36';
-
-    private const MAX_RESULTS = 20;
-
     /** @var list<string>|null */
     private static ?array $knownBrands = null;
 
     /**
-     * @return array{blocked: bool, items: list<array{image: string, page: string, title: string, score: int, coverage: int, brand_match: bool, core_match: bool, mpn_match: bool, brand_domain: bool}>}
+     * @return array{blocked: bool, message?: string, items: list<array{image: string, page: string, title: string, score: int, coverage: int, brand_match: bool, core_match: bool, mpn_match: bool, brand_domain: bool}>}
      */
     public function candidates(Product $product, int $limit = 8): array
     {
+        $key = trim((string) config('services.serpapi.key'));
+
+        if ($key === '') {
+            return [
+                'blocked' => true,
+                'message' => 'Falta SERPAPI_API_KEY en el archivo .env.',
+                'items' => [],
+            ];
+        }
+
         $query = $this->query($product);
 
         try {
-            $response = Http::withHeaders([
-                'User-Agent' => self::USER_AGENT,
-                'Accept-Language' => 'es-CL,es;q=0.9,en;q=0.8',
-            ])->timeout(25)->get('https://www.bing.com/images/search', [
+            $response = Http::timeout(30)->get('https://serpapi.com/search.json', [
+                'engine' => 'google_images',
                 'q' => $query,
-                'form' => 'HDRSC2',
+                'api_key' => $key,
+                'google_domain' => 'google.cl',
+                'hl' => 'es',
+                'gl' => 'cl',
+                'num' => 20,
             ]);
         } catch (Throwable $exception) {
             report($exception);
 
-            return ['blocked' => true, 'items' => []];
-        }
-
-        if (in_array($response->status(), [403, 429, 503], true)) {
-            return ['blocked' => true, 'items' => []];
+            return [
+                'blocked' => true,
+                'message' => 'No se pudo conectar con SerpAPI.',
+                'items' => [],
+            ];
         }
 
         if (! $response->successful()) {
+            return [
+                'blocked' => true,
+                'message' => 'SerpAPI respondió HTTP '.$response->status().'.',
+                'items' => [],
+            ];
+        }
+
+        $payload = $response->json();
+
+        if (! is_array($payload)) {
             return ['blocked' => false, 'items' => []];
+        }
+
+        if (isset($payload['error'])) {
+            return [
+                'blocked' => true,
+                'message' => (string) $payload['error'],
+                'items' => [],
+            ];
         }
 
         $scored = [];
 
-        foreach ($this->parse($response->body()) as $candidate) {
+        foreach ((array) ($payload['images_results'] ?? []) as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $candidate = [
+                'image' => trim((string) ($item['original'] ?? '')),
+                'page' => trim((string) ($item['link'] ?? '')),
+                'title' => trim((string) ($item['title'] ?? '')),
+            ];
+
+            if ($candidate['image'] === '' || ! preg_match('#^https?://#i', $candidate['image'])) {
+                continue;
+            }
+
             if ($this->isNoise($candidate)) {
                 continue;
             }
@@ -85,44 +125,6 @@ final class ProductImageSearch
         ], static fn (mixed $value): bool => is_string($value) && trim($value) !== '');
 
         return implode(' ', array_unique(array_map('trim', $parts)));
-    }
-
-    /**
-     * @return list<array{image: string, page: string, title: string}>
-     */
-    private function parse(string $html): array
-    {
-        preg_match_all('/\bm="([^"]+)"/', $html, $matches);
-
-        $items = [];
-        $seen = [];
-
-        foreach ($matches[1] ?? [] as $raw) {
-            $data = json_decode(html_entity_decode($raw, ENT_QUOTES | ENT_HTML5), true);
-
-            if (! is_array($data)) {
-                continue;
-            }
-
-            $image = trim((string) ($data['murl'] ?? ''));
-
-            if ($image === '' || isset($seen[$image]) || ! preg_match('#^https?://#i', $image)) {
-                continue;
-            }
-
-            $seen[$image] = true;
-            $items[] = [
-                'image' => $image,
-                'page' => trim((string) ($data['purl'] ?? '')),
-                'title' => trim((string) ($data['t'] ?? '')),
-            ];
-
-            if (count($items) >= self::MAX_RESULTS) {
-                break;
-            }
-        }
-
-        return $items;
     }
 
     /**

@@ -96,7 +96,7 @@ class FindProductImagesCommand extends Command
 
             if ($result['blocked']) {
                 $blocked = true;
-                $this->warn('Bing bloqueó temporalmente la búsqueda. Detengo el lote.');
+                $this->warn($result['message'] ?? 'La búsqueda se detuvo. Revisa la configuración de SerpAPI.');
                 break;
             }
 
