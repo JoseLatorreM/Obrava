@@ -23,6 +23,7 @@ class PublicRfqController extends Controller
     {
         $prefillText = session()->pull('rfq_prefill_text', '');
         $quotedProduct = $request->query('producto');
+        $quantity = max(1, min(9999, (int) $request->query('cantidad', 1)));
         $source = $request->query('source');
         $source = is_string($source) ? trim($source) : '';
 
@@ -37,6 +38,7 @@ class PublicRfqController extends Controller
 
         return view('rfq.solicitar', [
             'prefillProduct' => $request->query('producto'),
+            'prefillQuantity' => $quantity,
             'prefillText' => is_string($prefillText) ? $prefillText : '',
             'seo' => [
                 'title' => 'Solicitar cotización o requerimiento',

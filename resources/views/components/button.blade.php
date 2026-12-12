@@ -9,7 +9,7 @@
     $base = 'inline-flex items-center justify-center gap-2 font-bold rounded-md transition focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 
     $variants = [
-        'primary' => 'bg-obrava-amarillo text-obrava-azul hover:bg-obrava-amarillo-600 focus:ring-obrava-amarillo',
+        'primary' => 'bg-obrava-amarillo text-obrava-azul hover:bg-obrava-amarillo-600 focus:ring-obrava-azul',
         'secondary' => 'bg-obrava-azul text-white hover:bg-obrava-azul-800 focus:ring-obrava-azul',
         'outline' => 'border-2 border-obrava-azul text-obrava-azul hover:bg-obrava-azul hover:text-white focus:ring-obrava-azul',
         'ghost' => 'text-obrava-azul hover:bg-obrava-niebla focus:ring-obrava-azul',

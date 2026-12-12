@@ -30,7 +30,7 @@
                wire:model="query"
                maxlength="300"
                placeholder="Describe lo que necesitas con tus palabras…"
-               class="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0B1F3B] placeholder-[#64748B] focus:border-[#0B1F3B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F4C542]">
+               class="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0B1F3B] placeholder-[#64748B] focus:border-[#0B1F3B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1F3B]">
         <button type="submit"
                 wire:loading.attr="disabled"
                 wire:target="search"

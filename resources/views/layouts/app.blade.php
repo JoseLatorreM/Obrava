@@ -15,17 +15,28 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('favicon_180.png') }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800|ibm-plex-mono:400,500,600&display=swap" rel="stylesheet" />
+    <link
+        rel="preconnect"
+        href="https://fonts.bunny.net"
+    >
+    <link
+        href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800|ibm-plex-mono:400,500,600&display=swap"
+        rel="stylesheet"
+    />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="min-h-screen flex flex-col bg-obrava-superficie text-obrava-azul">
+<body class="min-h-screen flex flex-col bg-obrava-superficie text-obrava-azul @yield('body_class')">
+    <a href="#contenido-principal"
+       class="sr-only rounded-md bg-obrava-amarillo px-4 py-3 text-sm font-extrabold text-obrava-azul focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100]">
+        Saltar al contenido principal
+    </a>
+
     @include('layouts.partials.navbar')
 
     @if (session('status'))
-        <div class="bg-obrava-amarillo-50 border-b border-obrava-amarillo">
+        <div class="bg-obrava-amarillo-50 border-b border-obrava-amarillo" role="status">
             <div class="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8 text-sm font-semibold text-obrava-azul">
                 {{ session('status') }}
             </div>
@@ -33,14 +44,14 @@
     @endif
 
     @if (session('error'))
-        <div class="bg-red-50 border-b border-red-200">
+        <div class="bg-red-50 border-b border-red-200" role="alert">
             <div class="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8 text-sm font-semibold text-red-800">
                 {{ session('error') }}
             </div>
         </div>
     @endif
 
-    <main class="flex-1">
+    <main id="contenido-principal" tabindex="-1" class="flex-1">
         @yield('content')
     </main>
 

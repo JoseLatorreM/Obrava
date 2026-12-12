@@ -22,7 +22,7 @@
 
             <div class="lg:col-span-2 space-y-6">
                 @if ($errors->any())
-                    <div class="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                    <div class="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
                         <p class="font-bold mb-1">Revisa los siguientes campos:</p>
                         <ul class="list-disc pl-5 space-y-0.5">
                             @foreach ($errors->all() as $error)
@@ -37,36 +37,39 @@
 
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label class="block text-xs font-bold text-obrava-azul mb-1">Nombre de contacto *</label>
-                            <input type="text" name="customer_name" required value="{{ old('customer_name', $company->contact_name ?? $user?->name) }}"
+                            <label for="customer_name" class="block text-xs font-bold text-obrava-azul mb-1">Nombre de contacto *</label>
+                            <input type="text" id="customer_name" name="customer_name" aria-invalid="{{ $errors->has('customer_name') ? 'true' : 'false' }}" aria-describedby="customer_name_error" required value="{{ old('customer_name', $company->contact_name ?? $user?->name) }}"
                                    class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                            <x-field-error name="customer_name" />
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-obrava-azul mb-1">Correo electrónico *</label>
-                            <input type="email" name="customer_email" required value="{{ old('customer_email', $company->contact_email ?? $user?->email) }}"
+                            <label for="customer_email" class="block text-xs font-bold text-obrava-azul mb-1">Correo electrónico *</label>
+                            <input type="email" id="customer_email" name="customer_email" aria-invalid="{{ $errors->has('customer_email') ? 'true' : 'false' }}" aria-describedby="customer_email_error" required value="{{ old('customer_email', $company->contact_email ?? $user?->email) }}"
                                    class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                            <x-field-error name="customer_email" />
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-obrava-azul mb-1">Teléfono *</label>
-                            <input type="text" name="customer_phone" required value="{{ old('customer_phone', $company->contact_phone ?? $user?->phone) }}"
+                            <label for="customer_phone" class="block text-xs font-bold text-obrava-azul mb-1">Teléfono *</label>
+                            <input type="text" id="customer_phone" name="customer_phone" aria-invalid="{{ $errors->has('customer_phone') ? 'true' : 'false' }}" aria-describedby="customer_phone_error" required value="{{ old('customer_phone', $company->contact_phone ?? $user?->phone) }}"
                                    class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                            <x-field-error name="customer_phone" />
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-obrava-azul mb-1">RUT empresa</label>
-                            <input type="text" value="{{ $company->rut_display }}" readonly
+                            <label for="rut_display" class="block text-xs font-bold text-obrava-azul mb-1">RUT empresa</label>
+                            <input id="rut_display" type="text" value="{{ $company->rut_display }}" readonly
                                    class="w-full rounded-md border border-obrava-linea bg-obrava-niebla px-3 py-2 text-sm text-obrava-gris">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2 border-t border-obrava-linea">
                         <div>
-                            <label class="block text-xs font-bold text-obrava-azul mb-1">Razón social</label>
-                            <input type="text" value="{{ $company->business_name }}" readonly
+                            <label for="business_name" class="block text-xs font-bold text-obrava-azul mb-1">Razón social</label>
+                            <input id="business_name" type="text" value="{{ $company->business_name }}" readonly
                                    class="w-full rounded-md border border-obrava-linea bg-obrava-niebla px-3 py-2 text-sm text-obrava-gris">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-obrava-azul mb-1">Giro</label>
-                            <input type="text" value="{{ $company->business_activity }}" readonly
+                            <label for="business_activity" class="block text-xs font-bold text-obrava-azul mb-1">Giro</label>
+                            <input id="business_activity" type="text" value="{{ $company->business_activity }}" readonly
                                    class="w-full rounded-md border border-obrava-linea bg-obrava-niebla px-3 py-2 text-sm text-obrava-gris">
                         </div>
                     </div>
@@ -94,26 +97,30 @@
 
                     <div x-show="deliveryMethod === 'despacho'" x-cloak class="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2">
                         <div>
-                            <label class="block text-xs font-bold text-obrava-azul mb-1">Región *</label>
-                            <input type="text" name="region" value="{{ old('region') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                            <label for="region" class="block text-xs font-bold text-obrava-azul mb-1">Región *</label>
+                            <input type="text" id="region" name="region" aria-invalid="{{ $errors->has('region') ? 'true' : 'false' }}" aria-describedby="region_error" value="{{ old('region') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                            <x-field-error name="region" />
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-obrava-azul mb-1">Comuna *</label>
-                            <input type="text" name="commune" value="{{ old('commune') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                            <label for="commune" class="block text-xs font-bold text-obrava-azul mb-1">Comuna *</label>
+                            <input type="text" id="commune" name="commune" aria-invalid="{{ $errors->has('commune') ? 'true' : 'false' }}" aria-describedby="commune_error" value="{{ old('commune') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                            <x-field-error name="commune" />
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-obrava-azul mb-1">Calle *</label>
-                            <input type="text" name="street" value="{{ old('street') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                            <label for="street" class="block text-xs font-bold text-obrava-azul mb-1">Calle *</label>
+                            <input type="text" id="street" name="street" aria-invalid="{{ $errors->has('street') ? 'true' : 'false' }}" aria-describedby="street_error" value="{{ old('street') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                            <x-field-error name="street" />
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-obrava-azul mb-1">Número *</label>
-                            <input type="text" name="number" value="{{ old('number') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                            <label for="number" class="block text-xs font-bold text-obrava-azul mb-1">Número *</label>
+                            <input type="text" id="number" name="number" aria-invalid="{{ $errors->has('number') ? 'true' : 'false' }}" aria-describedby="number_error" value="{{ old('number') }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
+                            <x-field-error name="number" />
                         </div>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Notas de entrega</label>
-                        <textarea name="notes" rows="2" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">{{ old('notes') }}</textarea>
+                        <label for="notes" class="block text-xs font-bold text-obrava-azul mb-1">Notas de entrega</label>
+                        <textarea id="notes" name="notes" rows="2" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">{{ old('notes') }}</textarea>
                     </div>
                 </div>
             </div>

@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\BrandCopy;
 use App\Support\StructuredData;
 use App\Support\TaxonomyV43;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 
 class HomeController extends Controller
 {
@@ -20,10 +23,7 @@ class HomeController extends Controller
             ->whereNull('parent_id')
             ->where('is_active', true)
             ->whereIn('slug', TaxonomyV43::rootSlugs())
-            ->with(['children' => fn ($q) => $q->where('is_active', true)])
-            ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
             ->orderBy('sort_order')
-            ->limit(8)
             ->get();
 
         $products = Product::query()
@@ -31,11 +31,13 @@ class HomeController extends Controller
             ->with(['category.parent.parent', 'images'])
             ->orderByDesc('is_featured')
             ->orderBy('name')
-            ->limit(24)
+            ->limit(12)
             ->get();
 
         return view('inicio.inicio', [
             'categories' => $categories,
+            'categoryProductCounts' => $this->productCountsByRoot(),
+            'brands' => $this->featuredBrands(),
             'products' => $products,
             'catalogTotal' => Product::query()->where('is_active', true)->count(),
             'seo' => [
@@ -48,5 +50,48 @@ class HomeController extends Controller
                 ],
             ],
         ]);
+    }
+
+    /**
+     * Marcas con copy propio y productos activos. El contenido editorial ya
+     * existe en `resources/data/marcas.php`; solo se listan marcas reales.
+     *
+     * @return Collection<int, Brand>
+     */
+    private function featuredBrands(): Collection
+    {
+        return Brand::query()
+            ->withCount(['products' => fn ($query) => $query->where('is_active', true)])
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (Brand $brand): bool => $brand->products_count > 0 && BrandCopy::for($brand->slug) !== null)
+            ->take(15)
+            ->values();
+    }
+
+    /**
+     * Productos activos por área raíz. Una sola lectura de categorías y otra
+     * de productos, para no consultar por cada una de las 15 áreas V4.3.
+     *
+     * @return array<int, int>
+     */
+    private function productCountsByRoot(): array
+    {
+        $parents = Category::query()->pluck('parent_id', 'id');
+
+        $rootFor = static function (int $id) use ($parents): int {
+            while (($parent = $parents[$id] ?? null) !== null) {
+                $id = (int) $parent;
+            }
+
+            return $id;
+        };
+
+        return Product::query()
+            ->where('is_active', true)
+            ->whereNotNull('category_id')
+            ->pluck('category_id')
+            ->countBy(static fn ($id): int => $rootFor((int) $id))
+            ->all();
     }
 }

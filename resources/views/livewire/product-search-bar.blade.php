@@ -1,20 +1,31 @@
 <div class="relative w-full" x-data="{ open: true }" @click.outside="open = false">
     <form wire:submit="goToSearch" class="flex items-center rounded-[9px] bg-white text-obrava-azul px-3.5 py-2 gap-2.5">
-        <svg class="h-5 w-5 text-obrava-acero shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <svg class="hidden h-5 w-5 text-obrava-acero shrink-0 sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <circle cx="10.5" cy="10.5" r="6.5"/>
             <path d="m16 16 5 5"/>
         </svg>
         <input type="search"
                wire:model.live.debounce.500ms="query"
                @focus="open = true"
-               placeholder="¿Qué necesitas? Busca por código, marca o especificación"
+               placeholder="Buscar producto o código"
                aria-label="Buscar productos"
-               class="w-full min-w-0 bg-transparent text-sm text-obrava-azul placeholder:text-obrava-acero focus:outline-none">
+               class="w-full min-w-0 bg-transparent text-sm text-obrava-azul placeholder:text-obrava-acero focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obrava-azul">
         <button type="submit"
-                class="text-xs font-extrabold text-obrava-azul hover:underline shrink-0 px-2 py-1 cursor-pointer">
-            Buscar
+                aria-label="Buscar productos"
+                class="text-xs font-extrabold text-obrava-azul hover:underline shrink-0 inline-flex items-center justify-center px-2 py-1 cursor-pointer">
+            <svg class="h-4 w-4 sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5"/>
+                <path d="m16 16 5 5"/>
+            </svg>
+            <span class="hidden sm:inline">Buscar</span>
         </button>
     </form>
+
+    @if (trim($query) !== '')
+        <p class="sr-only" role="status">
+            {{ $results->count() }} {{ $results->count() === 1 ? 'resultado' : 'resultados' }} para {{ $query }}.
+        </p>
+    @endif
 
     @if ($results->isNotEmpty())
         <div x-show="open"

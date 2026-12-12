@@ -16,7 +16,7 @@
             @csrf
 
             @if ($errors->any())
-                <div class="rounded-[8px] border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                <div class="rounded-[8px] border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
                     <p class="font-bold mb-1">Revisa los siguientes datos:</p>
                     <ul class="list-disc pl-5 space-y-0.5">
                         @foreach ($errors->all() as $error)
@@ -30,19 +30,22 @@
                 <h2 class="text-lg font-extrabold text-obrava-azul">1. Identificación tributaria de la empresa</h2>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">RUT Empresa *</label>
-                        <input type="text" name="rut" required value="{{ old('rut') }}" placeholder="76.123.456-0"
+                        <label for="rut" class="block text-xs font-bold text-obrava-azul mb-1">RUT Empresa *</label>
+                        <input type="text" id="rut" name="rut" aria-invalid="{{ $errors->has('rut') ? 'true' : 'false' }}" aria-describedby="rut_error" required value="{{ old('rut') }}" placeholder="76.123.456-0"
                                class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm font-mono">
+                        <x-field-error name="rut" />
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Razón social *</label>
-                        <input type="text" name="business_name" required value="{{ old('business_name') }}"
+                        <label for="business_name" class="block text-xs font-bold text-obrava-azul mb-1">Razón social *</label>
+                        <input type="text" id="business_name" name="business_name" aria-invalid="{{ $errors->has('business_name') ? 'true' : 'false' }}" aria-describedby="business_name_error" required value="{{ old('business_name') }}"
                                class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">
+                        <x-field-error name="business_name" />
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Giro comercial *</label>
-                        <input type="text" name="business_activity" required value="{{ old('business_activity') }}" placeholder="Construcción, ingeniería, manufactura, servicios..."
+                        <label for="business_activity" class="block text-xs font-bold text-obrava-azul mb-1">Giro comercial *</label>
+                        <input type="text" id="business_activity" name="business_activity" aria-invalid="{{ $errors->has('business_activity') ? 'true' : 'false' }}" aria-describedby="business_activity_error" required value="{{ old('business_activity') }}" placeholder="Construcción, ingeniería, manufactura, servicios..."
                                class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">
+                        <x-field-error name="business_activity" />
                     </div>
                 </div>
             </div>
@@ -51,24 +54,28 @@
                 <h2 class="text-lg font-extrabold text-obrava-azul">2. Representante / Administrador de cuenta</h2>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Nombre completo *</label>
-                        <input type="text" name="contact_name" required value="{{ old('contact_name') }}"
+                        <label for="contact_name" class="block text-xs font-bold text-obrava-azul mb-1">Nombre completo *</label>
+                        <input type="text" id="contact_name" name="contact_name" aria-invalid="{{ $errors->has('contact_name') ? 'true' : 'false' }}" aria-describedby="contact_name_error" required value="{{ old('contact_name') }}"
                                class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">
+                        <x-field-error name="contact_name" />
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Cargo *</label>
-                        <input type="text" name="contact_position" required value="{{ old('contact_position') }}" placeholder="Jefe de Compras / Bodega / Gerencia"
+                        <label for="contact_position" class="block text-xs font-bold text-obrava-azul mb-1">Cargo *</label>
+                        <input type="text" id="contact_position" name="contact_position" aria-invalid="{{ $errors->has('contact_position') ? 'true' : 'false' }}" aria-describedby="contact_position_error" required value="{{ old('contact_position') }}" placeholder="Jefe de Compras / Bodega / Gerencia"
                                class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">
+                        <x-field-error name="contact_position" />
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Correo corporativo *</label>
-                        <input type="email" name="contact_email" required value="{{ old('contact_email') }}"
+                        <label for="contact_email" class="block text-xs font-bold text-obrava-azul mb-1">Correo corporativo *</label>
+                        <input type="email" id="contact_email" name="contact_email" aria-invalid="{{ $errors->has('contact_email') ? 'true' : 'false' }}" aria-describedby="contact_email_error" required value="{{ old('contact_email') }}"
                                class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">
+                        <x-field-error name="contact_email" />
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Teléfono *</label>
-                        <input type="text" name="contact_phone" required value="{{ old('contact_phone') }}" placeholder="+56 9 ..."
+                        <label for="contact_phone" class="block text-xs font-bold text-obrava-azul mb-1">Teléfono *</label>
+                        <input type="text" id="contact_phone" name="contact_phone" aria-invalid="{{ $errors->has('contact_phone') ? 'true' : 'false' }}" aria-describedby="contact_phone_error" required value="{{ old('contact_phone') }}" placeholder="+56 9 ..."
                                class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">
+                        <x-field-error name="contact_phone" />
                     </div>
                 </div>
             </div>
@@ -77,26 +84,30 @@
                 <h2 class="text-lg font-extrabold text-obrava-azul">3. Dirección de facturación y despacho</h2>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Región *</label>
-                        <select name="region" class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm bg-white">
+                        <label for="region" class="block text-xs font-bold text-obrava-azul mb-1">Región *</label>
+                        <select id="region" name="region" aria-invalid="{{ $errors->has('region') ? 'true' : 'false' }}" aria-describedby="region_error" class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm bg-white">
                             <option value="RM" @selected(old('region', 'RM') === 'RM')>Región Metropolitana (RM)</option>
                             <option value="OTRA" @selected(old('region') === 'OTRA')>Otra región (cobertura sujeta a evaluación)</option>
                         </select>
+                        <x-field-error name="region" />
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Comuna *</label>
-                        <input type="text" name="commune" required value="{{ old('commune') }}"
+                        <label for="commune" class="block text-xs font-bold text-obrava-azul mb-1">Comuna *</label>
+                        <input type="text" id="commune" name="commune" aria-invalid="{{ $errors->has('commune') ? 'true' : 'false' }}" aria-describedby="commune_error" required value="{{ old('commune') }}"
                                class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">
+                        <x-field-error name="commune" />
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Dirección de facturación *</label>
-                        <input type="text" name="billing_address" required value="{{ old('billing_address') }}"
+                        <label for="billing_address" class="block text-xs font-bold text-obrava-azul mb-1">Dirección de facturación *</label>
+                        <input type="text" id="billing_address" name="billing_address" aria-invalid="{{ $errors->has('billing_address') ? 'true' : 'false' }}" aria-describedby="billing_address_error" required value="{{ old('billing_address') }}"
                                class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">
+                        <x-field-error name="billing_address" />
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Dirección de despacho principal (opcional)</label>
-                        <input type="text" name="dispatch_address" value="{{ old('dispatch_address') }}" placeholder="Si es distinta a facturación (ej. obra o bodega)"
+                        <label for="dispatch_address" class="block text-xs font-bold text-obrava-azul mb-1">Dirección de despacho principal (opcional)</label>
+                        <input type="text" id="dispatch_address" name="dispatch_address" aria-invalid="{{ $errors->has('dispatch_address') ? 'true' : 'false' }}" aria-describedby="dispatch_address_error" value="{{ old('dispatch_address') }}" placeholder="Si es distinta a facturación (ej. obra o bodega)"
                                class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">
+                        <x-field-error name="dispatch_address" />
                     </div>
                 </div>
             </div>
@@ -105,12 +116,14 @@
                 <h2 class="text-lg font-extrabold text-obrava-azul">4. Clave de acceso</h2>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Contraseña *</label>
-                        <input type="password" name="password" required class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">
+                        <label for="password" class="block text-xs font-bold text-obrava-azul mb-1">Contraseña *</label>
+                        <input type="password" id="password" name="password" aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}" aria-describedby="password_error" required class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">
+                        <x-field-error name="password" />
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-obrava-azul mb-1">Confirmar contraseña *</label>
-                        <input type="password" name="password_confirmation" required class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">
+                        <label for="password_confirmation" class="block text-xs font-bold text-obrava-azul mb-1">Confirmar contraseña *</label>
+                        <input type="password" id="password_confirmation" name="password_confirmation" aria-invalid="{{ $errors->has('password_confirmation') ? 'true' : 'false' }}" aria-describedby="password_confirmation_error" required class="w-full rounded-[8px] border border-obrava-linea px-3.5 py-2.5 text-sm">
+                        <x-field-error name="password_confirmation" />
                     </div>
                 </div>
 
@@ -119,9 +132,10 @@
                 </p>
 
                 <label class="flex items-start gap-2.5 text-xs text-obrava-azul cursor-pointer">
-                    <input type="checkbox" name="terms" value="1" required class="mt-0.5 rounded border-obrava-linea">
+                    <input type="checkbox" id="terms" name="terms" value="1" required aria-invalid="{{ $errors->has('terms') ? 'true' : 'false' }}" aria-describedby="terms_error" class="mt-0.5 rounded border-obrava-linea">
                     <span>Acepto los <a href="{{ route('legal.terminos') }}" target="_blank" class="underline font-bold">términos y condiciones</a> y la <a href="{{ route('legal.politicas') }}" target="_blank" class="underline font-bold">política de privacidad</a> de OBRAVA.CL.</span>
                 </label>
+                <x-field-error name="terms" />
             </div>
 
             <div class="pt-2">

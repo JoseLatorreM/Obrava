@@ -9,15 +9,12 @@
     $specifications = $sheet['specifications'] ?? [];
     $documents = $sheet['documents'] ?? [];
     $productCode = trim((string) ($product->obrava_sku ?: $product->sku));
-    $quoteUrl = route('rfq.public.create', [
-        'producto' => trim($productCode.' - '.$product->name),
-        'source' => 'ficha',
-    ]);
+    $quoteProduct = trim($productCode.' - '.$product->name);
 @endphp
 
 @section('content')
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-        <nav class="text-xs text-obrava-acero mb-6 flex flex-wrap items-center gap-2">
+        <nav aria-label="Ruta de navegación" class="text-xs text-obrava-acero mb-6 flex flex-wrap items-center gap-2">
             <a href="{{ route('inicio') }}" class="hover:text-obrava-azul">Inicio</a>
             <span>/</span>
             <a href="{{ route('catalogo') }}" class="hover:text-obrava-azul">Catálogo</a>
@@ -97,32 +94,62 @@
                         </div>
                     </dl>
 
-                    <div class="flex flex-wrap gap-3">
-                        <x-button variant="primary" :href="$quoteUrl">Solicitar cotización</x-button>
+                    <div class="space-y-3">
+                        <form method="GET" action="{{ route('rfq.public.create') }}" class="flex flex-wrap items-end gap-3">
+                            <input type="hidden" name="producto" value="{{ $quoteProduct }}">
+                            <input type="hidden" name="source" value="ficha">
 
-                        <x-compare-button :product="$product" />
+                            <div>
+                                <label for="product_quantity" class="block text-xs font-bold text-obrava-azul">Cantidad</label>
+                                <div class="mt-1 flex items-stretch">
+                                    <input id="product_quantity"
+                                           type="number"
+                                           name="cantidad"
+                                           data-quantity-source
+                                           min="1"
+                                           max="9999"
+                                           step="1"
+                                           value="1"
+                                           inputmode="numeric"
+                                           class="h-12 w-24 rounded-l-md border border-r-0 border-obrava-linea bg-white px-3 text-center font-mono text-sm text-obrava-azul focus:border-obrava-azul focus:outline-none focus:ring-2 focus:ring-obrava-azul">
+                                    <span class="inline-flex h-12 items-center rounded-r-md border border-obrava-linea bg-obrava-superficie px-3 text-xs font-semibold text-obrava-acero">
+                                        {{ $product->unit }}
+                                    </span>
+                                </div>
+                            </div>
 
-                        @if ($showPrice && $product->price > 0)
-                            <livewire:add-to-cart-button :product-id="$product->id" />
+                            <x-button type="submit" variant="primary" size="lg">Solicitar cotización</x-button>
+                        </form>
 
-                            @if (auth()->user()?->activeMembership())
-                                <form method="POST" action="{{ route('portal.catalogo.add') }}">
-                                    @csrf
-                                    <input type="hidden" name="product_id" value="{{ $product->id }}">
-                                    <input type="hidden" name="quantity" value="1">
-                                    <x-button type="submit" variant="secondary" size="lg">+ Agregar a requerimiento B2B</x-button>
-                                </form>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <x-compare-button :product="$product" />
+
+                            @if ($showPrice && $product->price > 0)
+                                <livewire:add-to-cart-button :product-id="$product->id" />
+
+                                @if (auth()->user()?->activeMembership())
+                                    <form id="portal-add-form" method="POST" action="{{ route('portal.catalogo.add') }}">
+                                        @csrf
+                                        <input type="hidden" name="product_id" value="{{ $product->id }}">
+                                        <input type="hidden" name="quantity" value="1" data-quantity-target>
+                                        <x-button type="submit" variant="outline" size="lg">+ Agregar a requerimiento B2B</x-button>
+                                    </form>
+                                @endif
                             @endif
-                        @endif
-
-                        @guest
-                            @if (config('obrava.preview.company_registration_enabled', false))
-                                <x-button variant="secondary" :href="route('empresa.registro')">Crear cuenta empresa</x-button>
-                            @else
-                                <x-button variant="secondary" :href="route('contacto')">Solicitar acceso empresa</x-button>
-                            @endif
-                        @endguest
+                        </div>
                     </div>
+
+                    @guest
+                        <p class="text-xs leading-relaxed text-obrava-acero">
+                            @if (config('obrava.preview.company_registration_enabled', false))
+                                ¿Empresa recurrente?
+                                <a href="{{ route('empresa.registro') }}" class="font-bold text-obrava-azul underline decoration-obrava-amarillo decoration-2 underline-offset-4">Crea tu cuenta B2B</a>.
+                            @else
+                                ¿Empresa recurrente?
+                                <a href="{{ route('contacto') }}" class="font-bold text-obrava-azul underline decoration-obrava-amarillo decoration-2 underline-offset-4">Solicita acceso empresa</a>.
+                            @endif
+                        </p>
+                    @endguest
                 </div>
             </div>
         </div>

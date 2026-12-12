@@ -13,15 +13,22 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('favicon_180.png') }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800|ibm-plex-mono:400,500,600&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
 <body class="min-h-full bg-[#F8FAFC] text-[#0B1F3B] antialiased selection:bg-[#F4C542] selection:text-[#0B1F3B]">
-    <div x-data="{ mobileMenuOpen: false }" class="min-h-screen lg:flex">
+    <a href="#contenido-portal"
+       class="sr-only rounded-md bg-[#F4C542] px-4 py-3 text-sm font-extrabold text-[#0B1F3B] focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100]">
+        Saltar al contenido principal
+    </a>
+
+    <div x-data="{ mobileMenuOpen: false, isDesktop: window.matchMedia('(min-width: 1024px)').matches }"
+         x-init="const mq = window.matchMedia('(min-width: 1024px)'); mq.addEventListener('change', (event) => { isDesktop = event.matches; if (event.matches) mobileMenuOpen = false; });"
+         @keydown.escape.window="mobileMenuOpen = false; $nextTick(() => $refs.menuToggle?.focus())"
+         class="min-h-screen lg:flex">
         @include('layouts.partials.portal-sidebar', [
             'company' => $company,
             'membership' => $membership,
@@ -35,7 +42,7 @@
                 'pageSubheading' => $pageSubheading ?? 'Soluciones industriales · Tu aliado de abastecimiento.',
             ])
 
-            <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            <main id="contenido-portal" tabindex="-1" class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
                 @if (session('status'))
                     <div role="status" class="mb-5 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
                         {{ session('status') }}
@@ -69,7 +76,7 @@
                                 </p>
                             </div>
                             <a href="{{ route('portal.cotizador') }}"
-                               class="inline-flex items-center rounded-lg bg-[#F4C542] px-4 py-2 text-xs font-bold text-[#0B1F3B] hover:bg-[#E9B834] focus:outline-none focus:ring-2 focus:ring-[#F4C542]">
+                               class="inline-flex items-center rounded-lg bg-[#F4C542] px-4 py-2 text-xs font-bold text-[#0B1F3B] hover:bg-[#E9B834] focus:outline-none focus:ring-2 focus:ring-white">
                                 Solicitar cotización ahora →
                             </a>
                         </div>

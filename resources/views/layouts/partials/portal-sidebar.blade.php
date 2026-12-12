@@ -25,7 +25,10 @@
 
 <div x-cloak x-show="mobileMenuOpen" @click="mobileMenuOpen = false" class="fixed inset-0 z-30 bg-slate-950/60 lg:hidden"></div>
 
-<aside :class="mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+<aside id="portal-sidebar"
+       :class="mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+       :aria-hidden="(! mobileMenuOpen && ! isDesktop) ? 'true' : 'false'"
+       :inert="(! mobileMenuOpen && ! isDesktop) || null"
        class="fixed inset-y-0 left-0 z-40 flex w-72 shrink-0 flex-col bg-[#0B1F3B] text-white transition-transform duration-200 lg:static">
     {{-- Brand Header --}}
     <div class="flex items-center justify-between border-b border-white/10 px-5 py-4">
@@ -34,7 +37,7 @@
                  alt="OBRAVA.CL — Soluciones industriales"
                  class="h-8 w-auto">
         </a>
-        <button type="button" @click="mobileMenuOpen = false" class="rounded p-1 text-slate-300 hover:text-white lg:hidden" aria-label="Cerrar menú">
+        <button type="button" @click="mobileMenuOpen = false; $nextTick(() => $refs.menuToggle?.focus())" class="rounded p-1 text-slate-300 hover:text-white lg:hidden" aria-label="Cerrar menú">
             ✕
         </button>
     </div>

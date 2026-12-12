@@ -145,4 +145,33 @@
             </article>
         @endforeach
     </div>
+
+    {{-- Controles del carrusel: pausa y selección manual (WCAG 2.2.2). --}}
+    <div class="absolute right-3 top-3 z-20 flex items-center gap-1 rounded-lg border border-white/20 bg-obrava-azul/95 p-1 sm:bottom-6 sm:right-8 sm:top-auto">
+        <button type="button"
+                data-hero-toggle
+                aria-pressed="false"
+                aria-label="Pausar carrusel"
+                class="inline-flex h-11 w-11 items-center justify-center rounded-md text-white transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obrava-amarillo">
+            <svg data-hero-icon-pause class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="7" y="5" width="3.5" height="14" rx="1"/>
+                <rect x="13.5" y="5" width="3.5" height="14" rx="1"/>
+            </svg>
+            <svg data-hero-icon-play class="hidden h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5Z"/>
+            </svg>
+        </button>
+
+        <div class="flex items-center" role="group" aria-label="Seleccionar diapositiva">
+            @foreach ($slides as $index => $slide)
+                <button type="button"
+                        data-hero-dot="{{ $index }}"
+                        aria-label="Ir a la diapositiva {{ $index + 1 }}: {{ $slide['eyebrow'] }}"
+                        aria-current="{{ $index === 0 ? 'true' : 'false' }}"
+                        class="inline-flex h-11 w-11 items-center justify-center {{ $index === 0 ? 'is-active' : '' }}">
+                    <span class="h-1.5 w-5 rounded-full"></span>
+                </button>
+            @endforeach
+        </div>
+    </div>
 </section>

@@ -256,7 +256,7 @@
                           rows="2"
                           maxlength="1000"
                           placeholder="Ej: necesito 20 cascos dieléctricos y 10 pares de guantes anticorte"
-                          class="min-h-[3rem] w-full resize-y rounded-lg border border-obrava-linea bg-obrava-superficie px-3 py-2.5 text-sm text-obrava-azul placeholder-obrava-acero focus:border-obrava-azul focus:bg-white focus:outline-none focus:ring-2 focus:ring-obrava-amarillo"></textarea>
+                          class="min-h-[3rem] w-full resize-y rounded-lg border border-obrava-linea bg-obrava-superficie px-3 py-2.5 text-sm text-obrava-azul placeholder-obrava-acero focus:border-obrava-azul focus:bg-white focus:outline-none focus:ring-2 focus:ring-obrava-azul"></textarea>
                 <button type="submit"
                         wire:loading.attr="disabled"
                         wire:target="send"
@@ -280,8 +280,9 @@
     <button type="button"
             x-ref="launcher"
             x-show="!open"
+            data-bravo-launcher
             @click="open = true; $nextTick(() => $refs.messageInput?.focus())"
-            class="inline-flex cursor-pointer items-center gap-2.5 rounded-full bg-obrava-azul py-2.5 pl-2.5 pr-4 text-white shadow-xl ring-2 ring-obrava-amarillo transition hover:bg-obrava-azul-800"
+            class="ob-bravo-launcher inline-flex cursor-pointer items-center gap-2.5 rounded-full bg-obrava-azul py-2.5 pl-2.5 pr-4 text-white shadow-xl ring-2 ring-obrava-amarillo transition hover:bg-obrava-azul-800 motion-reduce:transition-none"
             aria-label="Abrir chat con BRAVO para cotizar o resolver dudas">
         <img src="{{ asset('images/brand/bravo/Avatar_chat_320.webp') }}"
              alt=""

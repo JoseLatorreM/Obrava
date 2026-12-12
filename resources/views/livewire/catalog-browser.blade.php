@@ -3,11 +3,16 @@
     $isFixedCategory = (bool) $fixedCategoryId;
 @endphp
 
-<div x-data="{ filtersOpen: false }">
+<div x-data="{ filtersOpen: false }"
+     x-effect="document.body.classList.toggle('overflow-hidden', filtersOpen)"
+     @keydown.escape.window="if (filtersOpen) { filtersOpen = false; $nextTick(() => $refs.filtersToggle?.focus()); }">
     {{-- Barra de filtros móvil --}}
     <div class="mb-4 flex items-center justify-between gap-3 lg:hidden">
         <button type="button"
-                @click="filtersOpen = true"
+                x-ref="filtersToggle"
+                @click="filtersOpen = true; $nextTick(() => $refs.filtersSearch?.focus())"
+                :aria-expanded="filtersOpen ? 'true' : 'false'"
+                aria-controls="catalog-filters"
                 class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-obrava-linea bg-white px-4 py-2 text-sm font-extrabold text-obrava-azul shadow-xs transition hover:border-obrava-azul"
                 aria-label="Abrir filtros del catálogo">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -28,18 +33,24 @@
         {{-- Fondo del panel móvil --}}
         <div x-show="filtersOpen"
              x-cloak
-             @click="filtersOpen = false"
+             @click="filtersOpen = false; $nextTick(() => $refs.filtersToggle?.focus())"
              class="fixed inset-0 z-40 bg-obrava-azul/50 lg:hidden"
              aria-hidden="true"></div>
 
         {{-- Panel de filtros --}}
-        <aside :class="filtersOpen
+        <aside id="catalog-filters"
+               x-ref="filtersPanel"
+               :role="filtersOpen ? 'dialog' : 'region'"
+               :aria-modal="filtersOpen ? 'true' : null"
+               aria-labelledby="catalog-filters-title"
+               :class="filtersOpen
                    ? 'fixed inset-y-0 left-0 z-50 w-[min(20rem,90vw)] overflow-y-auto bg-white p-4 shadow-2xl lg:static lg:z-auto lg:w-auto lg:bg-transparent lg:p-0 lg:shadow-none'
                    : 'hidden lg:block'"
+               @keydown.tab="if (filtersOpen) { const focusable = Array.from($el.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=\'-1\'])')).filter((element) => element.offsetParent !== null); if (focusable.length) { const first = focusable[0]; const last = focusable[focusable.length - 1]; if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); } } }"
                class="lg:col-span-1">
             <div class="space-y-5 rounded-lg border border-obrava-linea bg-obrava-niebla p-5">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-sm font-extrabold uppercase tracking-wider text-obrava-azul">Filtros</h2>
+                    <h2 id="catalog-filters-title" class="text-sm font-extrabold uppercase tracking-wider text-obrava-azul">Filtros</h2>
                     <div class="flex items-center gap-2">
                         <button type="button"
                                 wire:click="resetFilters"
@@ -47,7 +58,7 @@
                             Limpiar
                         </button>
                         <button type="button"
-                                @click="filtersOpen = false"
+                                @click="filtersOpen = false; $nextTick(() => $refs.filtersToggle?.focus())"
                                 class="cursor-pointer rounded p-1 text-obrava-gris hover:bg-white hover:text-obrava-azul lg:hidden"
                                 aria-label="Cerrar filtros">
                             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -60,10 +71,11 @@
                 <div>
                     <label for="catalog-filter-search" class="mb-1.5 block text-xs font-bold text-obrava-azul">Buscar en catálogo</label>
                     <input id="catalog-filter-search"
+                           x-ref="filtersSearch"
                            type="search"
                            wire:model.live.debounce.500ms="search"
                            placeholder="Nombre, SKU..."
-                           class="w-full rounded-md border border-obrava-linea bg-white px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none focus:ring-2 focus:ring-obrava-amarillo">
+                           class="w-full rounded-md border border-obrava-linea bg-white px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none focus:ring-2 focus:ring-obrava-azul">
                 </div>
 
                 @if (! $isFixedCategory)
@@ -126,7 +138,7 @@
                     <label for="catalog-filter-brand" class="mb-1.5 block text-xs font-bold text-obrava-azul">Marca</label>
                     <select id="catalog-filter-brand"
                             wire:model.live="brandSlug"
-                            class="w-full rounded-md border border-obrava-linea bg-white px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none focus:ring-2 focus:ring-obrava-amarillo">
+                            class="w-full rounded-md border border-obrava-linea bg-white px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none focus:ring-2 focus:ring-obrava-azul">
                         <option value="">Todas las marcas</option>
                         @foreach ($brands as $brand)
                             <option value="{{ $brand->slug }}">{{ $brand->name }}</option>
@@ -144,7 +156,7 @@
         </aside>
 
         {{-- Resultados --}}
-        <div class="space-y-6 lg:col-span-3">
+        <div class="space-y-6 lg:col-span-3" :inert="filtersOpen || null">
             <div class="flex flex-wrap items-center justify-between gap-4 border-b border-obrava-linea pb-4">
                 <p class="text-sm text-obrava-gris" aria-live="polite">
                     @if ($products->total() > 0)

@@ -19,14 +19,16 @@
                    required
                    autocomplete="email"
                    placeholder="tu@empresa.cl"
-                   class="w-full rounded-lg border border-white/30 bg-white px-3.5 py-2.5 text-sm text-obrava-azul placeholder:text-obrava-acero focus:border-obrava-amarillo focus:outline-none focus:ring-2 focus:ring-obrava-amarillo/40">
+                   aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}"
+                   @if ($errors->has('email')) aria-describedby="{{ $emailId }}_error" @endif
+                   class="w-full rounded-lg border border-white/30 bg-white px-3.5 py-2.5 text-sm text-obrava-azul placeholder:text-obrava-acero focus:border-obrava-azul focus:outline-none focus:ring-2 focus:ring-obrava-azul">
         </div>
 
         <div class="sm:w-56">
             <label for="{{ $segmentId }}" class="sr-only">Área de interés</label>
             <select id="{{ $segmentId }}"
                     name="segment"
-                    class="w-full rounded-lg border border-white/30 bg-white px-3 py-2.5 text-sm text-obrava-azul focus:border-obrava-amarillo focus:outline-none focus:ring-2 focus:ring-obrava-amarillo/40">
+                    class="w-full rounded-lg border border-white/30 bg-white px-3 py-2.5 text-sm text-obrava-azul focus:border-obrava-azul focus:outline-none focus:ring-2 focus:ring-obrava-azul">
                 @foreach ($segments as $slug => $segment)
                     <option value="{{ $slug }}" @selected($selectedSegment === $slug)>{{ $segment['label'] }}</option>
                 @endforeach
@@ -44,7 +46,7 @@
     </p>
 
     @error('email')
-        <p class="mt-2 text-xs font-semibold text-[#FCA5A5]">{{ $message }}</p>
+        <p id="{{ $emailId }}_error" class="mt-2 text-xs font-semibold text-[#FCA5A5]">{{ $message }}</p>
     @enderror
 
     @if ($showStatus && session('newsletter_status'))

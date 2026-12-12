@@ -1,5 +1,5 @@
 {{-- Franja de beneficios B2B --}}
-<section class="border-b border-obrava-linea bg-white" aria-labelledby="beneficios-title">
+<section id="beneficios" class="scroll-mt-36 border-b border-obrava-linea bg-white md:scroll-mt-32" aria-labelledby="beneficios-title">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 id="beneficios-title" class="sr-only">Beneficios de abastecer con OBRAVA.CL</h2>
 
@@ -14,7 +14,8 @@
                 <div>
                     <h3 class="text-sm font-extrabold text-obrava-azul">Un solo punto de abastecimiento</h3>
                     <p class="mt-1 text-xs leading-relaxed text-obrava-acero sm:text-[13px]">
-                        Seis categorías industriales para consolidar las compras de tu obra o empresa.
+                        @php($areaCount = $categories->count())
+                        {{ $areaCount }} {{ $areaCount === 1 ? 'área industrial' : 'áreas industriales' }} para consolidar las compras de tu obra o empresa.
                     </p>
                 </div>
             </li>

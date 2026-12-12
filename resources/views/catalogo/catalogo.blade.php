@@ -2,10 +2,6 @@
 
 @section('content')
     <section class="relative overflow-hidden border-b-4 border-obrava-amarillo bg-obrava-azul text-white">
-        <div class="absolute inset-0 bg-linear-to-br from-obrava-azul via-obrava-azul to-obrava-azul-800" aria-hidden="true"></div>
-        <div class="absolute -right-24 top-1/2 h-72 w-72 -translate-y-1/2 rounded-full border border-white/10" aria-hidden="true"></div>
-        <div class="absolute -right-10 top-1/2 h-96 w-96 -translate-y-1/2 rounded-full border border-white/5" aria-hidden="true"></div>
-
         <div class="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
             <nav aria-label="Ruta de navegación" class="flex items-center gap-2 text-xs text-white/70">
                 <a href="{{ route('inicio') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Inicio</a>
@@ -35,8 +31,8 @@
                                        name="q"
                                        value="{{ is_string(request('q')) ? request('q') : '' }}"
                                        autocomplete="off"
-                                       placeholder="Buscar por nombre, código, marca o medida"
-                                       class="h-12 w-full border-0 bg-white pl-11 pr-3 text-sm text-obrava-azul placeholder:text-obrava-acero focus:outline-none focus:ring-2 focus:ring-inset focus:ring-obrava-amarillo">
+                                       placeholder="Producto, código o marca"
+                                       class="h-12 w-full border-0 bg-white pl-11 pr-3 text-sm text-obrava-azul placeholder:text-obrava-acero focus:outline-none focus:ring-2 focus:ring-inset focus:ring-obrava-azul">
                             </div>
                             <button type="submit"
                                     class="inline-flex shrink-0 items-center justify-center bg-obrava-amarillo px-5 text-xs font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
@@ -54,17 +50,17 @@
                 </div>
 
                 <div class="grid grid-cols-3 gap-3 lg:grid-cols-1">
-                    <div class="rounded-lg border border-white/15 bg-white/5 px-4 py-3 backdrop-blur-sm">
+                    <div class="rounded-lg border border-white/20 bg-obrava-azul-800 px-4 py-3">
                         <p class="text-2xl font-extrabold leading-none text-obrava-amarillo">{{ number_format($catalogTotal, 0, ',', '.') }}</p>
-                        <p class="mt-1 text-[10px] font-bold uppercase tracking-wide text-white/65">Productos activos</p>
+                        <p class="mt-1 text-[10px] font-bold uppercase tracking-wide text-white/70">Productos activos</p>
                     </div>
-                    <div class="rounded-lg border border-white/15 bg-white/5 px-4 py-3 backdrop-blur-sm">
+                    <div class="rounded-lg border border-white/20 bg-obrava-azul-800 px-4 py-3">
                         <p class="text-2xl font-extrabold leading-none text-obrava-amarillo">{{ $categoryTotal }}</p>
-                        <p class="mt-1 text-[10px] font-bold uppercase tracking-wide text-white/65">Áreas de catálogo</p>
+                        <p class="mt-1 text-[10px] font-bold uppercase tracking-wide text-white/70">Áreas de catálogo</p>
                     </div>
-                    <div class="rounded-lg border border-white/15 bg-white/5 px-4 py-3 backdrop-blur-sm">
+                    <div class="rounded-lg border border-white/20 bg-obrava-azul-800 px-4 py-3">
                         <p class="text-2xl font-extrabold leading-none text-obrava-amarillo">{{ $brandTotal }}</p>
-                        <p class="mt-1 text-[10px] font-bold uppercase tracking-wide text-white/65">Marcas disponibles</p>
+                        <p class="mt-1 text-[10px] font-bold uppercase tracking-wide text-white/70">Marcas disponibles</p>
                     </div>
                 </div>
             </div>

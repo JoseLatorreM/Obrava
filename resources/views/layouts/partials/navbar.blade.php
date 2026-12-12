@@ -22,17 +22,8 @@
         </p>
 
         <div class="hidden items-center gap-5 sm:flex">
-            <a href="{{ route('inicio') }}#como-cotizar" class="rounded-sm hover:underline hover:underline-offset-4">
-                Cómo cotizar
-            </a>
             <a href="mailto:{{ $siteSettings->sales_email }}" class="rounded-sm hover:underline hover:underline-offset-4">
                 {{ $siteSettings->sales_email }}
-            </a>
-            <a href="{{ route('catalogo') }}" class="inline-flex items-center gap-1 rounded-sm font-extrabold hover:underline hover:underline-offset-4">
-                Catálogo
-                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M5 12h14m-5-5 5 5-5 5"/>
-                </svg>
             </a>
         </div>
     </div>
@@ -52,14 +43,6 @@
             </div>
 
             <div class="flex items-center gap-1.5 sm:gap-2">
-                <a href="{{ route('catalogo') }}"
-                   class="hidden items-center gap-2 rounded-md px-3 py-2 text-xs font-bold text-white/90 transition-colors hover:bg-white/10 hover:text-obrava-amarillo lg:inline-flex">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>
-                    </svg>
-                    Catálogo
-                </a>
-
                 @auth
                     <a href="{{ auth()->user()->activeMembership() ? route('portal.resumen') : route('cuenta.index') }}"
                        class="inline-flex min-h-10 items-center gap-2 rounded-md px-2.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10 hover:text-obrava-amarillo sm:text-sm">
