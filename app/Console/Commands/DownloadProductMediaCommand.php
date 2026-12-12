@@ -91,61 +91,80 @@ class DownloadProductMediaCommand extends Command
 
     private function downloadImages(bool $dryRun, int $limit): void
     {
-        ProductImage::query()
+        // Muchos productos comparten la misma foto: se descarga una vez por URL
+        // y se aplica el archivo local a todas las filas que la referencian.
+        $pending = ProductImage::query()
             ->whereNotNull('source_url')
             ->whereNull('path')
             ->orderBy('id')
-            ->chunkById(100, function ($images) use ($dryRun, $limit): bool {
-                foreach ($images as $image) {
-                    if ($limit > 0 && $this->stats['images']['processed'] >= $limit) {
-                        return false;
-                    }
+            ->get(['id', 'product_id', 'source_url'])
+            ->groupBy(fn (ProductImage $image): string => trim((string) $image->source_url));
 
-                    $this->stats['images']['candidates']++;
-                    $this->stats['images']['processed']++;
-                    $url = trim((string) $image->source_url);
+        foreach ($pending as $url => $images) {
+            if ($limit > 0 && $this->stats['images']['processed'] >= $limit) {
+                break;
+            }
 
-                    if (! MediaUrl::isHttp($url)) {
-                        $this->stats['images']['skipped']++;
+            $linked = $images->count();
+            $this->stats['images']['candidates'] += $linked;
 
-                        continue;
-                    }
+            if (! MediaUrl::isHttp($url)) {
+                $this->stats['images']['skipped'] += $linked;
 
-                    if (MediaUrl::isOwn($url)) {
-                        $this->stats['images']['own']++;
+                continue;
+            }
 
-                        continue;
-                    }
+            if (MediaUrl::isOwn($url)) {
+                $this->stats['images']['own'] += $linked;
 
-                    if ($dryRun) {
-                        $this->addSample('images', (string) $image->product_id, $url);
+                continue;
+            }
 
-                        continue;
-                    }
+            // Los CSV de proveedor traen URLs truncadas (p. ej. /product):
+            // se omiten para no gastar descargas que nunca serán una imagen.
+            if (! $this->hasFileExtension($url)) {
+                $this->stats['images']['skipped'] += $linked;
 
-                    try {
-                        $contents = $this->fetch($url, self::MAX_IMAGE_BYTES);
-                        $extension = $this->imageExtension($contents);
-                        $path = sprintf('products/%d/images/%s.%s', $image->product_id, sha1($contents), $extension);
+                continue;
+            }
 
-                        if (! Storage::disk('public')->put($path, $contents)) {
-                            throw new RuntimeException('No se pudo escribir la imagen.');
-                        }
+            $this->stats['images']['processed'] += $linked;
 
-                        ProductImage::query()->whereKey($image->id)->update(['path' => $path]);
-                        Product::query()->whereKey($image->product_id)->update(['has_authorized_image' => true]);
+            if ($dryRun) {
+                $this->addSample('images', (string) $images->first()->product_id, $url);
 
-                        $this->stats['images']['downloaded']++;
-                        $this->addSample('images', (string) $image->product_id, $url);
-                        usleep(self::THROTTLE_MICROSECONDS);
-                    } catch (Throwable $exception) {
-                        $this->stats['images']['failed']++;
-                        $this->addFailure('images', (string) $image->id, $exception->getMessage());
-                    }
+                continue;
+            }
+
+            try {
+                $contents = $this->fetch($url, self::MAX_IMAGE_BYTES);
+                $extension = $this->imageExtension($contents);
+                $productIds = $images->pluck('product_id')->unique()->values()->all();
+                $path = sprintf('products/%d/images/%s.%s', (int) ($productIds[0] ?? 0), sha1($contents), $extension);
+
+                if (! Storage::disk('public')->put($path, $contents)) {
+                    throw new RuntimeException('No se pudo escribir la imagen.');
                 }
 
-                return true;
-            });
+                ProductImage::query()->whereKey($images->pluck('id')->all())->update(['path' => $path]);
+                Product::query()->whereIn('id', $productIds)->update(['has_authorized_image' => true]);
+
+                $this->stats['images']['downloaded'] += $linked;
+                $this->addSample('images', (string) ($productIds[0] ?? ''), $url);
+                usleep(self::THROTTLE_MICROSECONDS);
+            } catch (Throwable $exception) {
+                $this->stats['images']['failed'] += $linked;
+                $this->addFailure('images', $url, $exception->getMessage());
+            }
+        }
+    }
+
+    private function hasFileExtension(string $url): bool
+    {
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        $base = basename($path);
+
+        return $base !== '' && str_contains($base, '.');
     }
 
     private function downloadDocuments(bool $dryRun, int $limit): void
@@ -324,7 +343,7 @@ class DownloadProductMediaCommand extends Command
 
             if ($stats['failures'] !== []) {
                 $this->warn("Fallos en {$kind} (primeros 20):");
-                $this->table(['ID', 'Motivo'], $stats['failures']);
+                $this->table(['Referencia', 'Motivo'], $stats['failures']);
             }
         }
 

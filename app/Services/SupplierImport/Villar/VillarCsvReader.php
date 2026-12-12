@@ -87,7 +87,7 @@ final class VillarCsvReader
                     'stock_total' => $stockTotal,
                     'stock_enea' => $stockEnea,
                     'stock_alameda' => $stockAlameda,
-                    'image' => $this->secureUrl($this->nullable($data['image'] ?? null)),
+                    'image' => $this->imageUrl($this->nullable($data['image'] ?? null)),
                     'ficha' => $this->secureUrl($this->nullable($data['ficha'] ?? null)),
                     'url' => $this->secureUrl($this->nullable($data['url_key'] ?? null)),
                     'estado_comercial' => $this->nullable($data['estado_comercial'] ?? null),
@@ -146,6 +146,24 @@ final class VillarCsvReader
         $value = trim((string) $value);
 
         return $value !== '' ? $value : null;
+    }
+
+    /**
+     * El CSV de Villar trae algunas URLs de imagen truncadas (p. ej.
+     * `.../media/catalog/product`); sin nombre de archivo no sirven.
+     */
+    private function imageUrl(?string $url): ?string
+    {
+        $url = $this->secureUrl($url);
+
+        if ($url === null) {
+            return null;
+        }
+
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        $base = basename($path);
+
+        return $base !== '' && str_contains($base, '.') ? $url : null;
     }
 
     private function secureUrl(?string $url): ?string
