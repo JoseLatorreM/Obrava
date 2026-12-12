@@ -134,7 +134,7 @@
 
     /* Home: hero editorial con ilustración técnica y parallax moderado. */
     .ob-home-hero {
-        min-height: calc(100svh - 161px);
+        min-height: calc(100svh - 125px);
         background:
             radial-gradient(ellipse at 78% 45%, rgba(86, 115, 145, 0.22), transparent 62%),
             linear-gradient(90deg, #0b1f3b 0%, #163256 100%);
@@ -238,7 +238,7 @@
 
     @media (max-width: 1023px) {
         .ob-home-hero {
-            min-height: calc(100svh - 168px);
+            min-height: calc(100svh - 132px);
         }
 
         .ob-home-hero-copy,
@@ -312,6 +312,17 @@
         opacity: 1;
         transform: none;
         pointer-events: auto;
+    }
+
+    /* Mientras el drawer de cotización está abierto, el chat flotante no debe taparlo. */
+    body.quote-drawer-open [data-site-header] {
+        z-index: auto;
+    }
+
+    body.quote-drawer-open .ob-bravo-launcher {
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
     }
 
     @media (prefers-reduced-motion: reduce) {

@@ -40,12 +40,19 @@ class CatalogBrowser extends Component
 
     public ?int $fixedCategoryId = null;
 
+    #[Url(as: 'vista')]
     public string $viewMode = 'grid';
 
     public function mount(?int $fixedCategoryId = null): void
     {
         $this->fixedCategoryId = $fixedCategoryId;
         $this->perPage = in_array($this->perPage, [12, 24, 48], true) ? $this->perPage : 12;
+        $this->viewMode = in_array($this->viewMode, ['grid', 'table'], true) ? $this->viewMode : 'grid';
+    }
+
+    public function setView(string $view): void
+    {
+        $this->viewMode = in_array($view, ['grid', 'table'], true) ? $view : 'grid';
     }
 
     public function updatingSearch(): void

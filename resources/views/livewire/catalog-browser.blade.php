@@ -168,6 +168,29 @@
                 </p>
 
                 <div class="flex flex-wrap items-center gap-3">
+                    <div role="group" aria-label="Vista del catálogo" class="inline-flex items-center rounded-md border border-obrava-linea bg-white p-0.5">
+                        <button type="button"
+                                wire:click="setView('grid')"
+                                aria-pressed="{{ $viewMode === 'grid' ? 'true' : 'false' }}"
+                                title="Vista de tarjetas"
+                                class="inline-flex h-8 w-9 items-center justify-center rounded {{ $viewMode === 'grid' ? 'bg-obrava-azul text-white' : 'text-obrava-acero hover:text-obrava-azul' }}">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>
+                            </svg>
+                            <span class="sr-only">Vista de tarjetas</span>
+                        </button>
+                        <button type="button"
+                                wire:click="setView('table')"
+                                aria-pressed="{{ $viewMode === 'table' ? 'true' : 'false' }}"
+                                title="Vista de tabla"
+                                class="inline-flex h-8 w-9 items-center justify-center rounded {{ $viewMode === 'table' ? 'bg-obrava-azul text-white' : 'text-obrava-acero hover:text-obrava-azul' }}">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path d="M4 5h16M4 12h16M4 19h16"/>
+                            </svg>
+                            <span class="sr-only">Vista de tabla</span>
+                        </button>
+                    </div>
+
                     <label for="catalog-per-page" class="sr-only">Productos por página</label>
                     <select id="catalog-per-page"
                             wire:model.live="perPage"
@@ -248,11 +271,36 @@
                     </div>
                 </div>
             @else
-                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                    @foreach ($products as $product)
-                        <x-product-card :product="$product" />
-                    @endforeach
-                </div>
+                @if ($viewMode === 'table')
+                    <div class="overflow-x-auto rounded-lg border border-obrava-linea bg-white" x-data>
+                        <table class="w-full min-w-[880px] text-left text-sm">
+                            <thead class="border-b border-obrava-linea bg-obrava-superficie text-[11px] font-extrabold uppercase tracking-wider text-obrava-acero">
+                                <tr>
+                                    <th class="px-4 py-3">SKU</th>
+                                    <th class="px-4 py-3">Producto</th>
+                                    <th class="px-4 py-3">Marca</th>
+                                    <th class="px-4 py-3">Disponibilidad</th>
+                                    <th class="px-4 py-3">Unidad</th>
+                                    @if ($showPrices)
+                                        <th class="px-4 py-3 text-right">Precio neto</th>
+                                    @endif
+                                    <th class="px-4 py-3 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-obrava-linea">
+                                @foreach ($products as $product)
+                                    <x-product-table-row :product="$product" :show-price="$showPrices" />
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                        @foreach ($products as $product)
+                            <x-product-card :product="$product" />
+                        @endforeach
+                    </div>
+                @endif
 
                 <div class="pt-4">
                     {{ $products->links() }}

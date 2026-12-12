@@ -7,6 +7,7 @@ use App\Rules\ValidRut;
 use App\Models\Rfq;
 use App\Services\Analytics\AnalyticsRecorder;
 use App\Services\Commercial\CommercialParameters;
+use App\Services\Rfq\PublicRequirementBasket;
 use App\Services\Rfq\RfqIntakeService;
 use App\Services\WebhookIngestionService;
 use App\Settings\SiteSettings;
@@ -19,9 +20,14 @@ use Illuminate\Http\Request;
 
 class PublicRfqController extends Controller
 {
-    public function create(Request $request): View
+    public function create(Request $request, PublicRequirementBasket $basket): View
     {
         $prefillText = session()->pull('rfq_prefill_text', '');
+
+        if (trim((string) $prefillText) === '' && ! $basket->isEmpty()) {
+            $prefillText = $basket->rawText();
+        }
+
         $quotedProduct = $request->query('producto');
         $quantity = max(1, min(9999, (int) $request->query('cantidad', 1)));
         $source = $request->query('source');
@@ -52,7 +58,7 @@ class PublicRfqController extends Controller
         ]);
     }
 
-    public function store(Request $request, RfqIntakeService $intake): RedirectResponse
+    public function store(Request $request, RfqIntakeService $intake, PublicRequirementBasket $basket): RedirectResponse
     {
         $validated = $request->validate([
             'contact_name' => ['required', 'string', 'max:255'],
@@ -91,6 +97,7 @@ class PublicRfqController extends Controller
         }
 
         $this->recordLead($request, $rfq);
+        $basket->clear();
 
         return redirect()->route('rfq.recibida', ['folio' => $rfq->folio])
             ->with('status', "Requerimiento {$rfq->folio} registrado correctamente.");

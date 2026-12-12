@@ -6,10 +6,9 @@
     $availability = $product->availability ?? \App\Enums\ProductAvailability::OnRequest;
     $imageUrl = $product->primaryImageUrl();
     $sku = $product->obrava_sku ?: $product->sku;
-    $quoteUrl = route('rfq.public.create', ['producto' => trim($sku.' - '.$product->name)]);
 @endphp
 
-<article class="group flex h-full flex-col overflow-hidden rounded-xl border border-obrava-linea bg-white transition duration-200 hover:border-obrava-azul hover:shadow-[0_14px_30px_rgba(11,31,59,0.10)] focus-within:border-obrava-azul focus-within:shadow-[0_14px_30px_rgba(11,31,59,0.10)] motion-safe:hover:-translate-y-0.5">
+<article x-data="{ qty: 1 }" class="group flex h-full flex-col overflow-hidden rounded-xl border border-obrava-linea bg-white transition duration-200 hover:border-obrava-azul hover:shadow-[0_14px_30px_rgba(11,31,59,0.10)] focus-within:border-obrava-azul focus-within:shadow-[0_14px_30px_rgba(11,31,59,0.10)] motion-safe:hover:-translate-y-0.5">
     <a href="{{ route('producto.show', $product->slug) }}"
        class="relative flex aspect-[4/3] items-center justify-center overflow-hidden border-b border-obrava-linea/70 bg-obrava-superficie p-5"
        aria-label="Ver ficha de {{ $product->name }}">
@@ -89,26 +88,40 @@
                 @endif
             @endif
 
-            <div class="flex flex-wrap items-center gap-2">
-                @if ($showPrice)
-                    <livewire:add-to-cart-button :product-id="$product->id" :compact="true" :key="'card-atc-'.$product->id" />
-                @else
-                    <a href="{{ $quoteUrl }}"
-                       aria-label="Cotizar {{ $product->name }}"
-                       class="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-obrava-amarillo px-3 py-2 text-xs font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600">
-                        Cotizar
-                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M5 12h14m-5-5 5 5-5 5"/>
-                        </svg>
+            <div class="space-y-2">
+                <div class="flex items-stretch gap-2">
+                    <div class="inline-flex items-center rounded-lg border border-obrava-linea">
+                        <button type="button"
+                                @click="qty = Math.max(1, qty - 1)"
+                                class="inline-flex h-10 w-9 items-center justify-center text-sm font-bold text-obrava-azul transition-colors hover:bg-obrava-superficie"
+                                aria-label="Reducir cantidad de {{ $product->name }}">−</button>
+                        <span class="w-8 text-center text-sm font-bold text-obrava-azul" x-text="qty">1</span>
+                        <button type="button"
+                                @click="qty = Math.min(9999, qty + 1)"
+                                class="inline-flex h-10 w-9 items-center justify-center text-sm font-bold text-obrava-azul transition-colors hover:bg-obrava-superficie"
+                                aria-label="Aumentar cantidad de {{ $product->name }}">+</button>
+                    </div>
+
+                    <button type="button"
+                            @click="$dispatch('quote-add', { productId: {{ $product->id }}, quantity: qty })"
+                            class="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-obrava-amarillo px-3 py-2 text-xs font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600"
+                            aria-label="Agregar {{ $product->name }} a la cotización">
+                        + Cotizar
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    @if ($showPrice)
+                        <livewire:add-to-cart-button :product-id="$product->id" :compact="true" :variant="'outline'" :key="'card-atc-'.$product->id" />
+                    @endif
+
+                    <a href="{{ route('producto.show', $product->slug) }}"
+                       class="inline-flex min-h-10 items-center justify-center rounded-lg border border-obrava-linea px-3 py-2 text-xs font-bold text-obrava-azul transition-colors hover:border-obrava-azul hover:bg-obrava-superficie">
+                        Ver ficha
                     </a>
-                @endif
 
-                <a href="{{ route('producto.show', $product->slug) }}"
-                   class="inline-flex min-h-10 items-center justify-center rounded-lg border border-obrava-linea px-3 py-2 text-xs font-bold text-obrava-azul transition-colors hover:border-obrava-azul hover:bg-obrava-superficie">
-                    Ver ficha
-                </a>
-
-                <x-compare-button :product="$product" :compact="true" />
+                    <x-compare-button :product="$product" :compact="true" />
+                </div>
             </div>
         </div>
     </div>

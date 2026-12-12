@@ -19,7 +19,9 @@
     <button type="button"
             wire:click="add"
             wire:loading.attr="disabled"
-            class="{{ $compact ? 'w-full px-3 py-2 text-xs' : 'px-6 py-3 text-sm' }} inline-flex items-center justify-center gap-2 rounded-md bg-obrava-amarillo font-extrabold text-obrava-azul hover:bg-obrava-amarillo-600 transition cursor-pointer">
+            class="{{ $compact ? 'w-full px-3 py-2 text-xs' : 'px-6 py-3 text-sm' }} inline-flex items-center justify-center gap-2 rounded-md border font-extrabold transition cursor-pointer {{ $variant === 'outline'
+                ? 'border-obrava-azul bg-white text-obrava-azul hover:bg-obrava-superficie'
+                : 'border-transparent bg-obrava-amarillo text-obrava-azul hover:bg-obrava-amarillo-600' }}">
         @if ($added)
             <span>Agregado</span>
         @else

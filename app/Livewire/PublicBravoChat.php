@@ -11,6 +11,7 @@ use App\Support\PublicGuides;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Throwable;
 
@@ -40,6 +41,14 @@ class PublicBravoChat extends Component
             : [];
 
         $this->messages = array_slice(array_values($stored), -self::MAX_STORED_MESSAGES);
+    }
+
+    #[On('bravo-prefill')]
+    public function prefill(string $message): void
+    {
+        $this->ensureEnabled();
+        $this->draft = mb_substr(trim($message), 0, 1000);
+        $this->dispatch('open-bravo-chat');
     }
 
     public function send(PublicBravoChatService $chat): void

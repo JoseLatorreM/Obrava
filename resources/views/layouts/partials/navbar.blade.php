@@ -1,6 +1,4 @@
 @php
-    $siteSettings = app(\App\Settings\SiteSettings::class);
-
     $navLinkBase = 'inline-flex items-center rounded-sm px-3 py-3 text-[13px] font-semibold transition-colors';
     $navLinkIdle = 'text-white/85 hover:text-obrava-amarillo';
     $navLinkActive = 'text-obrava-amarillo';
@@ -10,24 +8,6 @@
     $isAbout = request()->routeIs('conocenos');
     $isContact = request()->routeIs('contacto');
 @endphp
-
-{{-- Barra de abastecimiento --}}
-<div class="bg-obrava-amarillo text-obrava-azul">
-    <div class="mx-auto flex min-h-9 max-w-7xl items-center justify-between gap-4 px-4 text-[11px] font-semibold sm:px-6 sm:text-xs lg:px-8">
-        <p class="inline-flex items-center gap-2">
-            <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M13 2 4.5 13H11l-1 9 8.5-11H12z"/>
-            </svg>
-            Abastecimiento industrial para empresas y obras
-        </p>
-
-        <div class="hidden items-center gap-5 sm:flex">
-            <a href="mailto:{{ $siteSettings->sales_email }}" class="rounded-sm hover:underline hover:underline-offset-4">
-                {{ $siteSettings->sales_email }}
-            </a>
-        </div>
-    </div>
-</div>
 
 <header class="sticky top-0 z-50 bg-obrava-azul text-white shadow-[0_10px_30px_rgba(11,31,59,0.18)]" data-site-header>
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -62,6 +42,8 @@
                         <span class="sr-only sm:not-sr-only">Acceso empresa</span>
                     </a>
                 @endauth
+
+                <livewire:public-quote-drawer />
 
                 <livewire:cart-counter />
 

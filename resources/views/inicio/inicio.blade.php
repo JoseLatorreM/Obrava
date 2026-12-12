@@ -10,6 +10,12 @@
     @include('inicio.partials.brands')
     @include('inicio.partials.industries')
     @include('inicio.partials.how-to-quote')
+
+    @if (config('obrava.ai.public_chat.enabled', true))
+        @include('inicio.partials.bravo')
+    @endif
+
+    @include('inicio.partials.enterprise')
     @include('inicio.partials.cta')
 
     @if (config('obrava.ai.public_chat.enabled', true))

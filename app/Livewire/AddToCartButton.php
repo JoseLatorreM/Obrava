@@ -15,6 +15,8 @@ class AddToCartButton extends Component
 
     public bool $compact = false;
 
+    public string $variant = 'primary';
+
     public bool $added = false;
 
     public function add(CartService $cart): void

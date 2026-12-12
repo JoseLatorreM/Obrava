@@ -6,12 +6,11 @@
     $categorySlug = $product->category?->slug ?? '';
     $rootCategorySlug = $product->category?->root()?->slug ?? '';
     $unit = $product->unit ?: 'unidad';
-    $quoteUrl = route('rfq.public.create', ['producto' => trim($code.' - '.$product->name)]);
     $imageUrl = $product->primaryImageUrl();
     $availability = $product->availability ?? \App\Enums\ProductAvailability::OnRequest;
 @endphp
 
-<article data-product-card
+<article x-data="{ qty: 1 }" data-product-card
          data-category="{{ $categorySlug }}"
          data-category-root="{{ $rootCategorySlug }}"
          data-search="{{ $product->name.' '.$code.' '.$categoryName.' '.($product->mpn ?? '') }}"
@@ -57,20 +56,35 @@
             @endif
         </p>
 
-        <div class="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-obrava-linea/70 pt-4">
-            <a href="{{ $quoteUrl }}"
-               aria-label="Cotizar {{ $product->name }}"
-               class="ob-quote-link inline-flex min-h-11 items-center gap-2 rounded-md bg-obrava-amarillo px-4 py-2.5 text-sm font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600">
-                <span>Cotizar</span>
-                <svg class="ob-quote-arrow h-4 w-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M4 12h15m-5-5 5 5-5 5"/>
-                </svg>
-            </a>
+        <div class="mt-auto space-y-2 border-t border-obrava-linea/70 pt-4">
+            <div class="flex items-stretch gap-2">
+                <div class="inline-flex items-center rounded-md border border-obrava-linea">
+                    <button type="button"
+                            @click="qty = Math.max(1, qty - 1)"
+                            class="inline-flex h-10 w-9 items-center justify-center text-sm font-bold text-obrava-azul transition-colors hover:bg-obrava-superficie"
+                            aria-label="Reducir cantidad de {{ $product->name }}">−</button>
+                    <span class="w-8 text-center text-sm font-bold text-obrava-azul" x-text="qty">1</span>
+                    <button type="button"
+                            @click="qty = Math.min(9999, qty + 1)"
+                            class="inline-flex h-10 w-9 items-center justify-center text-sm font-bold text-obrava-azul transition-colors hover:bg-obrava-superficie"
+                            aria-label="Aumentar cantidad de {{ $product->name }}">+</button>
+                </div>
 
-            <div class="flex items-center gap-1">
+                <button type="button"
+                        @click="$dispatch('quote-add', { productId: {{ $product->id }}, quantity: qty })"
+                        class="ob-quote-link inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-md bg-obrava-amarillo px-4 py-2.5 text-sm font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600"
+                        aria-label="Agregar {{ $product->name }} a la cotización">
+                    <span>+ Cotizar</span>
+                    <svg class="ob-quote-arrow h-4 w-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 12h15m-5-5 5 5-5 5"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
                 <x-compare-button :product="$product" :compact="true" />
                 <a href="{{ route('producto.show', $product->slug) }}"
-                   class="inline-flex min-h-11 items-center rounded-md px-2 text-xs font-bold text-obrava-acero underline decoration-obrava-linea underline-offset-4 transition-colors hover:text-obrava-azul hover:decoration-obrava-azul">
+                   class="inline-flex min-h-10 items-center rounded-md px-2 text-xs font-bold text-obrava-acero underline decoration-obrava-linea underline-offset-4 transition-colors hover:text-obrava-azul hover:decoration-obrava-azul">
                     Ver ficha
                 </a>
             </div>
