@@ -231,7 +231,7 @@ final class PublicBravoChatService
         if (SearchText::tokenGroups($message) !== []) {
             return [
                 'query' => $message,
-                'products' => $this->distinctModels($this->catalog->search($message, 20)),
+                'products' => $this->distinctModels($this->catalog->search($message, 30)),
             ];
         }
 
@@ -246,7 +246,7 @@ final class PublicBravoChatService
                 continue;
             }
 
-            $matches = $this->distinctModels($this->catalog->search($text, 20));
+            $matches = $this->distinctModels($this->catalog->search($text, 30));
 
             if ($matches->isNotEmpty()) {
                 return ['query' => $text, 'products' => $matches];
@@ -289,7 +289,9 @@ final class PublicBravoChatService
     private function modelKey(string $name): string
     {
         $normalized = SearchText::normalize($name);
-        $normalized = preg_replace('/\([^)]*\)/u', ' ', $normalized) ?? $normalized;
+        // Corta desde el primer paréntesis: algunos títulos vienen truncados
+        // y dejan una nota de disponibilidad sin cerrar.
+        $normalized = preg_replace('/\(.*$/u', ' ', $normalized) ?? $normalized;
         $normalized = preg_replace(
             '/\b(amarillo|azul|blanco|negro|rojo|verde|gris|marron|naranjo|naranja|fluor|fluorescente|cafe|beige|morado|rosado|celeste|turquesa|dorado|plata|transparente|humo|camuflaje)\b/u',
             ' ',
