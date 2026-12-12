@@ -6,6 +6,7 @@ use App\Models\Brand;
 use App\Models\Product;
 use App\Support\SearchText;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 /**
  * Busca imágenes de producto en la web y las puntúa contra la marca, el MPN y
@@ -27,13 +28,20 @@ final class ProductImageSearch
     public function candidates(Product $product, int $limit = 8): array
     {
         $query = $this->query($product);
-        $response = Http::withHeaders([
-            'User-Agent' => self::USER_AGENT,
-            'Accept-Language' => 'es-CL,es;q=0.9,en;q=0.8',
-        ])->timeout(25)->get('https://www.bing.com/images/search', [
-            'q' => $query,
-            'form' => 'HDRSC2',
-        ]);
+
+        try {
+            $response = Http::withHeaders([
+                'User-Agent' => self::USER_AGENT,
+                'Accept-Language' => 'es-CL,es;q=0.9,en;q=0.8',
+            ])->timeout(25)->get('https://www.bing.com/images/search', [
+                'q' => $query,
+                'form' => 'HDRSC2',
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return ['blocked' => true, 'items' => []];
+        }
 
         if (in_array($response->status(), [403, 429, 503], true)) {
             return ['blocked' => true, 'items' => []];
