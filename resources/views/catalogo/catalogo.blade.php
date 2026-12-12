@@ -16,7 +16,7 @@
             <div class="mt-6 grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
                 <div>
                     <p class="text-[11px] font-extrabold uppercase tracking-[0.18em] text-obrava-amarillo">Catálogo industrial</p>
-                    <h1 class="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">Catálogo de productos</h1>
+                    <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">Catálogo de productos</h1>
                     <p class="mt-4 max-w-2xl text-sm leading-relaxed text-white/80 sm:text-base">
                         Herramientas, EPP, fijaciones, abrasivos, materiales y maquinaria para empresas y obras.
                         Revisa disponibilidad y cotiza con tu ejecutivo. Precios y condiciones para empresas verificadas.
