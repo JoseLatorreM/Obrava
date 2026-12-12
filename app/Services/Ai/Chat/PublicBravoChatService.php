@@ -288,10 +288,10 @@ final class PublicBravoChatService
 
     private function modelKey(string $name): string
     {
-        $normalized = SearchText::normalize($name);
-        // Corta desde el primer paréntesis: algunos títulos vienen truncados
-        // y dejan una nota de disponibilidad sin cerrar.
-        $normalized = preg_replace('/\(.*$/u', ' ', $normalized) ?? $normalized;
+        // Corta desde el primer paréntesis antes de normalizar: algunos títulos
+        // vienen truncados y dejan una nota de disponibilidad sin cerrar.
+        $normalized = preg_replace('/\(.*$/u', ' ', $name) ?? $name;
+        $normalized = SearchText::normalize($normalized);
         $normalized = preg_replace(
             '/\b(amarillo|azul|blanco|negro|rojo|verde|gris|marron|naranjo|naranja|fluor|fluorescente|cafe|beige|morado|rosado|celeste|turquesa|dorado|plata|transparente|humo|camuflaje)\b/u',
             ' ',
