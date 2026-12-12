@@ -53,6 +53,13 @@
              aria-live="polite"
              class="h-64 space-y-3 overflow-y-auto bg-obrava-superficie px-4 py-4 sm:h-72">
             @forelse ($messages as $index => $item)
+                @php
+                    $cards = collect($item['product_ids'] ?? [])
+                        ->map(fn ($id) => $productCards[(int) $id] ?? null)
+                        ->filter()
+                        ->values();
+                    $hasCards = $cards->isNotEmpty();
+                @endphp
                 <div wire:key="public-bravo-{{ $index }}" class="flex {{ $item['role'] === 'user' ? 'justify-end' : 'justify-start' }}">
                     @if ($item['role'] !== 'user')
                         <img src="{{ asset('images/brand/bravo/Avatar_chat_320.webp') }}"
@@ -60,8 +67,98 @@
                              class="mr-2 mt-1 h-7 w-7 shrink-0 rounded-full border border-obrava-linea object-cover">
                     @endif
 
-                    <div class="max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm shadow-xs {{ $item['role'] === 'user' ? 'bg-obrava-amarillo text-obrava-azul' : 'border border-obrava-linea bg-white text-obrava-azul' }}">
+                    <div class="rounded-xl px-3.5 py-2.5 text-sm shadow-xs {{ $hasCards ? 'max-w-[92%]' : 'max-w-[85%]' }} {{ $item['role'] === 'user' ? 'bg-obrava-amarillo text-obrava-azul' : 'border border-obrava-linea bg-white text-obrava-azul' }}">
                         <p class="whitespace-pre-line leading-relaxed">{!! nl2br(e($item['content'])) !!}</p>
+
+                        @if ($hasCards)
+                            <div class="mt-3 space-y-2 border-t border-obrava-linea/70 pt-3">
+                                @foreach ($cards as $card)
+                                    <a href="{{ $card['url'] }}"
+                                       class="group block overflow-hidden rounded-lg border border-obrava-linea bg-white transition-colors hover:border-obrava-azul focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obrava-azul">
+                                        <div class="flex items-center gap-2.5 p-2.5">
+                                            <span class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-md border border-obrava-linea bg-obrava-superficie">
+                                                @if ($card['image'])
+                                                    <img src="{{ $card['image'] }}"
+                                                         alt="{{ $card['name'] }}"
+                                                         loading="lazy"
+                                                         decoding="async"
+                                                         class="h-full w-full object-contain p-1">
+                                                @else
+                                                    <x-category-icon :slug="$card['root_slug']" class="h-6 w-6 text-obrava-acero" />
+                                                @endif
+                                            </span>
+
+                                            <span class="min-w-0 flex-1">
+                                                <span class="line-clamp-2 block text-[11px] font-bold leading-snug text-obrava-azul">{{ $card['name'] }}</span>
+                                                <span class="mt-0.5 block truncate text-[10px] text-obrava-acero">
+                                                    {{ $card['sku'] ?: 'S/C' }}@if ($card['brand']) · {{ $card['brand'] }}@endif
+                                                </span>
+                                                <span class="mt-0.5 block text-[11px] font-extrabold text-obrava-azul">
+                                                    @if ($card['price'] !== null)
+                                                        ${{ number_format($card['price'], 0, ',', '.') }}
+                                                        <span class="font-semibold text-obrava-acero">IVA incl.</span>
+                                                    @else
+                                                        <span class="font-semibold text-obrava-acero">Precio a confirmar</span>
+                                                    @endif
+                                                </span>
+                                            </span>
+
+                                            <span class="flex shrink-0 flex-col items-end gap-1">
+                                                <x-badge :variant="$card['badge']" class="text-[9px]">{{ $card['availability'] }}</x-badge>
+                                                <svg class="h-3.5 w-3.5 text-obrava-acero transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-obrava-azul" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                    <path d="M5 12h14m-5-5 5 5-5 5"/>
+                                                </svg>
+                                            </span>
+                                        </div>
+
+                                        <div class="max-h-0 overflow-hidden border-t border-transparent opacity-0 transition-all duration-300 group-hover:max-h-[26rem] group-hover:border-obrava-linea group-hover:opacity-100 group-focus-within:max-h-[26rem] group-focus-within:border-obrava-linea group-focus-within:opacity-100">
+                                            @if ($card['image'])
+                                                <div class="border-b border-obrava-linea/70 bg-obrava-superficie">
+                                                    <img src="{{ $card['image'] }}"
+                                                         alt="{{ $card['name'] }}"
+                                                         loading="lazy"
+                                                         decoding="async"
+                                                         class="mx-auto h-32 w-full object-contain p-3">
+                                                </div>
+                                            @endif
+
+                                            <div class="space-y-1.5 px-3 py-2.5">
+                                                @if ($card['description'])
+                                                    <p class="text-[10px] leading-snug text-obrava-acero">{{ \Illuminate\Support\Str::limit($card['description'], 130) }}</p>
+                                                @endif
+
+                                                @if ($card['specs'] !== [])
+                                                    <dl class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px]">
+                                                        @foreach ($card['specs'] as $spec)
+                                                            <div class="min-w-0">
+                                                                <dt class="truncate font-semibold uppercase tracking-wide text-obrava-acero">{{ $spec['name'] }}</dt>
+                                                                <dd class="truncate font-semibold text-obrava-azul">{{ $spec['value'] }}</dd>
+                                                            </div>
+                                                        @endforeach
+                                                    </dl>
+                                                @endif
+
+                                                <p class="text-[10px] text-obrava-acero">
+                                                    Unidad: {{ $card['unit'] }}@if ($card['mpn']) · MPN: {{ $card['mpn'] }}@endif
+                                                </p>
+                                                <p class="pt-0.5 text-[10px] font-extrabold text-obrava-azul">Ver ficha completa →</p>
+                                            </div>
+                                        </div>
+                                    </a>
+                                @endforeach
+
+                                @if (! empty($item['query']))
+                                    <a href="{{ route('catalogo', ['q' => $item['query']]) }}"
+                                       class="inline-flex items-center gap-1 px-1 text-[10px] font-extrabold text-obrava-azul underline decoration-obrava-amarillo decoration-2 underline-offset-4 hover:text-obrava-azul-800">
+                                        Ver todos los resultados
+                                        <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path d="M5 12h14m-5-5 5 5-5 5"/>
+                                        </svg>
+                                    </a>
+                                @endif
+                            </div>
+                        @endif
+
                         @if (! empty($item['at']))
                             <p class="mt-1 text-[10px] font-medium {{ $item['role'] === 'user' ? 'text-obrava-azul/60' : 'text-obrava-acero' }}">{{ $item['at'] }}</p>
                         @endif

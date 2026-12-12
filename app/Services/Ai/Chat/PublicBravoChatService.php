@@ -44,34 +44,61 @@ final class PublicBravoChatService
      */
     public function reply(array $history, string $message, string $channel = 'web', ?string $discovery = null): string
     {
+        return $this->replyWithProducts($history, $message, $channel, $discovery)->content;
+    }
+
+    /**
+     * Igual que reply(), pero devuelve también los productos encontrados para
+     * que el chat web pueda mostrarlos como tarjetas navegables.
+     *
+     * @param  list<array{role: string, content: string}>  $history
+     */
+    public function replyWithProducts(array $history, string $message, string $channel = 'web', ?string $discovery = null): PublicChatReply
+    {
         $message = trim($message);
 
         if ($message === '') {
-            return 'Cuéntame qué necesitas cotizar o qué guía quieres revisar.';
+            return new PublicChatReply('Cuéntame qué necesitas cotizar o qué guía quieres revisar.');
         }
 
         if (mb_strlen($message) > self::MAX_MESSAGE_LENGTH) {
             $message = mb_substr($message, 0, self::MAX_MESSAGE_LENGTH);
         }
 
+        $search = $this->catalogSearch($message, $history);
+        $matches = $search['products'];
+        $productIds = $matches->take(4)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+
         if (! $this->isAvailable()) {
-            return $this->deterministicReply($message, $history);
+            return new PublicChatReply(
+                $this->deterministicReply($message, $matches),
+                $productIds,
+                $search['query'],
+            );
         }
 
         try {
             $completion = $this->client->complete([
-                ['role' => 'system', 'content' => $this->systemPrompt($this->context($message, $channel, $discovery, $history), $channel)],
+                ['role' => 'system', 'content' => $this->systemPrompt($this->context($message, $channel, $discovery, $matches), $channel)],
                 ...$this->sanitizeHistory($history),
                 ['role' => 'user', 'content' => $message],
             ], $this->prompt->options($channel));
 
             $content = trim($completion->content);
 
-            return $content !== '' ? $content : $this->deterministicReply($message, $history);
+            return new PublicChatReply(
+                $content !== '' ? $content : $this->deterministicReply($message, $matches),
+                $productIds,
+                $search['query'],
+            );
         } catch (Throwable $exception) {
             report($exception);
 
-            return $this->deterministicReply($message, $history);
+            return new PublicChatReply(
+                $this->deterministicReply($message, $matches),
+                $productIds,
+                $search['query'],
+            );
         }
     }
 
@@ -80,7 +107,10 @@ final class PublicBravoChatService
         return $this->prompt->build($channel, BravoPolicy::public(), $context);
     }
 
-    private function context(string $message, string $channel = 'web', ?string $discovery = null, array $history = []): string
+    /**
+     * @param  Collection<int, Product>  $matches
+     */
+    private function context(string $message, string $channel, ?string $discovery, Collection $matches): string
     {
         $registration = PublicGuides::registrationCta();
 
@@ -108,8 +138,6 @@ final class PublicBravoChatService
             "- Horario: {$this->settings->business_hours}",
         ];
 
-        $matches = $this->catalogMatches($message, $history);
-
         if ($matches->isNotEmpty()) {
             $lines[] = '';
             $lines[] = 'Productos del catálogo relacionados:';
@@ -117,6 +145,8 @@ final class PublicBravoChatService
             foreach ($matches as $product) {
                 $lines[] = $this->catalogLine($product);
             }
+
+            $lines[] = '- La interfaz muestra estos productos como tarjetas con foto, precio y disponibilidad: no repitas sus datos técnicos, menciónalos por nombre y deja que el cliente abra la ficha.';
         } else {
             $lines[] = '';
             $lines[] = 'Sin coincidencias directas en catálogo para este mensaje.';
@@ -194,12 +224,15 @@ final class PublicBravoChatService
      * "me puedes dar más opciones").
      *
      * @param  list<array{role: string, content: string}>  $history
-     * @return Collection<int, Product>
+     * @return array{query: string, products: Collection<int, Product>}
      */
-    private function catalogMatches(string $message, array $history = []): Collection
+    private function catalogSearch(string $message, array $history = []): array
     {
         if (SearchText::tokenGroups($message) !== []) {
-            return $this->catalog->search($message, 8);
+            return [
+                'query' => $message,
+                'products' => $this->catalog->search($message, 4),
+            ];
         }
 
         foreach (array_reverse($history) as $item) {
@@ -213,21 +246,24 @@ final class PublicBravoChatService
                 continue;
             }
 
-            $matches = $this->catalog->search($text, 8);
+            $matches = $this->catalog->search($text, 4);
 
             if ($matches->isNotEmpty()) {
-                return $matches;
+                return ['query' => $text, 'products' => $matches];
             }
         }
 
-        return collect();
+        return ['query' => '', 'products' => collect()];
     }
 
-    private function deterministicReply(string $message, array $history = []): string
+    /**
+     * @param  Collection<int, Product>  $matches
+     */
+    private function deterministicReply(string $message, Collection $matches): string
     {
         $text = mb_strtolower($message);
 
-        $matches = $this->catalogMatches($message, $history)->take(3);
+        $matches = $matches->take(3);
 
         if ($matches->isNotEmpty()) {
             $products = $matches

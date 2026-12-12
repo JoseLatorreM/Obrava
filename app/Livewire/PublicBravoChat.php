@@ -2,7 +2,9 @@
 
 namespace App\Livewire;
 
+use App\Models\Product;
 use App\Services\Ai\Chat\PublicBravoChatService;
+use App\Services\PublicQuote\PublicProductCardBuilder;
 use App\Services\PublicQuote\PublicQuoteService;
 use App\Support\AiStatus;
 use App\Support\PublicGuides;
@@ -18,7 +20,7 @@ class PublicBravoChat extends Component
 
     private const MAX_STORED_MESSAGES = 20;
 
-    /** @var list<array{role: string, content: string, at: ?string}> */
+    /** @var list<array{role: string, content: string, product_ids?: list<int>, query?: string, at: ?string}> */
     #[Locked]
     public array $messages = [];
 
@@ -71,11 +73,13 @@ class PublicBravoChat extends Component
         $this->draft = '';
 
         try {
-            $reply = $chat->reply($history, $message);
+            $reply = $chat->replyWithProducts($history, $message);
 
             $this->messages[] = [
                 'role' => 'assistant',
-                'content' => $reply,
+                'content' => $reply->content,
+                'product_ids' => $reply->productIds,
+                'query' => $reply->query,
                 'at' => now()->format('H:i'),
             ];
         } catch (Throwable $exception) {
@@ -180,7 +184,53 @@ class PublicBravoChat extends Component
             'registration' => PublicGuides::registrationCta(),
             'aiActive' => AiStatus::enabled(),
             'canQuote' => $this->userTranscript() !== '',
+            'productCards' => $this->productCards(),
         ]);
+    }
+
+    /**
+     * Tarjetas de los productos mencionados, indexadas por id. Se cargan una
+     * sola vez por render para no consultar por cada mensaje del historial.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function productCards(): array
+    {
+        $ids = collect($this->messages)
+            ->flatMap(fn (array $message): array => (array) ($message['product_ids'] ?? []))
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        $products = Product::query()
+            ->whereIn('id', $ids)
+            ->where('is_active', true)
+            ->with([
+                'images',
+                'brand',
+                'category.parent.parent',
+                'publicAttributes',
+                'offers' => fn ($query) => $query
+                    ->where('is_active', true)
+                    ->where('net_cost', '>', 0)
+                    ->orderBy('moq')
+                    ->orderBy('net_cost'),
+            ])
+            ->get();
+
+        $builder = app(PublicProductCardBuilder::class);
+        $cards = [];
+
+        foreach ($products as $product) {
+            $cards[(int) $product->id] = $builder->build($product);
+        }
+
+        return $cards;
     }
 
     private function historyForModel(): array
