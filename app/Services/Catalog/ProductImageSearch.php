@@ -127,6 +127,15 @@ final class ProductImageSearch
         $name = $this->normalize((string) $product->name);
         $coreName = $this->coreName((string) $product->name);
 
+        // Si el producto declara una medida (70 cm, 1 kg, 10 ml), el candidato
+        // debe traerla: evita asignar la foto de otra variante de la familia.
+        $productUnits = $this->unitPairs((string) $product->name);
+        $candidateUnits = $this->unitPairs($candidate['title'].' '.$candidate['page'].' '.$candidate['image']);
+
+        if (array_diff($productUnits, $candidateUnits) !== []) {
+            return ['score' => 0, 'coverage' => 0, 'brand_match' => false, 'core_match' => false];
+        }
+
         $score = 0;
         $coverage = 0;
         $brandMatch = $brand !== '' && str_contains($haystack, $brand);
@@ -214,6 +223,39 @@ final class ProductImageSearch
     }
 
     /**
+     * @return list<string>
+     */
+    private function unitPairs(string $value): array
+    {
+        $value = $this->normalize($value);
+
+        preg_match_all(
+            '/(\d+(?:[.,]\d+)?)\s*(mm|cm|cms|mts|mt|m|pulgadas|pulg|kg|kgs|toneladas|ton|kw|w|ml|lt|l|psi|bar|v)\b/u',
+            $value,
+            $matches,
+            PREG_SET_ORDER,
+        );
+
+        $pairs = [];
+
+        foreach ($matches as $match) {
+            $unit = match ($match[2]) {
+                'cms' => 'cm',
+                'mts', 'mt' => 'm',
+                'pulgadas', 'pulg' => 'in',
+                'kgs' => 'kg',
+                'toneladas' => 'ton',
+                'lt' => 'l',
+                default => $match[2],
+            };
+
+            $pairs[] = str_replace(',', '.', $match[1]).' '.$unit;
+        }
+
+        return array_values(array_unique($pairs));
+    }
+
+    /**
      * @param  array{image: string, page: string, title: string}  $candidate
      */
     private function looksLikeListingPage(array $candidate): bool
@@ -252,7 +294,7 @@ final class ProductImageSearch
     private function isNoise(array $candidate): bool
     {
         return preg_match(
-            '/(logo|icon|sprite|favicon|avatar|placeholder|default[_-]?image|sin[_-]?imagen)/i',
+            '/(logo|icon|sprite|favicon|avatar|placeholder|default[_-]?image|sin[_-]?imagen|banner|slider|hero|portada|cabecera)/i',
             $candidate['image'].' '.$candidate['title'].' '.$candidate['page'],
         ) === 1;
     }
