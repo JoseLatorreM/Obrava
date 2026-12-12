@@ -81,11 +81,12 @@
 
                             @foreach ($categories as $root)
                                 @php($isRootActive = $activeRootSlug === $root->slug)
-                                <div x-data="{ open: {{ $isRootActive ? 'true' : 'false' }} }" wire:key="catalog-root-{{ $root->id }}">
+                                <div x-data="{ open: {{ $isRootActive ? 'true' : 'false' }} }"
+                                     wire:key="catalog-root-{{ $root->id }}-{{ $isRootActive ? 'active' : 'idle' }}">
                                     <div class="flex items-center gap-1">
                                         <button type="button"
                                                 wire:click="selectCategory('{{ $root->slug }}')"
-                                                class="min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-xs font-bold transition-colors {{ $selectedCategorySlug === $root->slug ? 'bg-obrava-azul text-white' : 'text-obrava-azul hover:bg-white' }}">
+                                                class="min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-xs font-bold transition-colors {{ $selectedCategorySlug === $root->slug ? 'bg-obrava-azul text-white' : ($isRootActive ? 'bg-white text-obrava-azul ring-1 ring-obrava-linea' : 'text-obrava-azul hover:bg-white') }}">
                                             {{ $root->name }}
                                         </button>
 
