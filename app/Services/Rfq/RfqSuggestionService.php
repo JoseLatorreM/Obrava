@@ -73,7 +73,8 @@ final class RfqSuggestionService
             return null;
         }
 
-        $model = (string) (config('obrava.rfq_assistant.model') ?: config('obrava.ai.minimax.model', 'MiniMax-M3.1-Flash'));
+        $aiMeta = is_array($raw['_meta'] ?? null) ? $raw['_meta'] : [];
+        $model = (string) ($aiMeta['model'] ?? (config('obrava.rfq_assistant.model') ?: config('obrava.ai.minimax.model', 'MiniMax-M3.1-Flash')));
 
         $suggestion = RfqSuggestion::create([
             'rfq_id' => $rfq->id,
@@ -90,6 +91,7 @@ final class RfqSuggestionService
                 'questions' => count($questions),
                 'context_lines' => count($context['payload']['lines']),
                 'model' => $model,
+                'ai' => $aiMeta,
             ],
         ]);
 

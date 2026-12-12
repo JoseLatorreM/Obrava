@@ -66,7 +66,19 @@ PROMPT;
                 'model' => config('obrava.rfq_assistant.model') ?: null,
             ]);
 
-            return AiJson::decodeObject($completion->content);
+            $decoded = AiJson::decodeObject($completion->content);
+
+            if ($decoded === null) {
+                return null;
+            }
+
+            $decoded['_meta'] = [
+                'model' => $completion->model,
+                'usage' => $completion->usage,
+                'latency_ms' => $completion->latencyMs,
+            ];
+
+            return $decoded;
         } catch (Throwable) {
             return null;
         }
