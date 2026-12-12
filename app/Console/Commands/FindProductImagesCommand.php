@@ -94,16 +94,22 @@ class FindProductImagesCommand extends Command
                 break;
             }
 
-            $top = $result['items'][0] ?? null;
-            $coverage = (int) ($top['coverage'] ?? 0);
-            $trusted = $top !== null && (
-                $top['score'] >= $minScore
-                || ($coverage >= 100 && (($top['brand_match'] ?? false) || ($top['core_match'] ?? false)))
-            );
+            $top = null;
 
-            if (! $trusted) {
+            foreach ($result['items'] as $candidate) {
+                $coverage = (int) ($candidate['coverage'] ?? 0);
+                $trusted = $candidate['score'] >= $minScore
+                    || ($coverage >= 100 && (($candidate['brand_match'] ?? false) || ($candidate['core_match'] ?? false)));
+
+                if ($trusted) {
+                    $top = $candidate;
+                    break;
+                }
+            }
+
+            if ($top === null) {
                 $notFound++;
-                $this->writeReportRow($report, $product, $top, 'sin_candidato_confiable');
+                $this->writeReportRow($report, $product, $result['items'][0] ?? null, 'sin_candidato_confiable');
                 $this->line('  Sin candidato sobre '.$minScore.' puntos.');
                 continue;
             }
