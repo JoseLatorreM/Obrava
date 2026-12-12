@@ -173,9 +173,10 @@ function initHomeCatalog() {
     });
 
     // Subcategorías de cada área: se abren con hover en escritorio y con
-    // clic/teclado en cualquier dispositivo (el hover no existe en táctil).
+    // clic/teclado en cualquier dispositivo. El hover se filtra por tipo de
+    // puntero para no abrir el panel al tocar o hacer scroll en táctil.
     const categoryMenus = Array.from(root.querySelectorAll('[data-category-menu]'));
-    const hoverCapable = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const isMousePointer = (event) => event.pointerType === 'mouse';
 
     // Mantiene el panel dentro del viewport en pantallas angostas.
     const positionMenu = (menu) => {
@@ -232,14 +233,20 @@ function initHomeCatalog() {
             setMenuOpen(menu, true);
         });
 
-        if (hoverCapable.matches) {
-            menu.addEventListener('pointerenter', () => {
-                closeCategoryMenus(menu);
-                setMenuOpen(menu, true);
-            });
+        menu.addEventListener('pointerenter', (event) => {
+            if (! isMousePointer(event)) {
+                return;
+            }
 
-            menu.addEventListener('pointerleave', () => setMenuOpen(menu, false));
-        }
+            closeCategoryMenus(menu);
+            setMenuOpen(menu, true);
+        });
+
+        menu.addEventListener('pointerleave', (event) => {
+            if (isMousePointer(event)) {
+                setMenuOpen(menu, false);
+            }
+        });
 
         menu.addEventListener('focusout', (event) => {
             if (! menu.contains(event.relatedTarget)) {
