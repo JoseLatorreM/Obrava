@@ -30,7 +30,7 @@
                             <circle cx="12" cy="7" r="3.5"/>
                             <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
                         </svg>
-                        <span class="sr-only sm:not-sr-only">Mi empresa</span>
+                        <span class="sr-only lg:not-sr-only">Mi empresa</span>
                     </a>
                 @else
                     <a href="{{ route('login') }}"
@@ -39,7 +39,7 @@
                             <circle cx="12" cy="7" r="3.5"/>
                             <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
                         </svg>
-                        <span class="sr-only sm:not-sr-only">Acceso empresa</span>
+                        <span class="sr-only lg:not-sr-only">Acceso empresa</span>
                     </a>
                 @endauth
 

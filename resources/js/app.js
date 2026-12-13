@@ -5,6 +5,7 @@
 import { initMobileMenu } from './ui/mobile-menu';
 import { initHomeCatalog } from './ui/home-catalog';
 import { initHomeHero } from './ui/home-hero';
+import { initSiteHeader } from './ui/site-header';
 import { initBravoLauncher } from './ui/bravo-launcher';
 import { initFileInput } from './ui/file-input';
 import { initQuantitySync } from './ui/quantity-sync';
@@ -23,6 +24,7 @@ const onReady = (callback) => {
 onReady(() => {
     initMobileMenu();
     initHomeCatalog();
+    initSiteHeader();
     initHomeHero();
     initBravoLauncher();
     initFileInput();

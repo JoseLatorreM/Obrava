@@ -18,7 +18,7 @@
         <svg class="h-5 w-5 text-obrava-amarillo" fill="none" viewBox="0 0 24 24" stroke-width="1.9" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h7.5M8.25 10.5h7.5m-7.5 3.75h4.5M5.25 3.75h13.5A1.5 1.5 0 0 1 20.25 5.25v10.5a1.5 1.5 0 0 1-1.5 1.5h-7.5l-4.5 3v-3h-1.5a1.5 1.5 0 0 1-1.5-1.5V5.25a1.5 1.5 0 0 1 1.5-1.5Z"/>
         </svg>
-        <span class="hidden sm:inline">Cotización</span>
+        <span class="hidden lg:inline">Cotización</span>
         <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-obrava-amarillo px-1.5 text-xs font-extrabold text-obrava-azul">
             {{ $units }}
         </span>
