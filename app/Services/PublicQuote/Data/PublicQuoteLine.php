@@ -13,6 +13,7 @@ final readonly class PublicQuoteLine
         public bool $inCatalog = false,
         public bool $available = false,
         public ?string $imageUrl = null,
+        public ?int $productId = null,
     ) {}
 
     public function quantityLabel(): string
@@ -48,7 +49,8 @@ final readonly class PublicQuoteLine
      *     sku: ?string,
      *     unit_price: ?int,
      *     in_catalog: bool,
-     *     available: bool
+     *     available: bool,
+     *     product_id: ?int
      * }
      */
     public function toArray(): array
@@ -62,6 +64,7 @@ final readonly class PublicQuoteLine
             'in_catalog' => $this->inCatalog,
             'available' => $this->available,
             'image_url' => $this->imageUrl,
+            'product_id' => $this->productId,
         ];
     }
 
@@ -76,6 +79,9 @@ final readonly class PublicQuoteLine
         $unitPrice = $data['unit_price'] ?? null;
         $unitPrice = is_numeric($unitPrice) && (int) $unitPrice > 0 ? (int) $unitPrice : null;
 
+        $productId = $data['product_id'] ?? null;
+        $productId = is_numeric($productId) && (int) $productId > 0 ? (int) $productId : null;
+
         return new self(
             description: (string) ($data['description'] ?? 'Producto a confirmar'),
             quantity: $quantity,
@@ -85,6 +91,7 @@ final readonly class PublicQuoteLine
             inCatalog: (bool) ($data['in_catalog'] ?? false),
             available: (bool) ($data['available'] ?? false),
             imageUrl: isset($data['image_url']) ? (string) $data['image_url'] : null,
+            productId: $productId,
         );
     }
 }

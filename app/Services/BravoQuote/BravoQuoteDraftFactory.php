@@ -8,6 +8,7 @@ use App\Services\PublicQuote\Data\PublicQuoteLine;
 use App\Services\PublicQuote\PublicCatalogResolver;
 use App\Services\PublicQuote\PublicPrice;
 use App\Settings\SiteSettings;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 /**
@@ -27,6 +28,7 @@ final class BravoQuoteDraftFactory
     public function lineFromProduct(Product $product, int $quantity): array
     {
         return [
+            'product_id' => $product->id,
             'description' => $product->name,
             'quantity' => max(1, min(9999, $quantity)),
             'unit' => $product->unit ?: 'unidad',
@@ -48,8 +50,13 @@ final class BravoQuoteDraftFactory
 
         foreach ($lines as $line) {
             $description = trim((string) ($line['description'] ?? ''));
-            $sku = isset($line['sku']) && $line['sku'] !== '' ? (string) $line['sku'] : null;
-            $product = $this->catalog->match($description, $sku);
+            $sku = isset($line['sku']) && trim((string) $line['sku']) !== ''
+                ? trim((string) $line['sku'])
+                : null;
+            $productId = isset($line['product_id']) && is_numeric($line['product_id'])
+                ? (int) $line['product_id']
+                : null;
+            $product = $this->resolveProduct($productId, $sku, $description);
 
             $resolved[] = new PublicQuoteLine(
                 description: $product?->name ?? $description,
@@ -60,10 +67,43 @@ final class BravoQuoteDraftFactory
                 inCatalog: $product !== null,
                 available: $product !== null && $this->catalog->hasStock($product),
                 imageUrl: $product?->primaryImageUrl(),
+                productId: $product?->id,
             );
         }
 
         return $resolved;
+    }
+
+    /**
+     * Mantiene la línea atada al producto original. Si la línea trae ID o SKU
+     * explícitos y ya no existen, queda como línea manual: nunca se sustituye
+     * por otro producto parecido.
+     */
+    private function resolveProduct(?int $productId, ?string $sku, string $description): ?Product
+    {
+        if ($productId !== null && $productId > 0) {
+            $product = Product::query()
+                ->whereKey($productId)
+                ->where('is_active', true)
+                ->first();
+
+            if ($product !== null) {
+                return $product;
+            }
+        }
+
+        if ($sku !== null) {
+            return Product::query()
+                ->where('is_active', true)
+                ->where(function (Builder $query) use ($sku): void {
+                    $query->where('obrava_sku', $sku)
+                        ->orWhere('sku', $sku)
+                        ->orWhere('mpn', $sku);
+                })
+                ->first();
+        }
+
+        return $this->catalog->match($description);
     }
 
     /**

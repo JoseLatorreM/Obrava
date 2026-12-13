@@ -57,6 +57,52 @@ final class OpenWaGateway implements WhatsAppGateway
         }
     }
 
+    public function sendDocument(
+        string $phone,
+        string $content,
+        string $filename,
+        string $mimetype = 'application/pdf',
+        ?string $caption = null,
+        ?string $idempotencyKey = null,
+        ?string $chatId = null,
+    ): void {
+        if (! $this->isConfigured()) {
+            throw new RuntimeException('OpenWA no está configurado (flag, URL, API key o sesión).');
+        }
+
+        if ($content === '') {
+            throw new RuntimeException('El documento a enviar está vacío.');
+        }
+
+        $headers = [];
+        $idempotencyKey = $this->sanitizeIdempotencyKey($idempotencyKey);
+
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+
+        $body = [
+            'chatId' => $chatId ?: Phone::chatId($phone),
+            'base64' => base64_encode($content),
+            'mimetype' => $mimetype,
+            'filename' => $this->sanitizeFilename($filename),
+        ];
+
+        $caption = trim((string) $caption);
+
+        if ($caption !== '') {
+            $body['caption'] = mb_substr($caption, 0, 1024);
+        }
+
+        $response = $this->request($headers)
+            ->retry(2, 800, throw: false)
+            ->post($this->sessionUrl('/messages/send-document'), $body);
+
+        if (! $response->successful()) {
+            throw new RuntimeException("OpenWA rechazó el documento (HTTP {$response->status()}): ".mb_substr($response->body(), 0, 300));
+        }
+    }
+
     public function sessionStatus(): ?string
     {
         $response = $this->request()->get($this->sessionUrl());
@@ -173,6 +219,15 @@ final class OpenWaGateway implements WhatsAppGateway
     private function sessionId(): string
     {
         return (string) config('obrava.whatsapp.openwa.session_id');
+    }
+
+    private function sanitizeFilename(string $filename): string
+    {
+        $clean = preg_replace('/[\x00-\x1F\x7F]/u', '', basename($filename)) ?? '';
+        $clean = trim($clean);
+        $clean = mb_substr($clean, 0, 255);
+
+        return $clean !== '' ? $clean : 'documento.pdf';
     }
 
     private function sanitizeIdempotencyKey(?string $key): ?string

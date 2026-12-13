@@ -80,6 +80,12 @@ return [
         'pdf_text_binary' => (string) env('PDFTOTEXT_BINARY', 'pdftotext'),
     ],
     'mail' => [
+        // Correo transaccional (cotizaciones, seguimiento y avisos). Si hay una
+        // API key de Resend se usa ese mailer aunque MAIL_MAILER sea "log".
+        'transactional_mailer' => (string) env(
+            'OBRAVA_MAIL_TRANSACTIONAL_MAILER',
+            env('RESEND_API_KEY') ? 'resend' : env('MAIL_MAILER', 'log'),
+        ),
         // Correo masivo: remitente propio para no mezclarlo con el transaccional.
         'campaign_from' => (string) env('OBRAVA_MAIL_CAMPAIGN_FROM', 'ventas@obrava.cl'),
         'campaign_from_name' => (string) env('OBRAVA_MAIL_CAMPAIGN_FROM_NAME', 'OBRAVA'),

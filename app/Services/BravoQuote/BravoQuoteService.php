@@ -140,11 +140,11 @@ final class BravoQuoteService
         $sequence = $quote->follow_up_count + 1;
 
         if ($quote->channel === BravoQuoteChannel::Email && $quote->contact_email) {
-            Mail::to($quote->contact_email)->send(new BravoQuoteFollowUpMail($quote, $sequence));
+            $this->sendMail($quote, $sequence);
         } elseif ($quote->contact_phone) {
             $this->whatsapp->sendText($quote->contact_phone, $this->whatsappFollowUpMessage($quote, $sequence));
         } elseif ($quote->contact_email) {
-            Mail::to($quote->contact_email)->send(new BravoQuoteFollowUpMail($quote, $sequence));
+            $this->sendMail($quote, $sequence);
         } else {
             $this->close($quote, 'Sin canal de contacto para seguimiento.');
 
@@ -210,7 +210,11 @@ final class BravoQuoteService
                 throw new \RuntimeException('Falta el correo del solicitante.');
             }
 
-            Mail::to($quote->contact_email)->send(new BravoQuoteMail($quote));
+            $this->assertEmailTransport();
+
+            Mail::mailer($this->transactionalMailer())
+                ->to($quote->contact_email)
+                ->send(new BravoQuoteMail($quote));
 
             return;
         }
@@ -223,7 +227,70 @@ final class BravoQuoteService
             throw new \RuntimeException('WhatsApp no está configurado. Envía la cotización por correo.');
         }
 
-        $this->whatsapp->sendText($quote->contact_phone, $this->whatsappMessage($quote));
+        try {
+            $this->deliverWhatsAppDocument($quote);
+        } catch (Throwable $exception) {
+            // Si el PDF no se puede enviar, la cotización igual llega como enlace.
+            report($exception);
+            $this->whatsapp->sendText($quote->contact_phone, $this->whatsappMessage($quote));
+        }
+    }
+
+    private function deliverWhatsAppDocument(BravoQuote $quote): void
+    {
+        $pdf = app(BravoQuotePdfService::class)->output($quote);
+        $maxBytes = max(0, (int) config('obrava.whatsapp.media.max_bytes', 10 * 1024 * 1024));
+
+        if ($maxBytes > 0 && strlen($pdf) > $maxBytes) {
+            throw new \RuntimeException('El PDF supera el tamaño máximo para WhatsApp.');
+        }
+
+        $this->whatsapp->sendDocument(
+            phone: (string) $quote->contact_phone,
+            content: $pdf,
+            filename: "OBRAVA-cotizacion-{$quote->folio}.pdf",
+            mimetype: 'application/pdf',
+            caption: $this->whatsappCaption($quote),
+            idempotencyKey: 'bravo-quote-doc-'.$quote->token.'-'.now()->getTimestampMs(),
+        );
+    }
+
+    private function sendMail(BravoQuote $quote, int $sequence): void
+    {
+        if (! $quote->contact_email) {
+            throw new \RuntimeException('Falta el correo del solicitante.');
+        }
+
+        $this->assertEmailTransport();
+
+        Mail::mailer($this->transactionalMailer())
+            ->to($quote->contact_email)
+            ->send(new BravoQuoteFollowUpMail($quote, $sequence));
+    }
+
+    private function transactionalMailer(): string
+    {
+        $mailer = trim((string) config('obrava.mail.transactional_mailer'));
+
+        return $mailer !== '' ? $mailer : (string) config('mail.default', 'log');
+    }
+
+    private function assertEmailTransport(): void
+    {
+        if ($this->transactionalMailer() === 'log' && app()->isProduction()) {
+            throw new \RuntimeException(
+                'El correo transaccional no está configurado. Define RESEND_API_KEY u OBRAVA_MAIL_TRANSACTIONAL_MAILER=resend.'
+            );
+        }
+    }
+
+    private function whatsappCaption(BravoQuote $quote): string
+    {
+        $executive = config('obrava.bravo_quotes.executive');
+
+        return "Hola {$quote->contact_name}, te compartimos tu cotización {$quote->folio}. "
+            ."Puedes revisarla aquí: {$quote->quoteUrl()}\n\n"
+            ."Si necesitas ayuda, responde este mensaje o escribe a {$executive['name']}, {$executive['title']}, a {$executive['email']}.";
     }
 
     private function whatsappMessage(BravoQuote $quote): string

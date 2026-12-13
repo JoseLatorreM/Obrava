@@ -10,6 +10,7 @@ use App\Services\PublicQuote\Data\PublicQuoteLine;
 use App\Services\PublicQuote\PublicCatalogResolver;
 use App\Services\PublicQuote\PublicPrice;
 use App\Services\PublicQuote\PublicQuoteService;
+use App\Services\Rfq\PublicRequirementBasket;
 use App\Support\Phone;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -53,8 +54,34 @@ class PublicBravoWorkspace extends Component
 
     public string $website = '';
 
-    public function mount(Request $request, BravoQuoteDraftFactory $factory): void
+    public function mount(
+        Request $request,
+        BravoQuoteDraftFactory $factory,
+        PublicRequirementBasket $basket,
+    ): void
     {
+        // La ventana de cotización manual ya tiene productos y cantidades exactos:
+        // no se reinterpreta el texto para evitar que cambie el producto elegido.
+        if ($request->query('origen') === 'manual') {
+            $manualLines = $basket->lines();
+
+            if ($manualLines->isNotEmpty()) {
+                $this->lines = $manualLines
+                    ->map(
+                        fn (array $line): array => $factory->lineFromProduct(
+                            $line['product'],
+                            (int) $line['quantity'],
+                        ),
+                    )
+                    ->values()
+                    ->all();
+                $this->rawText = mb_substr($basket->rawText(), 0, 10000);
+                $this->step = 'review';
+
+                return;
+            }
+        }
+
         $query = $request->query('q');
         $this->rawText = is_string($query) ? mb_substr(trim($query), 0, 10000) : '';
 

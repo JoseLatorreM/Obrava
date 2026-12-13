@@ -143,9 +143,9 @@
                     </svg>
                 </a>
 
-                <a href="{{ route('bravo.send', ['q' => $quoteText]) }}"
+                <a href="{{ route('bravo.send', ['origen' => 'manual']) }}"
                    class="inline-flex min-h-10 w-full items-center justify-center rounded-md border border-obrava-azul px-4 py-2.5 text-xs font-bold text-obrava-azul hover:bg-white">
-                    Recibir PDF por correo o WhatsApp
+                    Enviar por correo o WhatsApp
                 </a>
             @endif
 

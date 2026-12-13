@@ -47,22 +47,13 @@ final class PublicCatalogResolver
                 })
                 ->first();
 
-            if (! $product) {
-                $like = '%'.$sku.'%';
-
-                $product = Product::query()
-                    ->where('is_active', true)
-                    ->where(function (Builder $query) use ($like): void {
-                        $query->where('obrava_sku', 'like', $like)
-                            ->orWhere('sku', 'like', $like)
-                            ->orWhere('mpn', 'like', $like);
-                    })
-                    ->first();
-            }
-
             if ($product) {
                 return $product;
             }
+
+            // Un SKU explícito que no existe no se completa con un parecido:
+            // en una cotización eso termina mostrando otro producto.
+            return null;
         }
 
         // Para una línea de cotización se exige una coincidencia en el nombre

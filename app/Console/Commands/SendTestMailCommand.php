@@ -18,17 +18,19 @@ class SendTestMailCommand extends Command
         $recipient = (string) $this->argument('email');
         $campaign = (bool) $this->option('campaign');
 
-        $mailer = $campaign ? 'campaigns' : (string) config('mail.default');
+        $mailer = $campaign
+            ? 'campaigns'
+            : ((string) config('obrava.mail.transactional_mailer') ?: (string) config('mail.default'));
         $from = $campaign
             ? (string) config('obrava.mail.campaign_from')
-            : (string) config('mail.from.address');
+            : (string) (config('obrava.mail.inbox.username') ?: config('mail.from.address'));
         $fromName = $campaign
             ? (string) config('obrava.mail.campaign_from_name')
             : (string) config('mail.from.name');
 
         $subject = $campaign
             ? 'Prueba de campaña — OBRAVA.CL'
-            : 'Prueba de configuración SMTP — OBRAVA.CL';
+            : 'Prueba de correo transaccional — OBRAVA.CL';
         $body = $campaign
             ? "Prueba del canal de correo masivo de OBRAVA.CL.\n\nEste envío usa Resend y el remitente ventas@obrava.cl. Si lo recibes, el dominio está verificado y el cupo diario operativo."
             : "Prueba de correo transaccional OBRAVA.CL — Soluciones industriales.\n\nLa configuración de salida de correo está operativa.";

@@ -8,6 +8,21 @@ interface WhatsAppGateway
 
     public function sendText(string $phone, string $text, ?string $idempotencyKey = null, ?string $chatId = null): void;
 
+    /**
+     * Envía un archivo (documento) por WhatsApp.
+     *
+     * @param  string  $content  Contenido binario del archivo.
+     */
+    public function sendDocument(
+        string $phone,
+        string $content,
+        string $filename,
+        string $mimetype = 'application/pdf',
+        ?string $caption = null,
+        ?string $idempotencyKey = null,
+        ?string $chatId = null,
+    ): void;
+
     public function sessionStatus(): ?string;
 
     /**
