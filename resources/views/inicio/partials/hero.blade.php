@@ -15,7 +15,7 @@
             'description' => 'Soluciones de abastecimiento industrial para mantener tu operación en movimiento.',
             'actions' => [
                 ['label' => 'Explorar catálogo', 'url' => route('catalogo'), 'primary' => true],
-                ['label' => 'Solicitar cotización', 'url' => route('rfq.public.create'), 'primary' => false],
+                ['label' => 'Cotizar con BRAVO', 'url' => route('bravo.public'), 'primary' => false],
             ],
             'gif' => 'media/hero/continuidad.gif',
             'poster' => 'media/hero/continuidad-poster.webp',

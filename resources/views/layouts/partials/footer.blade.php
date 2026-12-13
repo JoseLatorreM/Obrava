@@ -39,7 +39,8 @@
                     <li><a href="{{ route('empresas.info') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">OBRAVA Empresas</a></li>
                     <li><a href="{{ route('conocenos') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Conócenos</a></li>
                     <li><a href="{{ route('contacto') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Contacto</a></li>
-                    <li><a href="{{ route('rfq.public.create') }}" class="rounded-sm font-semibold text-obrava-amarillo transition-colors hover:underline">Solicitar cotización</a></li>
+                    <li><a href="{{ route('bravo.public') }}" class="rounded-sm font-semibold text-obrava-amarillo transition-colors hover:underline">Cotizar con BRAVO</a></li>
+                    <li><a href="{{ route('rfq.public.create') }}" class="rounded-sm text-white/70 transition-colors hover:text-obrava-amarillo">Enviar un listado</a></li>
                 </ul>
             </nav>
 

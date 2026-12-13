@@ -51,12 +51,11 @@
 
     <td class="px-4 py-3">
         <div class="flex items-center justify-end gap-2">
-            <button type="button"
-                    @click="$dispatch('quote-add', { productId: {{ $product->id }}, quantity: 1 })"
-                    class="inline-flex min-h-9 items-center justify-center rounded-md bg-obrava-amarillo px-3 py-1.5 text-xs font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600"
-                    aria-label="Agregar {{ $product->name }} a la cotización">
+            <a href="{{ route('bravo.public', ['producto' => $product->slug, 'cantidad' => 1]) }}"
+               class="inline-flex min-h-9 items-center justify-center rounded-md bg-obrava-amarillo px-3 py-1.5 text-xs font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600"
+               aria-label="Cotizar {{ $product->name }} con BRAVO">
                 Cotizar
-            </button>
+            </a>
             <a href="{{ route('producto.show', $product->slug) }}"
                class="inline-flex min-h-9 items-center text-xs font-bold text-obrava-azul underline decoration-obrava-linea underline-offset-4 hover:decoration-obrava-azul">
                 Ficha

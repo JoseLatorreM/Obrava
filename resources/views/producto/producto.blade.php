@@ -95,9 +95,8 @@
                     </dl>
 
                     <div class="space-y-3">
-                        <form method="GET" action="{{ route('rfq.public.create') }}" class="flex flex-wrap items-end gap-3">
-                            <input type="hidden" name="producto" value="{{ $quoteProduct }}">
-                            <input type="hidden" name="source" value="ficha">
+                        <form method="GET" action="{{ route('bravo.public') }}" class="flex flex-wrap items-end gap-3">
+                            <input type="hidden" name="producto" value="{{ $product->slug }}">
 
                             <div>
                                 <label for="product_quantity" class="block text-xs font-bold text-obrava-azul">Cantidad</label>
@@ -118,15 +117,13 @@
                                 </div>
                             </div>
 
-                            <x-button type="submit" variant="primary" size="lg">Solicitar cotización</x-button>
+                            <x-button type="submit" variant="primary" size="lg">Cotizar con BRAVO</x-button>
                         </form>
 
                         <div class="flex flex-wrap items-center gap-3">
                             <x-compare-button :product="$product" />
 
                             @if ($showPrice && $product->price > 0)
-                                <livewire:add-to-cart-button :product-id="$product->id" />
-
                                 @if (auth()->user()?->activeMembership())
                                     <form id="portal-add-form" method="POST" action="{{ route('portal.catalogo.add') }}">
                                         @csrf

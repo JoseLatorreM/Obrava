@@ -12,9 +12,9 @@
         ]"
     >
         <x-slot:actions>
-            <a href="{{ route('rfq.public.create') }}"
+            <a href="{{ route('bravo.public') }}"
                class="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-obrava-amarillo underline decoration-obrava-amarillo/60 decoration-2 underline-offset-4 transition-colors hover:text-white">
-                ¿Ya tienes tu lista? Solicita una cotización
+                Cotiza con BRAVO
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path d="M5 12h14m-5-5 5 5-5 5"/>
                 </svg>

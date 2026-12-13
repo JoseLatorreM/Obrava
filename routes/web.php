@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\BravoController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
@@ -30,6 +31,7 @@ use Illuminate\Support\Facades\Route;
 
 // Inicio, catálogo público y secciones V4.2
 Route::get('/', [HomeController::class, 'index'])->name('inicio');
+Route::get('/bravo', [BravoController::class, 'index'])->name('bravo.public');
 Route::get('/productos', [CatalogController::class, 'index'])->name('catalogo');
 Route::get('/categoria/{slug}', [CatalogController::class, 'category'])->name('categoria.show');
 Route::get('/producto/{slug}', [CatalogController::class, 'product'])->name('producto.show');
@@ -79,6 +81,10 @@ Route::get('/cotizacion-publica/{token}', [PublicQuoteController::class, 'show']
 Route::get('/cotizacion-publica/{token}/pdf', [PublicQuoteController::class, 'pdf'])
     ->middleware('throttle:20,1')
     ->name('cotizacion.publica.pdf');
+
+Route::get('/cotizacion-publica/{token}/baja', [PublicQuoteController::class, 'optOut'])
+    ->middleware('signed')
+    ->name('bravo.quote.optout');
 Route::post('/cotizacion-publica/{token}/requerimiento', [PublicQuoteController::class, 'toRfq'])
     ->middleware('throttle:10,1')
     ->name('cotizacion.publica.rfq');

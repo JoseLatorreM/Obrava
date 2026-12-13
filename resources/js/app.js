@@ -6,11 +6,8 @@ import { initMobileMenu } from './ui/mobile-menu';
 import { initHomeCatalog } from './ui/home-catalog';
 import { initHomeHero } from './ui/home-hero';
 import { initSiteHeader } from './ui/site-header';
-import { initBravoLauncher } from './ui/bravo-launcher';
 import { initFileInput } from './ui/file-input';
 import { initQuantitySync } from './ui/quantity-sync';
-import { initQuoteDrawerFocusTrap } from './ui/quote-drawer';
-import { initBravoChatFocusTrap } from './ui/bravo-chat';
 
 const onReady = (callback) => {
     if (document.readyState !== 'loading') {
@@ -26,9 +23,6 @@ onReady(() => {
     initHomeCatalog();
     initSiteHeader();
     initHomeHero();
-    initBravoLauncher();
     initFileInput();
     initQuantitySync();
-    initQuoteDrawerFocusTrap();
-    initBravoChatFocusTrap();
 });

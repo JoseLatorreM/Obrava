@@ -36,6 +36,11 @@
 <body>
     @php
         $registration = \App\Support\PublicGuides::registrationCta();
+        $contact = $contact ?? [];
+        $contactName = trim((string) ($contact['name'] ?? ''));
+        $contactEmail = trim((string) ($contact['email'] ?? ''));
+        $contactPhone = trim((string) ($contact['phone'] ?? ''));
+        $contactCompany = trim((string) ($contact['company'] ?? ''));
     @endphp
 
     <div class="header">
@@ -58,8 +63,15 @@
     <div class="body">
         <div class="box">
             <h3>Solicitante</h3>
-            <p><strong>Visitante web</strong> · sin empresa registrada</p>
-            <p class="muted">Cotización referencial generada desde la landing de OBRAVA.CL.</p>
+            @if ($contactName !== '')
+                <p><strong>{{ $contactName }}</strong>@if ($contactCompany !== '') · {{ $contactCompany }}@endif</p>
+                @if ($contactEmail !== '' || $contactPhone !== '')
+                    <p class="muted">{{ $contactEmail }}@if ($contactEmail !== '' && $contactPhone !== '') · @endif{{ $contactPhone }}</p>
+                @endif
+            @else
+                <p><strong>Visitante web</strong> · sin empresa registrada</p>
+            @endif
+            <p class="muted">Cotización referencial generada por BRAVO desde OBRAVA.CL.</p>
         </div>
 
         <table class="items">

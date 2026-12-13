@@ -120,7 +120,7 @@
                             </th>
                             @foreach ($products as $product)
                                 <td class="px-4 py-4">
-                                    <a href="{{ route('rfq.public.create', ['producto' => trim(($product->obrava_sku ?: $product->sku).' - '.$product->name)]) }}"
+                                    <a href="{{ route('bravo.public', ['producto' => $product->slug, 'cantidad' => 1]) }}"
                                        class="inline-flex rounded-[8px] bg-obrava-amarillo px-3.5 py-2 text-xs font-extrabold text-obrava-azul hover:bg-obrava-amarillo-600">
                                         Cotizar
                                     </a>
@@ -133,9 +133,9 @@
 
             <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-obrava-amarillo bg-obrava-amarillo-50 px-5 py-4">
                 <p class="text-sm font-semibold text-obrava-azul">¿Quieres cotizar la selección completa?</p>
-                <a href="{{ route('rfq.public.create', ['producto' => $quoteText, 'source' => 'comparador']) }}"
+                <a href="{{ route('bravo.public', ['q' => $quoteText]) }}"
                    class="rounded-[8px] bg-obrava-azul px-5 py-2.5 text-sm font-extrabold text-white hover:bg-obrava-azul-800">
-                    Enviar los {{ $count }} productos a cotización →
+                    Enviar los {{ $count }} productos al cotizador BRAVO →
                 </a>
             </div>
         @endif

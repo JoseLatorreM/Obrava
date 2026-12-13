@@ -9,6 +9,7 @@ use App\Models\EmailContact;
 use App\Models\EmailMessage;
 use App\Models\EmailSend;
 use App\Models\EmailThread;
+use App\Services\BravoQuote\BravoQuoteResponseService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -25,6 +26,10 @@ use Webklex\PHPIMAP\Message;
  */
 final class InboxSync
 {
+    public function __construct(
+        private readonly BravoQuoteResponseService $bravoQuotes,
+    ) {}
+
     private const MAX_ATTACHMENTS = 5;
 
     private const MAX_ATTACHMENT_BYTES = 10485760;
@@ -143,6 +148,8 @@ final class InboxSync
             'unread_count' => $thread->unread_count + 1,
             'status' => ThreadStatus::Abierto->value,
         ]);
+
+        $this->bravoQuotes->markResponded($fromEmail, $receivedAt);
 
         return true;
     }

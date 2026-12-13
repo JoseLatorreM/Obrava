@@ -108,6 +108,20 @@ return [
         'secret' => env('OBRAVA_WEBHOOK_SECRET', ''),
         'tolerance_seconds' => 300,
     ],
+    'bravo_quotes' => [
+        'expiry_days' => (int) env('OBRAVA_QUOTE_EXPIRY_DAYS', 30),
+        'follow_up_days' => (int) env('OBRAVA_QUOTE_FOLLOW_UP_DAYS', 3),
+        'second_follow_up_days' => (int) env('OBRAVA_QUOTE_SECOND_FOLLOW_UP_DAYS', 7),
+        'close_days' => (int) env('OBRAVA_QUOTE_CLOSE_DAYS', 14),
+        'max_prepares_per_hour' => (int) env('OBRAVA_QUOTE_MAX_PREPARES_PER_HOUR', 20),
+        'max_sends_per_hour' => (int) env('OBRAVA_QUOTE_MAX_SENDS_PER_HOUR', 5),
+        'executive' => [
+            'name' => (string) env('OBRAVA_QUOTE_EXECUTIVE_NAME', 'Víctor'),
+            'title' => (string) env('OBRAVA_QUOTE_EXECUTIVE_TITLE', 'CEO y Gerente General'),
+            'email' => (string) env('OBRAVA_QUOTE_EXECUTIVE_EMAIL', 'victor@obrava.cl'),
+        ],
+    ],
+
     'whatsapp' => [
         'enabled' => (bool) env('OBRAVA_WHATSAPP_ENABLED', false),
         'registration_enabled' => (bool) env('OBRAVA_WHATSAPP_REGISTRATION', true),

@@ -25,6 +25,7 @@ Schedule::command('obrava:sync-stock')->everyFifteenMinutes();
 Schedule::command('obrava:generate-seo')->dailyAt('04:00');
 Schedule::command('obrava:prune-whatsapp')->dailyAt('04:30');
 Schedule::command('obrava:send-campaigns')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('obrava:send-quote-followups')->hourly()->withoutOverlapping();
 Schedule::command('obrava:sync-inbox')
     ->everyFiveMinutes()
     ->withoutOverlapping()

@@ -43,9 +43,13 @@
                     </a>
                 @endauth
 
-                <livewire:public-quote-drawer />
-
-                <livewire:cart-counter />
+                <a href="{{ route('bravo.public') }}"
+                   class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md text-obrava-amarillo transition-colors hover:bg-white/10 hover:text-white md:hidden"
+                   aria-label="Cotizar con BRAVO">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M7 3h7l4 4v14H7zM14 3v5h4M10 13h5M10 17h5"/>
+                    </svg>
+                </a>
 
                 <button type="button"
                         data-mobile-menu-toggle
@@ -107,9 +111,9 @@
                 </li>
             </ul>
 
-            <a href="{{ route('rfq.public.create') }}"
+            <a href="{{ route('bravo.public') }}"
                class="inline-flex items-center gap-2 rounded-md bg-obrava-amarillo px-4 py-2 text-xs font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600">
-                Solicitar cotización
+                Cotizar con BRAVO
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path d="M5 12h14m-5-5 5 5-5 5"/>
                 </svg>
@@ -162,10 +166,14 @@
             </ul>
 
             <div class="grid gap-2 py-4">
-                <a href="{{ route('rfq.public.create') }}"
+                <a href="{{ route('bravo.public') }}"
                    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-obrava-amarillo px-4 py-3 text-sm font-extrabold text-obrava-azul">
-                    Solicitar cotización
+                    Cotizar con BRAVO
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+                </a>
+                <a href="{{ route('rfq.public.create') }}"
+                   class="inline-flex min-h-11 items-center justify-center rounded-md border border-white/25 px-4 py-3 text-sm font-semibold text-white">
+                    Enviar listado
                 </a>
 
                 @auth

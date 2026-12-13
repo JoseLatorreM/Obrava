@@ -102,19 +102,15 @@
                                 aria-label="Aumentar cantidad de {{ $product->name }}">+</button>
                     </div>
 
-                    <button type="button"
-                            @click="$dispatch('quote-add', { productId: {{ $product->id }}, quantity: qty })"
-                            class="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-obrava-amarillo px-3 py-2 text-xs font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600"
-                            aria-label="Agregar {{ $product->name }} a la cotización">
+                    <a href="{{ route('bravo.public', ['producto' => $product->slug, 'cantidad' => 1]) }}"
+                       :href="'{{ route('bravo.public') }}?producto={{ urlencode($product->slug) }}&cantidad=' + qty"
+                       class="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-obrava-amarillo px-3 py-2 text-xs font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600"
+                       aria-label="Cotizar {{ $product->name }} con BRAVO">
                         + Cotizar
-                    </button>
+                    </a>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    @if ($showPrice)
-                        <livewire:add-to-cart-button :product-id="$product->id" :compact="true" :variant="'outline'" :key="'card-atc-'.$product->id" />
-                    @endif
-
                     <a href="{{ route('producto.show', $product->slug) }}"
                        class="inline-flex min-h-10 items-center justify-center rounded-lg border border-obrava-linea px-3 py-2 text-xs font-bold text-obrava-azul transition-colors hover:border-obrava-azul hover:bg-obrava-superficie">
                         Ver ficha

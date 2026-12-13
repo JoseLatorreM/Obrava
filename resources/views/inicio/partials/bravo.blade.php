@@ -1,17 +1,18 @@
-{{-- Acceso inline a BRAVO. Usa el chat real; no simula respuestas. --}}
+{{-- Entrada al cotizador BRAVO. La pantalla completa vive en /bravo. --}}
 <section id="bravo" class="scroll-mt-28 border-b border-obrava-linea bg-obrava-azul py-14 text-white sm:py-16 md:scroll-mt-24" aria-labelledby="bravo-title">
     <div class="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-14 lg:px-8">
         <div class="lg:col-span-5">
-            <p class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-obrava-amarillo">BRAVO / Asistente de compras</p>
+            <p class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-obrava-amarillo">BRAVO / Cotizador</p>
             <h2 id="bravo-title" class="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
-                Menos búsqueda.<br>
-                <span class="text-obrava-amarillo">Más precisión.</span>
+                Cotiza con nuestro<br>
+                <span class="text-obrava-amarillo">agente BRAVO.</span>
             </h2>
             <p class="mt-4 max-w-md text-sm leading-relaxed text-white/75 sm:text-base">
-                Describe tu necesidad de abastecimiento y prepara una solicitud de cotización sin recorrer decenas de páginas.
+                Cuéntale qué necesitas, revisa productos y cantidades, y recibe tu cotización en PDF por correo o WhatsApp.
+                Sin carrito y sin recorrer decenas de páginas.
             </p>
             <a href="{{ route('rfq.public.create') }}" class="mt-6 inline-flex items-center gap-2 text-sm font-bold text-obrava-amarillo underline decoration-obrava-amarillo/60 decoration-2 underline-offset-4 hover:text-white">
-                También puedes enviar tu listado
+                ¿Ya tienes una lista? Envíala aquí
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path d="M5 12h14m-5-5 5 5-5 5"/>
                 </svg>
@@ -19,9 +20,10 @@
         </div>
 
         <div class="lg:col-span-7" x-data="{ message: '' }">
-            <div class="rounded-lg border border-white/15 bg-white p-5 text-obrava-azul sm:p-6">
-                <label for="home_bravo_message" class="block text-sm font-extrabold text-obrava-azul">¿Qué necesitas abastecer?</label>
+            <form method="GET" action="{{ route('bravo.public') }}" class="rounded-lg border border-white/15 bg-white p-5 text-obrava-azul sm:p-6">
+                <label for="home_bravo_message" class="block text-sm font-extrabold text-obrava-azul">¿Qué necesitas cotizar?</label>
                 <textarea id="home_bravo_message"
+                          name="q"
                           x-model="message"
                           rows="3"
                           maxlength="1000"
@@ -43,18 +45,17 @@
 
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
                     <p class="text-[11px] leading-relaxed text-obrava-acero">
-                        Abre el chat con BRAVO. La conversación no fija precios ni stock.
+                        BRAVO interpreta y tú revisas antes de enviar. Precios referenciales.
                     </p>
-                    <button type="button"
-                            @click="message.trim() ? $dispatch('bravo-prefill', { message: message }) : $dispatch('open-bravo-chat')"
+                    <button type="submit"
                             class="inline-flex min-h-11 items-center gap-2 rounded-md bg-obrava-amarillo px-4 py-2.5 text-sm font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600">
-                        Preparar solicitud
+                        Cotizar con BRAVO
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path d="M5 12h14m-5-5 5 5-5 5"/>
                         </svg>
                     </button>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
 </section>
