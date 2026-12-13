@@ -846,3 +846,10 @@ body.is-home [data-site-header].is-scrolled nav {
             border-bottom-color: rgba(244, 197, 66, 0.5);
         }
     }
+
+@media (prefers-reduced-motion: reduce) {
+    #public-quote-drawer,
+    #public-quote-drawer-backdrop {
+        transition: none !important;
+    }
+}

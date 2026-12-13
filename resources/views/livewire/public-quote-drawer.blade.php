@@ -26,7 +26,14 @@
 
     <div x-show="open"
          x-cloak
+         id="public-quote-drawer-backdrop"
          class="fixed inset-0 z-[60] bg-obrava-azul/60"
+         x-transition:enter="transition ease-out duration-200 motion-reduce:transition-none"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-150 motion-reduce:transition-none"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
          @click="open = false; $nextTick(() => $refs.trigger?.focus())"
          aria-hidden="true"></div>
 
@@ -38,7 +45,13 @@
            aria-modal="true"
            aria-labelledby="public-quote-title"
            tabindex="-1"
-           class="fixed inset-y-0 right-0 z-[70] flex w-[min(27rem,100vw)] flex-col bg-white shadow-2xl">
+           class="fixed inset-y-0 right-0 z-[70] flex w-[min(27rem,100vw)] flex-col bg-white shadow-2xl"
+           x-transition:enter="transition ease-out duration-300 motion-reduce:transition-none"
+           x-transition:enter-start="translate-x-full opacity-0"
+           x-transition:enter-end="translate-x-0 opacity-100"
+           x-transition:leave="transition ease-in duration-200 motion-reduce:transition-none"
+           x-transition:leave-start="translate-x-0 opacity-100"
+           x-transition:leave-end="translate-x-full opacity-0">
         <header class="flex items-center justify-between gap-3 border-b border-obrava-linea px-5 py-4">
             <div>
                 <h2 id="public-quote-title" class="text-lg font-extrabold text-obrava-azul">Tu cotización</h2>
