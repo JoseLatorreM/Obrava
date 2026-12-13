@@ -70,15 +70,15 @@
                             aria-label="Aumentar cantidad de {{ $product->name }}">+</button>
                 </div>
 
-                <a href="{{ route('bravo.public', ['producto' => $product->slug, 'cantidad' => 1]) }}"
-                       :href="'{{ route('bravo.public') }}?producto={{ urlencode($product->slug) }}&cantidad=' + qty"
-                   class="ob-quote-link inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-md bg-obrava-amarillo px-4 py-2.5 text-sm font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600"
-                   aria-label="Cotizar {{ $product->name }} con BRAVO">
+                <button type="button"
+                        @click="$dispatch('quote-add', { productId: {{ $product->id }}, quantity: qty })"
+                        class="ob-quote-link inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-md bg-obrava-amarillo px-4 py-2.5 text-sm font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600"
+                        aria-label="Agregar {{ $product->name }} a la cotización">
                     <span>+ Cotizar</span>
                     <svg class="ob-quote-arrow h-4 w-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path d="M4 12h15m-5-5 5 5-5 5"/>
                     </svg>
-                </a>
+                </button>
             </div>
 
             <div class="flex items-center justify-between gap-2">
@@ -86,6 +86,10 @@
                 <a href="{{ route('producto.show', $product->slug) }}"
                    class="inline-flex min-h-10 items-center rounded-md px-2 text-xs font-bold text-obrava-acero underline decoration-obrava-linea underline-offset-4 transition-colors hover:text-obrava-azul hover:decoration-obrava-azul">
                     Ver ficha
+                </a>
+                <a href="{{ route('bravo.public') }}"
+                   class="inline-flex min-h-10 items-center px-1 text-xs font-bold text-obrava-acero hover:text-obrava-azul">
+                    Chat BRAVO
                 </a>
             </div>
         </div>

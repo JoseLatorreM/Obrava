@@ -9,6 +9,7 @@ use App\Services\PublicQuote\PublicQuoteService;
 use App\Support\AiStatus;
 use App\Support\PublicGuides;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -29,9 +30,18 @@ class PublicBravoChat extends Component
 
     public ?string $error = null;
 
-    public function mount(): void
+    public string $mode = 'widget';
+
+    public function mount(Request $request, string $mode = 'widget'): void
     {
+        $this->mode = $mode === 'page' ? 'page' : 'widget';
         $this->ensureEnabled();
+
+        $query = $request->query('q');
+
+        if (is_string($query) && trim($query) !== '') {
+            $this->draft = mb_substr(trim($query), 0, 1000);
+        }
 
         $stored = session()->get(self::SESSION_KEY, []);
         $stored = is_array($stored)

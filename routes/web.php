@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Route;
 // Inicio, catálogo público y secciones V4.2
 Route::get('/', [HomeController::class, 'index'])->name('inicio');
 Route::get('/bravo', [BravoController::class, 'index'])->name('bravo.public');
+Route::get('/bravo/enviar', [BravoController::class, 'send'])->name('bravo.send');
 Route::get('/productos', [CatalogController::class, 'index'])->name('catalogo');
 Route::get('/categoria/{slug}', [CatalogController::class, 'category'])->name('categoria.show');
 Route::get('/producto/{slug}', [CatalogController::class, 'product'])->name('producto.show');

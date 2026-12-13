@@ -43,13 +43,7 @@
                     </a>
                 @endauth
 
-                <a href="{{ route('bravo.public') }}"
-                   class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md text-obrava-amarillo transition-colors hover:bg-white/10 hover:text-white md:hidden"
-                   aria-label="Cotizar con BRAVO">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path d="M7 3h7l4 4v14H7zM14 3v5h4M10 13h5M10 17h5"/>
-                    </svg>
-                </a>
+                <livewire:public-quote-drawer />
 
                 <button type="button"
                         data-mobile-menu-toggle

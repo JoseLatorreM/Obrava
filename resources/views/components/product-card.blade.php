@@ -102,18 +102,24 @@
                                 aria-label="Aumentar cantidad de {{ $product->name }}">+</button>
                     </div>
 
-                    <a href="{{ route('bravo.public', ['producto' => $product->slug, 'cantidad' => 1]) }}"
-                       :href="'{{ route('bravo.public') }}?producto={{ urlencode($product->slug) }}&cantidad=' + qty"
-                       class="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-obrava-amarillo px-3 py-2 text-xs font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600"
-                       aria-label="Cotizar {{ $product->name }} con BRAVO">
+                    <button type="button"
+                            @click="$dispatch('quote-add', { productId: {{ $product->id }}, quantity: qty })"
+                            class="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-obrava-amarillo px-3 py-2 text-xs font-extrabold text-obrava-azul transition-colors hover:bg-obrava-amarillo-600"
+                            aria-label="Agregar {{ $product->name }} a la cotización">
                         + Cotizar
-                    </a>
+                    </button>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
                     <a href="{{ route('producto.show', $product->slug) }}"
                        class="inline-flex min-h-10 items-center justify-center rounded-lg border border-obrava-linea px-3 py-2 text-xs font-bold text-obrava-azul transition-colors hover:border-obrava-azul hover:bg-obrava-superficie">
                         Ver ficha
+                    </a>
+
+                    <a href="{{ route('bravo.public') }}"
+                       class="inline-flex min-h-10 items-center px-1 text-xs font-bold text-obrava-acero underline decoration-obrava-linea underline-offset-4 hover:text-obrava-azul hover:decoration-obrava-azul"
+                       aria-label="Hablar con BRAVO sobre {{ $product->name }}">
+                        Chat BRAVO
                     </a>
 
                     <x-compare-button :product="$product" :compact="true" />

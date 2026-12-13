@@ -95,7 +95,7 @@
                     </dl>
 
                     <div class="space-y-3">
-                        <form method="GET" action="{{ route('bravo.public') }}" class="flex flex-wrap items-end gap-3">
+                        <form method="GET" action="{{ route('bravo.send') }}" class="flex flex-wrap items-end gap-3">
                             <input type="hidden" name="producto" value="{{ $product->slug }}">
 
                             <div>
@@ -122,6 +122,18 @@
 
                         <div class="flex flex-wrap items-center gap-3">
                             <x-compare-button :product="$product" />
+
+                            <button type="button"
+                                    x-data
+                                    @click="$dispatch('quote-add', { productId: {{ $product->id }}, quantity: 1 })"
+                                    class="inline-flex min-h-10 items-center rounded-md border border-obrava-azul px-3 py-2 text-xs font-bold text-obrava-azul hover:bg-obrava-superficie">
+                                + Agregar a cotización
+                            </button>
+
+                            <a href="{{ route('bravo.public') }}"
+                               class="inline-flex min-h-10 items-center text-xs font-bold text-obrava-acero underline decoration-obrava-linea underline-offset-4 hover:text-obrava-azul hover:decoration-obrava-azul">
+                                Hablar con BRAVO
+                            </a>
 
                             @if ($showPrice && $product->price > 0)
                                 @if (auth()->user()?->activeMembership())

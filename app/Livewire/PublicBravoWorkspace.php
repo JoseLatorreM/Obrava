@@ -58,6 +58,17 @@ class PublicBravoWorkspace extends Component
         $query = $request->query('q');
         $this->rawText = is_string($query) ? mb_substr(trim($query), 0, 10000) : '';
 
+        if ($this->rawText === '') {
+            $messages = session('public_bravo_chat_messages', []);
+            $this->rawText = is_array($messages)
+                ? mb_substr(collect($messages)
+                    ->where('role', 'user')
+                    ->pluck('content')
+                    ->filter()
+                    ->implode("\n"), 0, 10000)
+                : '';
+        }
+
         $productQuery = $request->query('producto');
 
         if (! is_string($productQuery) || trim($productQuery) === '') {

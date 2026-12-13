@@ -129,6 +129,11 @@
                         <path d="M5 12h14m-5-5 5 5-5 5"/>
                     </svg>
                 </a>
+
+                <a href="{{ route('bravo.send', ['q' => $quoteText]) }}"
+                   class="inline-flex min-h-10 w-full items-center justify-center rounded-md border border-obrava-azul px-4 py-2.5 text-xs font-bold text-obrava-azul hover:bg-white">
+                    Recibir PDF por correo o WhatsApp
+                </a>
             @endif
 
             <div class="flex flex-wrap items-center justify-between gap-2">

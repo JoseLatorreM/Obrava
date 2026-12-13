@@ -44,6 +44,9 @@ class PublicQuoteDrawer extends Component
             'lines' => $lines,
             'units' => $lines->sum('quantity'),
             'count' => $lines->count(),
+            'quoteText' => $lines
+                ->map(fn (array $line): string => $line['quantity'].' '.$line['product']->unit.' '.$line['product']->name)
+                ->implode("\n"),
         ]);
     }
 }

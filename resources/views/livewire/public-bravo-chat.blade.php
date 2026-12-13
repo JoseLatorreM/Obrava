@@ -1,21 +1,27 @@
-<div x-data="{ open: false }"
+<div x-data="{ open: {{ $mode === 'page' ? 'true' : 'false' }} }"
+     @if ($mode !== 'page')
      x-on:open-bravo-chat.window="open = true; $nextTick(() => $refs.messageInput?.focus())"
      x-on:quote-open.window="open = false"
      @keydown.escape.window="if (open) { open = false; $nextTick(() => $refs.launcher?.focus()); }"
      x-effect="document.body.classList.toggle('overflow-hidden', open && window.matchMedia('(max-width: 767px)').matches)"
-     class="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3 print:hidden">
+     @endif
+     class="{{ $mode === 'page' ? 'relative w-full' : 'fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3 print:hidden' }}">
+    @if ($mode !== 'page')
     <div x-show="open"
          x-cloak
          class="fixed inset-0 z-40 bg-obrava-azul/60 md:hidden"
          @click="open = false; $nextTick(() => $refs.launcher?.focus())"
          aria-hidden="true"></div>
+    @endif
 
     <section x-show="open"
              x-cloak
              x-ref="panel"
              id="public-bravo-chat-panel"
              role="dialog"
+             @if ($mode !== 'page')
              :aria-modal="open && window.innerWidth < 768 ? 'true' : null"
+             @endif
              aria-labelledby="public-bravo-title"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0 translate-y-3"
@@ -23,7 +29,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 translate-y-0"
              x-transition:leave-end="opacity-0 translate-y-3"
-             class="relative z-50 flex h-[min(620px,calc(100dvh-2rem))] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-lg border border-obrava-linea bg-white shadow-2xl max-md:fixed max-md:inset-0 max-md:h-[100dvh] max-md:w-full max-md:max-w-none max-md:rounded-none max-md:border-0">
+             class="{{ $mode === 'page' ? 'relative z-10 flex h-[min(780px,calc(100svh-300px))] min-h-[520px] w-full flex-col overflow-hidden rounded-lg border border-obrava-linea bg-white shadow-sm' : 'relative z-50 flex h-[min(620px,calc(100dvh-2rem))] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-lg border border-obrava-linea bg-white shadow-2xl max-md:fixed max-md:inset-0 max-md:h-[100dvh] max-md:w-full max-md:max-w-none max-md:rounded-none max-md:border-0' }}">
         <header class="flex shrink-0 items-center justify-between gap-3 border-b-2 border-obrava-amarillo bg-obrava-azul px-4 py-3 text-white">
             <div class="flex min-w-0 items-center gap-3">
                 <img src="{{ asset('images/brand/bravo/Avatar_chat_320.webp') }}"
@@ -51,6 +57,7 @@
                         Limpiar
                     </button>
                 @endif
+                @if ($mode !== 'page')
                 <button type="button"
                         @click="open = false; $nextTick(() => $refs.launcher?.focus())"
                         class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded text-slate-200 hover:bg-white/10 hover:text-white"
@@ -59,6 +66,7 @@
                         <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/>
                     </svg>
                 </button>
+                @endif
             </div>
         </header>
 
@@ -322,6 +330,7 @@
         </form>
     </section>
 
+    @if ($mode !== 'page')
     <button type="button"
             x-ref="launcher"
             x-show="!open"
@@ -339,6 +348,7 @@
             <span class="block text-xs font-extrabold">Cotiza o pregunta</span>
         </span>
     </button>
+    @endif
 
     <script>
         if (! window.__obravaPublicChatBound) {

@@ -8,6 +8,7 @@ import { initHomeHero } from './ui/home-hero';
 import { initSiteHeader } from './ui/site-header';
 import { initFileInput } from './ui/file-input';
 import { initQuantitySync } from './ui/quantity-sync';
+import { initQuoteDrawerFocusTrap } from './ui/quote-drawer';
 
 const onReady = (callback) => {
     if (document.readyState !== 'loading') {
@@ -25,4 +26,5 @@ onReady(() => {
     initHomeHero();
     initFileInput();
     initQuantitySync();
+    initQuoteDrawerFocusTrap();
 });

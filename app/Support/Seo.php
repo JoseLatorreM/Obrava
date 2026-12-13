@@ -14,6 +14,7 @@ final class Seo
         'checkout.*',
         'cotizacion.*',
         'cotizacion.publica.*',
+        'bravo.send',
         'payments.*',
         'cuenta.*',
         'empresa.invitacion.*',
