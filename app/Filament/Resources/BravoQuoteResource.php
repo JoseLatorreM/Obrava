@@ -76,7 +76,7 @@ class BravoQuoteResource extends Resource
                     ->label('Reenviar')
                     ->icon('heroicon-o-paper-airplane')
                     ->requiresConfirmation()
-                    ->visible(fn (BravoQuote $record): bool => $record->isOpen())
+                    ->visible(fn (BravoQuote $record): bool => $record->isResendable())
                     ->action(fn (BravoQuote $record) => app(BravoQuoteService::class)->resend($record)),
                 Action::make('responded')
                     ->label('Marcar respondida')

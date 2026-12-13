@@ -100,6 +100,14 @@ class BravoQuote extends Model
         return in_array($this->status, [BravoQuoteStatus::Enviada, BravoQuoteStatus::Pendiente], true);
     }
 
+    /**
+     * Una cotización fallida se puede reintentar sin volver a crearla.
+     */
+    public function isResendable(): bool
+    {
+        return $this->isOpen() || $this->status === BravoQuoteStatus::Fallida;
+    }
+
     public function markResponded(): void
     {
         if (! $this->isOpen()) {

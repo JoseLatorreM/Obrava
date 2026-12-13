@@ -103,7 +103,7 @@ final class BravoQuoteService
 
     public function resend(BravoQuote $quote): void
     {
-        if (! $quote->isOpen()) {
+        if (! $quote->isResendable()) {
             throw new \RuntimeException('La cotización ya está cerrada o respondida.');
         }
 
