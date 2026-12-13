@@ -4,10 +4,10 @@ FROM php:8.5-fpm
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         git unzip \
-        libicu-dev libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
+        libicu-dev libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libwebp-dev \
         libonig-dev libxml2-dev \
         poppler-utils \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install -j"$(nproc)" \
         pdo_mysql mbstring intl zip gd soap bcmath \
     && rm -rf /var/lib/apt/lists/*
