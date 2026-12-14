@@ -24,7 +24,6 @@ final class SeoFileGenerator
     public function sitemap(): string
     {
         $sitemap = Sitemap::create();
-        $categoryDescriptionMin = max(1, (int) config('seo.indexability.category_min_description', 120));
 
         foreach ($this->staticPages() as $page) {
             $sitemap->add($this->tag($page['url'], now(), $page['frequency'], $page['priority']));
@@ -37,8 +36,9 @@ final class SeoFileGenerator
         Category::query()
             ->where('is_active', true)
             ->whereIn('id', $this->indexableCategoryIds())
-            ->whereRaw('LENGTH(TRIM(description)) >= ?', [$categoryDescriptionMin])
             ->orderBy('id')
+            ->get()
+            ->filter(fn (Category $category): bool => $category->isIndexable())
             ->each(function (Category $category) use ($sitemap): void {
                 $sitemap->add($this->tag(
                     route('categoria.show', $category->slug),

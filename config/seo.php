@@ -26,6 +26,7 @@ return [
         'product_min_short_description' => (int) env('SEO_PRODUCT_MIN_SHORT_DESCRIPTION', 80),
         'product_min_description' => (int) env('SEO_PRODUCT_MIN_DESCRIPTION', 120),
         'category_min_description' => (int) env('SEO_CATEGORY_MIN_DESCRIPTION', 120),
+        'category_min_products' => (int) env('SEO_CATEGORY_MIN_PRODUCTS', 10),
     ],
 
     'locale' => 'es_CL',

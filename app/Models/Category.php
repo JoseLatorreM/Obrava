@@ -74,8 +74,8 @@ class Category extends Model
     }
 
     /**
-     * Una categoría sin copy propio es sólo una grilla de productos:
-     * queda noindex hasta que se enriquezca su descripción.
+     * Una categoría sin copy propio necesita suficientes productos para
+     * aportar valor; si no, queda noindex hasta que se enriquezca.
      */
     public function isIndexable(): bool
     {
@@ -84,15 +84,19 @@ class Category extends Model
         }
 
         $minDescription = max(1, (int) config('seo.indexability.category_min_description', 120));
+        $hasCopy = strlen(trim((string) $this->description)) >= $minDescription;
 
-        if (strlen(trim((string) $this->description)) < $minDescription) {
-            return false;
+        $products = Product::query()
+            ->whereIn('category_id', $this->descendantIds())
+            ->where('is_active', true);
+
+        if ($hasCopy) {
+            return $products->exists();
         }
 
-        return Product::query()
-            ->whereIn('category_id', $this->descendantIds())
-            ->where('is_active', true)
-            ->exists();
+        $minProducts = max(1, (int) config('seo.indexability.category_min_products', 10));
+
+        return $products->count() >= $minProducts;
     }
 
     public function getSlugOptions(): SlugOptions
