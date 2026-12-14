@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ProductAvailability;
 use App\Services\Media\CloudinaryService;
 use App\Support\MediaUrl;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -223,6 +224,56 @@ class Product extends Model
     public function publicAttributes(): HasMany
     {
         return $this->attributes()->where('is_public', true);
+    }
+
+    /**
+     * Productos con contenido suficiente para competir en buscadores.
+     * Sin categoría, imagen propia o descripción quedan fuera del sitemap.
+     */
+    public function scopeIndexable(Builder $query): Builder
+    {
+        $shortMin = max(1, (int) config('seo.indexability.product_min_short_description', 80));
+        $descriptionMin = max(1, (int) config('seo.indexability.product_min_description', 120));
+
+        return $query
+            ->where('is_active', true)
+            ->whereNotNull('category_id')
+            ->where('has_authorized_image', true)
+            ->whereHas('category', fn (Builder $query) => $query->where('is_active', true))
+            ->whereHas('images')
+            ->where(function (Builder $query) use ($shortMin, $descriptionMin): void {
+                $query->whereRaw('LENGTH(TRIM(short_description)) >= ?', [$shortMin])
+                    ->orWhereRaw('LENGTH(TRIM(description)) >= ?', [$descriptionMin]);
+            });
+    }
+
+    public function isIndexable(): bool
+    {
+        if (! $this->is_active || ! $this->category_id || ! $this->has_authorized_image) {
+            return false;
+        }
+
+        $category = $this->relationLoaded('category')
+            ? $this->category
+            : $this->category()->first();
+
+        if (! $category?->is_active) {
+            return false;
+        }
+
+        $hasImage = $this->relationLoaded('images')
+            ? $this->images->isNotEmpty()
+            : $this->images()->exists();
+
+        if (! $hasImage) {
+            return false;
+        }
+
+        $shortMin = max(1, (int) config('seo.indexability.product_min_short_description', 80));
+        $descriptionMin = max(1, (int) config('seo.indexability.product_min_description', 120));
+
+        return strlen(trim((string) $this->short_description)) >= $shortMin
+            || strlen(trim((string) $this->description)) >= $descriptionMin;
     }
 
     public function primaryImageUrl(): ?string

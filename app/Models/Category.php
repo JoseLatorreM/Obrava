@@ -73,6 +73,28 @@ class Category extends Model
         return $ids;
     }
 
+    /**
+     * Una categoría sin copy propio es sólo una grilla de productos:
+     * queda noindex hasta que se enriquezca su descripción.
+     */
+    public function isIndexable(): bool
+    {
+        if (! $this->is_active) {
+            return false;
+        }
+
+        $minDescription = max(1, (int) config('seo.indexability.category_min_description', 120));
+
+        if (strlen(trim((string) $this->description)) < $minDescription) {
+            return false;
+        }
+
+        return Product::query()
+            ->whereIn('category_id', $this->descendantIds())
+            ->where('is_active', true)
+            ->exists();
+    }
+
     public function getSlugOptions(): SlugOptions
     {
         return SlugOptions::create()

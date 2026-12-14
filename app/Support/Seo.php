@@ -25,7 +25,7 @@ final class Seo
         'register',
     ];
 
-    private const FILTER_PARAMETERS = ['q', 'marca', 'orden', 'disponible', 'categoria', 'page'];
+    private const FILTER_PARAMETERS = ['q', 'marca', 'orden', 'disponible', 'categoria', 'por', 'vista', 'page'];
 
     public static function title(?string $title, ?string $fallback = null): string
     {
@@ -95,7 +95,7 @@ final class Seo
         }
 
         // Los filtros y búsquedas internas no aportan páginas únicas: se rastrean, no se indexan.
-        if (request()->routeIs('catalogo', 'categoria.show') && self::hasFilters()) {
+        if (request()->routeIs('catalogo', 'categoria.show', 'marca.show') && self::hasFilters()) {
             return 'noindex, follow';
         }
 

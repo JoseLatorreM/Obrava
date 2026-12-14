@@ -67,6 +67,7 @@ class CatalogController extends Controller
                 'description' => $category->description
                     ?: 'Productos de '.$category->name.' para empresas en Chile. Revisa disponibilidad y solicita cotización formal con facturación y despacho.',
                 'canonical' => route('categoria.show', $category->slug),
+                'robots' => $category->isIndexable() ? null : 'noindex, follow',
                 'json_ld' => [
                     StructuredData::itemList($this->categoryProducts($category)),
                     StructuredData::breadcrumbs([
@@ -159,6 +160,7 @@ class CatalogController extends Controller
                 'title' => $product->name,
                 'description' => $product->short_description ?: null,
                 'canonical' => route('producto.show', $product->slug),
+                'robots' => $product->isIndexable() ? null : 'noindex, follow',
                 'image' => $product->primaryImageUrl(),
                 'type' => 'product',
                 'json_ld' => [

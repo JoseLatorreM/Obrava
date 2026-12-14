@@ -6,6 +6,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Settings\SiteSettings;
+use App\Support\BrandCopy;
 use App\Support\LeadCatalogs;
 use App\Support\PublicGuides;
 use Carbon\CarbonInterface;
@@ -23,6 +24,7 @@ final class SeoFileGenerator
     public function sitemap(): string
     {
         $sitemap = Sitemap::create();
+        $categoryDescriptionMin = max(1, (int) config('seo.indexability.category_min_description', 120));
 
         foreach ($this->staticPages() as $page) {
             $sitemap->add($this->tag($page['url'], now(), $page['frequency'], $page['priority']));
@@ -35,6 +37,7 @@ final class SeoFileGenerator
         Category::query()
             ->where('is_active', true)
             ->whereIn('id', $this->indexableCategoryIds())
+            ->whereRaw('LENGTH(TRIM(description)) >= ?', [$categoryDescriptionMin])
             ->orderBy('id')
             ->each(function (Category $category) use ($sitemap): void {
                 $sitemap->add($this->tag(
@@ -49,6 +52,10 @@ final class SeoFileGenerator
             ->whereHas('products', fn ($query) => $query->where('is_active', true))
             ->orderBy('id')
             ->each(function (Brand $brand) use ($sitemap): void {
+                if (BrandCopy::for($brand->slug) === null) {
+                    return;
+                }
+
                 $sitemap->add($this->tag(
                     route('marca.show', $brand->slug),
                     $brand->updated_at,
@@ -58,7 +65,7 @@ final class SeoFileGenerator
             });
 
         Product::query()
-            ->where('is_active', true)
+            ->indexable()
             ->with('images')
             ->orderBy('id')
             ->chunkById(500, function ($products) use ($sitemap): void {
@@ -116,6 +123,8 @@ final class SeoFileGenerator
             'Disallow: /*?orden=',
             'Disallow: /*?disponible=',
             'Disallow: /*?categoria=',
+            'Disallow: /*?por=',
+            'Disallow: /*?vista=',
             '',
             'Sitemap: '.url('/sitemap.xml'),
             '',

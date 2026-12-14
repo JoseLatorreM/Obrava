@@ -49,6 +49,7 @@ class BrandController extends Controller
 
         abort_if($products->total() === 0, 404);
 
+        $indexable = BrandCopy::for($brand->slug) !== null;
         $copy = BrandCopy::for($brand->slug) ?? BrandCopy::fallback($brand->name);
 
         return view('marca.marca', [
@@ -61,6 +62,7 @@ class BrandController extends Controller
                 'title' => $brand->name.': productos y cotización B2B',
                 'description' => $copy['seo_description'],
                 'canonical' => route('marca.show', $brand->slug),
+                'robots' => $indexable ? null : 'noindex, follow',
                 'json_ld' => [
                     StructuredData::itemList($products->getCollection()),
                     StructuredData::breadcrumbs([

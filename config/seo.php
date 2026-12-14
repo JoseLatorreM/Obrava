@@ -18,6 +18,16 @@ return [
     'title_max_length' => 62,
     'description_max_length' => 158,
 
+    /*
+    | Umbrales de indexación. Una página sin contenido suficiente no se envía
+    | al sitemap y responde noindex,follow hasta que se enriquezca.
+    */
+    'indexability' => [
+        'product_min_short_description' => (int) env('SEO_PRODUCT_MIN_SHORT_DESCRIPTION', 80),
+        'product_min_description' => (int) env('SEO_PRODUCT_MIN_DESCRIPTION', 120),
+        'category_min_description' => (int) env('SEO_CATEGORY_MIN_DESCRIPTION', 120),
+    ],
+
     'locale' => 'es_CL',
     'language' => 'es-CL',
 
