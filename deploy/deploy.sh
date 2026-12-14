@@ -33,8 +33,22 @@ fi
 
 # Punto de montaje de shared/.env. Si Docker lo crea, queda root y luego
 # deploy no puede ajustar permisos; lo creamos nosotros antes de Compose.
-rm -rf app/.env
-touch app/.env
+# No borrar un archivo existente: el bind mount de Docker apunta a ese path.
+if [[ ! -f app/.env ]]; then
+    rm -rf app/.env
+    touch app/.env
+fi
+
+log "Verificando .env"
+if ! docker compose exec -T php test -s /var/www/html/.env 2>/dev/null; then
+    log "El .env no está montado; recreando php, queue y scheduler"
+    docker compose up -d --force-recreate php queue scheduler
+    docker compose exec -T web nginx -s reload || true
+fi
+
+if ! docker compose exec -T php sh -c 'grep -q "^APP_KEY=base64:" /var/www/html/.env'; then
+    fail "APP_KEY no está disponible en /var/www/html/.env. Revisa shared/.env y el montaje de Docker."
+fi
 
 log "Composer"
 compose_run php composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
@@ -74,6 +88,21 @@ docker compose up -d --remove-orphans
 # nginx resuelve "php" al arrancar; si el contenedor cambia de IP, hay que recargarlo.
 docker compose exec -T web nginx -s reload || docker compose restart web
 docker compose restart queue scheduler
+
+# Si Docker perdió el bind mount del .env al recrear, se recupera antes del
+# health check y se reconstruyen las cachés con el APP_KEY correcto.
+if ! docker compose exec -T php test -s /var/www/html/.env 2>/dev/null; then
+    log "Restaurando montaje de .env"
+    docker compose up -d --force-recreate php queue scheduler
+    docker compose exec -T web nginx -s reload || true
+    compose_run php php artisan config:cache
+    compose_run php php artisan view:cache
+    compose_run php php artisan event:cache
+fi
+
+if ! docker compose exec -T php sh -c 'grep -q "^APP_KEY=base64:" /var/www/html/.env'; then
+    fail "APP_KEY no está disponible después del despliegue. Revisa shared/.env y el montaje de Docker."
+fi
 
 log "Health check"
 HEALTH_OK=0
