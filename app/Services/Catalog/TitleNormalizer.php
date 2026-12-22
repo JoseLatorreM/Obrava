@@ -38,6 +38,19 @@ final class TitleNormalizer
         'gys' => 'GYS',
         'purity eco' => 'Purity Eco',
         'hermanos villar' => 'Hermanos Villar',
+        'hemic' => 'HEMIC',
+        'ecef' => 'ECEF',
+        'tooltek' => 'TOOLTEK',
+        'hmt' => 'HMT',
+        'pferd' => 'PFERD',
+    ];
+
+    /** Tokens con dígito que son unidades y deben conservarse en minúscula. */
+    private const LOWERCASE_UNIT_TOKENS = [
+        'mm2',
+        'cm2',
+        'm2',
+        'm3',
     ];
 
     /**
@@ -161,9 +174,24 @@ final class TitleNormalizer
 
     private function uppercaseCodeTokens(string $title): string
     {
-        // Códigos técnicos con letra y número: m12 -> M12, m8500 -> M8500.
+        // Tokens alfanuméricos contiguos con dígito: m12 -> M12, m8500 -> M8500,
+        // ph3 -> PH3. No cruza espacios ni guiones para no convertir unidades o
+        // palabras completas en mayúsculas (mm/conect.35, 29 mm/20oz).
         $title = (string) preg_replace_callback(
-            '/\b(?=[a-z][a-z0-9.\/-]*\d)[a-z][a-z0-9]*(?:[.\/-][a-z0-9]+)*\b/iu',
+            '/\b[a-z][a-z0-9]*\d[a-z0-9]*\b/iu',
+            static function (array $matches): string {
+                $token = mb_strtolower($matches[0]);
+
+                return in_array($token, self::LOWERCASE_UNIT_TOKENS, true)
+                    ? $matches[0]
+                    : mb_strtoupper($matches[0]);
+            },
+            $title,
+        );
+
+        // Códigos con guion tipo A-25, DL-10, SPT-100 o HSS-M2.
+        $title = (string) preg_replace_callback(
+            '/\b[a-z]{1,4}-[a-z]?\d+[a-z0-9]*\b/iu',
             static fn (array $matches): string => mb_strtoupper($matches[0]),
             $title,
         );

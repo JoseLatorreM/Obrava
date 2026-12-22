@@ -68,7 +68,7 @@
                     <tbody class="divide-y divide-[#CBD5E1]">
                         @foreach ($quote->items as $item)
                             <tr>
-                                <td class="px-4 py-3 font-mono text-xs font-semibold text-[#0B1F3B]">{{ $item->sku ?: '—' }}</td>
+                                <td class="px-4 py-3 font-mono text-xs font-semibold text-[#0B1F3B]">{{ $item->displaySku() ?: '—' }}</td>
                                 <td class="px-4 py-3">
                                     <p class="font-semibold text-[#0B1F3B]">{{ $item->name }}</p>
                                     @if ($item->brand_name)

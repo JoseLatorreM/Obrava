@@ -96,7 +96,7 @@
                         $lineNet = $item->line_net_total > 0 ? $item->line_net_total : ($unitNet * $item->quantity);
                     @endphp
                     <tr>
-                        <td>{{ $item->sku ?: '-' }}</td>
+                        <td>{{ $item->displaySku() ?: '-' }}</td>
                         <td>{{ $item->name }}</td>
                         <td>{{ $item->unit ?: 'unidad' }}</td>
                         <td class="right">{{ $item->quantity }}</td>

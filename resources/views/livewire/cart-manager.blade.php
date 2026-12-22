@@ -32,7 +32,7 @@
                                             {{ $item->product->name }}
                                         </a>
                                         <p class="text-xs text-obrava-gris mt-0.5">
-                                            @if ($item->product->sku) SKU {{ $item->product->sku }} · @endif
+                                            @if ($item->product?->displaySku()) SKU {{ $item->product->displaySku() }} · @endif
                                             ${{ number_format($item->product->price, 0, ',', '.') }} / {{ $item->product->unit }}
                                         </p>
                                         <button type="button"

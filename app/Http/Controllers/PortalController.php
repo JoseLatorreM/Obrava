@@ -193,7 +193,7 @@ class PortalController extends Controller
             'company' => $company,
             'membership' => $membership,
             'canViewPrices' => $request->user()->canViewPrivatePrices(),
-            'quote' => $quote->load(['items', 'approvals.user']),
+            'quote' => $quote->load(['items.product', 'approvals.user']),
         ]);
     }
 

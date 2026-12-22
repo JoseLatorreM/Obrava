@@ -87,7 +87,7 @@ class QuoteController extends Controller
         $this->authorizeQuote($request, $quote);
 
         return view('cotizacion.confirmacion', [
-            'quote' => $quote->load('items'),
+            'quote' => $quote->load('items.product'),
         ]);
     }
 

@@ -193,11 +193,11 @@ class PortalRequirementController extends Controller
         abort_unless($order->company_id === $company->id, 404);
         abort_unless($membership->role->canCreateRfq(), 403, 'Tu rol no permite ingresar requerimientos.');
 
-        $order->loadMissing('items');
+        $order->loadMissing('items.product');
 
         $lines = $order->items->map(fn ($item): array => [
             'product_id' => $item->product_id,
-            'sku' => $item->sku,
+            'sku' => $item->displaySku(),
             'name' => $item->name,
             'unit' => 'unidad',
             'quantity' => (int) $item->quantity,
@@ -216,11 +216,11 @@ class PortalRequirementController extends Controller
         abort_unless($quote->company_id === $company->id, 404);
         abort_unless($membership->role->canCreateRfq(), 403, 'Tu rol no permite ingresar requerimientos.');
 
-        $quote->loadMissing('items');
+        $quote->loadMissing('items.product');
 
         $lines = $quote->items->map(fn ($item): array => [
             'product_id' => $item->product_id,
-            'sku' => $item->sku,
+            'sku' => $item->displaySku(),
             'name' => $item->name,
             'unit' => $item->unit ?: 'unidad',
             'quantity' => (int) $item->quantity,

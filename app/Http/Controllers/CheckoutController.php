@@ -148,7 +148,7 @@ class CheckoutController extends Controller
 
                 $order->items()->create([
                     'product_id' => $item->product_id,
-                    'sku' => $item->product->sku,
+                    'sku' => $item->product->displaySku(),
                     'name' => $item->product->name,
                     'unit_price' => $item->product->price,
                     'quantity' => $item->quantity,

@@ -145,6 +145,15 @@ class Product extends Model
         return in_array($field, $this->locked_fields ?? [], true);
     }
 
+    /**
+     * Código visible al cliente: siempre el interno OBR; si un registro
+     * antiguo aún no tiene OBR, cae al SKU de proveedor como último recurso.
+     */
+    public function displaySku(): string
+    {
+        return trim((string) ($this->obrava_sku ?: $this->sku));
+    }
+
     public function hasShippingDimensions(): bool
     {
         return $this->weight_kg !== null

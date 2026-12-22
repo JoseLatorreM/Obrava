@@ -218,7 +218,7 @@ class QuoteWorkflowService
                     'rfq_line_id' => $row['rfq_line']->id,
                     'product_id' => $product->id,
                     'supplier_offer_id' => $offer->id,
-                    'sku' => $product->obrava_sku ?: $product->sku,
+                    'sku' => $product->displaySku(),
                     'name' => $product->name,
                     'brand_name' => $product->brand?->name,
                     'unit' => $product->unit,
@@ -439,7 +439,7 @@ class QuoteWorkflowService
             foreach ($quote->items as $item) {
                 $order->items()->create([
                     'product_id' => $item->product_id,
-                    'sku' => $item->sku,
+                    'sku' => $item->displaySku(),
                     'name' => $item->name,
                     'unit_price' => $item->unit_net_price ?: $item->unit_price,
                     'quantity' => $item->quantity,

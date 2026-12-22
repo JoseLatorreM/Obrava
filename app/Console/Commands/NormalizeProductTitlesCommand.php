@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Product;
+use App\Services\Catalog\PriorityProductSelector;
 use App\Services\Catalog\TitleNormalizer;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
@@ -16,6 +17,7 @@ class NormalizeProductTitlesCommand extends Command
 {
     protected $signature = 'obrava:normalize-titles
                             {--apply : Guarda los títulos normalizados}
+                            {--priority=0 : Procesar solo N productos prioritarios (destacados, RFQ y más vistos)}
                             {--limit=0 : Procesar solo N productos (0 = todos)}
                             {--sample=30 : Filas de muestra a imprimir}';
 
@@ -40,15 +42,21 @@ class NormalizeProductTitlesCommand extends Command
      */
     private array $sample = [];
 
-    public function handle(TitleNormalizer $normalizer): int
+    public function handle(TitleNormalizer $normalizer, PriorityProductSelector $selector): int
     {
         $apply = (bool) $this->option('apply');
+        $priority = max(0, (int) $this->option('priority'));
         $limit = max(0, (int) $this->option('limit'));
         $sampleSize = max(0, (int) $this->option('sample'));
+        $priorityIds = $priority > 0 ? $selector->select($priority)['ids'] : [];
 
-        Product::query()
-            ->with('brand')
-            ->orderBy('id')
+        $query = Product::query()->with('brand');
+
+        if ($priority > 0) {
+            $query->whereIn('id', $priorityIds);
+        }
+
+        $query->orderBy('id')
             ->chunkById(200, function ($products) use ($normalizer, $apply, $limit, $sampleSize): bool {
                 foreach ($products as $product) {
                     if ($limit > 0 && $this->stats['scanned'] >= $limit) {
@@ -107,7 +115,7 @@ class NormalizeProductTitlesCommand extends Command
                 return true;
             });
 
-        $this->renderReport($apply, $limit);
+        $this->renderReport($apply, $limit, $priority);
 
         return self::SUCCESS;
     }
@@ -125,7 +133,7 @@ class NormalizeProductTitlesCommand extends Command
         ];
     }
 
-    private function renderReport(bool $apply, int $limit): void
+    private function renderReport(bool $apply, int $limit, int $priority = 0): void
     {
         $this->table(['Métrica', 'Valor'], [
             ['Productos revisados', (string) $this->stats['scanned']],
@@ -137,6 +145,7 @@ class NormalizeProductTitlesCommand extends Command
             ['Mayúsculas sostenidas (antes)', (string) $this->stats['all_caps']],
             ['Doble espacio (antes)', (string) $this->stats['double_spaces']],
             ['Modo', $apply ? 'aplicado' : 'simulación'],
+            ['Prioritarios', $priority > 0 ? (string) $priority : 'todos'],
             ['Límite', $limit > 0 ? (string) $limit : 'todos'],
         ]);
 

@@ -47,7 +47,7 @@ class QuoteService
                 $unitPrice = $item->product->price;
                 $quote->items()->create([
                     'product_id' => $item->product_id,
-                    'sku' => $item->product->sku,
+                    'sku' => $item->product->displaySku(),
                     'name' => $item->product->name,
                     'unit_price' => $unitPrice,
                     'quantity' => $item->quantity,
@@ -72,7 +72,7 @@ class QuoteService
 
     public function downloadPdf(Quote $quote): Response
     {
-        $quote->loadMissing('items');
+        $quote->loadMissing('items.product');
         $settings = app(SiteSettings::class);
 
         $pdf = Pdf::loadView('cotizacion.pdf', [

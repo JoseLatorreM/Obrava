@@ -69,6 +69,16 @@ class QuoteItem extends Model
         return $this->belongsTo(Product::class);
     }
 
+    /**
+     * Código interno visible en documentos; el SKU de proveedor queda oculto.
+     */
+    public function displaySku(): string
+    {
+        $product = $this->product;
+
+        return $product !== null ? $product->displaySku() : (string) $this->sku;
+    }
+
     public function supplierOffer(): BelongsTo
     {
         return $this->belongsTo(SupplierOffer::class);

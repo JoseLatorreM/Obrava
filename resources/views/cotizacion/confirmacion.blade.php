@@ -29,7 +29,7 @@
                         <div>
                             <p class="font-bold text-obrava-azul">{{ $item->name }}</p>
                             <p class="text-xs text-obrava-gris">
-                                @if ($item->sku) SKU {{ $item->sku }} · @endif
+                                @if ($item->displaySku()) SKU {{ $item->displaySku() }} · @endif
                                 {{ $item->quantity }} u. x ${{ number_format($item->unit_price, 0, ',', '.') }}
                             </p>
                         </div>
