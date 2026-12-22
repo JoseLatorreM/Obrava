@@ -26,7 +26,7 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
-        $customerType = $input['customer_type'] ?? CustomerType::Persona->value;
+        $customerType = CustomerType::Empresa->value;
 
         Validator::make($input, [
             'name' => ['required', 'string', 'max:255'],
@@ -37,23 +37,10 @@ class CreateNewUser implements CreatesNewUsers
                 'max:255',
                 Rule::unique(User::class),
             ],
-            'customer_type' => ['required', Rule::enum(CustomerType::class)],
-            'rut' => [
-                $customerType === CustomerType::Empresa->value ? 'required' : 'nullable',
-                'string',
-                'max:12',
-                new ValidRut,
-            ],
-            'business_name' => [
-                $customerType === CustomerType::Empresa->value ? 'required' : 'nullable',
-                'string',
-                'max:255',
-            ],
-            'business_activity' => [
-                $customerType === CustomerType::Empresa->value ? 'required' : 'nullable',
-                'string',
-                'max:255',
-            ],
+            'customer_type' => ['nullable', Rule::in([CustomerType::Empresa->value])],
+            'rut' => ['required', 'string', 'max:12', new ValidRut],
+            'business_name' => ['required', 'string', 'max:255'],
+            'business_activity' => ['required', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],
             'password' => $this->passwordRules(),
         ])->validate();

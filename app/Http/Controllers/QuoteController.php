@@ -42,17 +42,16 @@ class QuoteController extends Controller
                 ->with('error', 'Tu carrito está vacío.');
         }
 
-        $isCompany = $request->input('customer_type') === CustomerType::Empresa->value;
         $isDelivery = $request->input('delivery_method') === DeliveryMethod::Despacho->value;
 
         $validated = $request->validate([
-            'customer_type' => ['required', Rule::enum(CustomerType::class)],
+            'customer_type' => ['required', Rule::in([CustomerType::Empresa->value])],
             'customer_name' => ['required', 'string', 'max:255'],
             'customer_email' => ['required', 'email', 'max:255'],
             'customer_phone' => ['required', 'string', 'max:30'],
-            'customer_rut' => [$isCompany ? 'required' : 'nullable', 'string', 'max:12', new ValidRut],
-            'business_name' => [$isCompany ? 'required' : 'nullable', 'string', 'max:255'],
-            'business_activity' => [$isCompany ? 'required' : 'nullable', 'string', 'max:255'],
+            'customer_rut' => ['required', 'string', 'max:12', new ValidRut],
+            'business_name' => ['required', 'string', 'max:255'],
+            'business_activity' => ['required', 'string', 'max:255'],
             'delivery_method' => ['required', Rule::enum(DeliveryMethod::class)],
             'region' => [$isDelivery ? 'required' : 'nullable', 'string', 'max:120'],
             'commune' => [$isDelivery ? 'required' : 'nullable', 'string', 'max:120'],

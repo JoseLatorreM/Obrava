@@ -9,7 +9,6 @@ use App\Support\Rut;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class AccountController extends Controller
 {
@@ -32,21 +31,20 @@ class AccountController extends Controller
     public function updateProfile(Request $request): RedirectResponse
     {
         $user = $request->user();
-        $isCompany = $request->input('customer_type') === CustomerType::Empresa->value;
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],
-            'customer_type' => ['required', Rule::enum(CustomerType::class)],
-            'rut' => [$isCompany ? 'required' : 'nullable', 'string', 'max:12', new ValidRut],
-            'business_name' => [$isCompany ? 'required' : 'nullable', 'string', 'max:255'],
-            'business_activity' => [$isCompany ? 'required' : 'nullable', 'string', 'max:255'],
+            'rut' => ['required', 'string', 'max:12', new ValidRut],
+            'business_name' => ['required', 'string', 'max:255'],
+            'business_activity' => ['required', 'string', 'max:255'],
         ]);
 
         if (! empty($validated['rut'])) {
             $validated['rut'] = Rut::format($validated['rut']);
         }
 
+        $validated['customer_type'] = CustomerType::Empresa->value;
         $user->update($validated);
 
         return redirect()->route('cuenta.index')

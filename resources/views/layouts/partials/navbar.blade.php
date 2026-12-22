@@ -14,7 +14,7 @@
         <div class="flex min-h-[76px] items-center justify-between gap-3 py-3">
             <a href="{{ route('inicio') }}" class="block shrink-0 rounded-sm" aria-label="OBRAVA.CL — Inicio">
                 <img src="{{ asset('images/brand/logos/Horizontal_Color_fondo_azul.svg') }}"
-                     alt="OBRAVA.CL — Soluciones industriales"
+                     alt="OBRAVA.CL — Abastecimiento industrial B2B"
                      class="h-9 w-auto sm:h-11">
             </a>
 

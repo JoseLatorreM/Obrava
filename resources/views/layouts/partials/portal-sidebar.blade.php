@@ -34,7 +34,7 @@
     <div class="flex items-center justify-between border-b border-white/10 px-5 py-4">
         <a href="{{ route('portal.resumen') }}" class="inline-flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-[#F4C542] rounded">
             <img src="{{ asset('images/brand/logos/Horizontal_compacto_azul.svg') }}"
-                 alt="OBRAVA.CL — Soluciones industriales"
+                 alt="OBRAVA.CL — Abastecimiento industrial B2B"
                  class="h-8 w-auto">
         </a>
         <button type="button" @click="mobileMenuOpen = false; $nextTick(() => $refs.menuToggle?.focus())" class="rounded p-1 text-slate-300 hover:text-white lg:hidden" aria-label="Cerrar menú">

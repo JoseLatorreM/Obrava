@@ -16,7 +16,7 @@
             <div>
                 <a href="{{ route('inicio') }}" class="inline-block rounded-sm" aria-label="OBRAVA.CL — Inicio">
                     <img src="{{ asset('images/brand/logos/Horizontal_Color_fondo_azul.svg') }}"
-                         alt="OBRAVA.CL — Soluciones industriales"
+                         alt="OBRAVA.CL — Abastecimiento industrial B2B"
                          class="h-12 w-auto">
                 </a>
                 <p class="mt-4 max-w-xs text-sm leading-relaxed text-white/70">
@@ -65,14 +65,18 @@
             <div>
                 <h2 class="text-xs font-extrabold uppercase tracking-wider text-obrava-amarillo">Contacto comercial</h2>
                 <ul class="mt-4 space-y-3 text-sm text-white/75">
-                    <li>
-                        <span class="block text-[11px] uppercase tracking-wide text-white/65">Correo general</span>
-                        <a href="mailto:{{ $siteSettings->contact_email }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">{{ $siteSettings->contact_email }}</a>
-                    </li>
-                    <li>
-                        <span class="block text-[11px] uppercase tracking-wide text-white/65">Ventas y cotizaciones</span>
-                        <a href="mailto:{{ $siteSettings->sales_email }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">{{ $siteSettings->sales_email }}</a>
-                    </li>
+                    @if ($siteSettings->contact_email !== '' && $siteSettings->contact_email !== $siteSettings->sales_email)
+                        <li>
+                            <span class="block text-[11px] uppercase tracking-wide text-white/65">Correo general</span>
+                            <a href="mailto:{{ $siteSettings->contact_email }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">{{ $siteSettings->contact_email }}</a>
+                        </li>
+                    @endif
+                    @if ($siteSettings->sales_email !== '')
+                        <li>
+                            <span class="block text-[11px] uppercase tracking-wide text-white/65">Ventas y cotizaciones</span>
+                            <a href="mailto:{{ $siteSettings->sales_email }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">{{ $siteSettings->sales_email }}</a>
+                        </li>
+                    @endif
                     <li>
                         <span class="block text-[11px] uppercase tracking-wide text-white/65">Teléfono</span>
                         <a href="tel:{{ $phoneHref }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">{{ $siteSettings->contact_phone }}</a>
@@ -111,7 +115,7 @@
 
     <div class="border-t border-white/15">
         <div class="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 px-4 py-5 text-xs text-white/60 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-            <p><strong class="font-semibold text-white/80">OBRAVA.CL</strong> · Soluciones industriales · {{ now()->year }}</p>
+            <p><strong class="font-semibold text-white/80">OBRAVA.CL</strong> · Tu operación no se detiene. Nosotros tampoco. · {{ now()->year }}</p>
             <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <a href="{{ route('legal.terminos') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Términos y condiciones</a>
                 <a href="{{ route('legal.politicas') }}" class="rounded-sm transition-colors hover:text-obrava-amarillo">Políticas de privacidad</a>

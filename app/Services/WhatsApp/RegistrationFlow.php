@@ -282,7 +282,7 @@ final class RegistrationFlow
     private function closedMessage(): string
     {
         return 'El registro está cerrado por ahora. Escríbenos a '
-            .config('mail.from.address', 'contacto@obrava.cl').' y te habilitamos el acceso.';
+            .config('mail.from.address', 'ventas@obrava.cl').' y te habilitamos el acceso.';
     }
 
     private function enabled(): bool

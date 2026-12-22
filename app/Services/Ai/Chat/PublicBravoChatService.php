@@ -135,8 +135,7 @@ final class PublicBravoChatService
             '- '.$registration['label'].': '.$registration['url'],
             '',
             'Contacto comercial:',
-            "- Correo: {$this->settings->contact_email}",
-            "- Ventas: {$this->settings->sales_email}",
+            "- Correo: {$this->settings->sales_email}",
             "- Teléfono: {$this->settings->contact_phone}",
             "- Horario: {$this->settings->business_hours}",
         ];

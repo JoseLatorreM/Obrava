@@ -65,14 +65,18 @@
             <div class="rounded-lg bg-obrava-niebla border border-obrava-linea p-6 space-y-4">
                 <h2 class="text-lg font-extrabold text-obrava-azul">Canales directos</h2>
                 <dl class="space-y-3 text-sm">
-                    <div>
-                        <dt class="text-xs font-bold uppercase text-obrava-gris">Correo general</dt>
-                        <dd class="font-semibold text-obrava-azul">{{ $settings->contact_email }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs font-bold uppercase text-obrava-gris">Ventas y cotizaciones</dt>
-                        <dd class="font-semibold text-obrava-azul">{{ $settings->sales_email }}</dd>
-                    </div>
+                    @if ($settings->contact_email !== '' && $settings->contact_email !== $settings->sales_email)
+                        <div>
+                            <dt class="text-xs font-bold uppercase text-obrava-gris">Correo general</dt>
+                            <dd class="font-semibold text-obrava-azul">{{ $settings->contact_email }}</dd>
+                        </div>
+                    @endif
+                    @if ($settings->sales_email !== '')
+                        <div>
+                            <dt class="text-xs font-bold uppercase text-obrava-gris">Ventas y cotizaciones</dt>
+                            <dd class="font-semibold text-obrava-azul">{{ $settings->sales_email }}</dd>
+                        </div>
+                    @endif
                     <div>
                         <dt class="text-xs font-bold uppercase text-obrava-gris">Teléfono</dt>
                         <dd class="font-semibold text-obrava-azul">{{ $settings->contact_phone }}</dd>

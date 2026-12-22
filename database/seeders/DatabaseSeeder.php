@@ -205,11 +205,11 @@ class DatabaseSeeder extends Seeder
         $pages = [
             [
                 'slug' => 'conocenos',
-                'title' => 'OBRAVA.CL · Soluciones industriales',
-                'meta_description' => 'OBRAVA.CL — Soluciones industriales. Tu aliado de abastecimiento empresarial B2B.',
+                'title' => 'Conócenos — OBRAVA.CL',
+                'meta_description' => 'OBRAVA.CL es abastecimiento industrial B2B para empresas. Tu operación no se detiene. Nosotros tampoco.',
                 'content' => <<<'HTML'
 <h2>Una marca que resuelve</h2>
-<p><strong>OBRAVA.CL</strong> centraliza la oferta de proveedores industriales para empresas, constructoras, contratistas, industrias y bodegas. Buscamos, cotizamos y coordinamos requerimientos de herramientas, seguridad y EPP, pernos y fijaciones, consumibles, materiales y maquinaria. <strong>Tu aliado de abastecimiento.</strong></p>
+<p><strong>OBRAVA.CL</strong> centraliza la oferta de proveedores industriales para empresas, constructoras, contratistas, industrias y bodegas. Buscamos, cotizamos y coordinamos requerimientos de herramientas, seguridad y EPP, pernos y fijaciones, consumibles, materiales y maquinaria. <strong>Tu operación no se detiene. Nosotros tampoco.</strong></p>
 
 <h2>Tres formas de abastecer a tu empresa</h2>
 <ul>

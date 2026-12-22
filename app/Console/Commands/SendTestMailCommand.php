@@ -33,7 +33,7 @@ class SendTestMailCommand extends Command
             : 'Prueba de correo transaccional — OBRAVA.CL';
         $body = $campaign
             ? "Prueba del canal de correo masivo de OBRAVA.CL.\n\nEste envío usa Resend y el remitente ventas@obrava.cl. Si lo recibes, el dominio está verificado y el cupo diario operativo."
-            : "Prueba de correo transaccional OBRAVA.CL — Soluciones industriales.\n\nLa configuración de salida de correo está operativa.";
+            : "Prueba de correo transaccional OBRAVA.CL — Abastecimiento industrial B2B.\n\nLa configuración de salida de correo está operativa.";
 
         $this->info("Enviando prueba con mailer [{$mailer}] desde [{$from}] hacia [{$recipient}]...");
 

@@ -34,13 +34,6 @@
                 <h2 class="text-base font-extrabold text-obrava-azul">Datos personales y empresa</h2>
 
                 <div>
-                    <label class="block text-xs font-bold text-obrava-azul mb-1">Tipo de cliente</label>
-                    <select name="customer_type" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm">
-                        <option value="persona" @selected($user->customer_type?->value === 'persona')>Persona natural</option>
-                        <option value="empresa" @selected($user->customer_type?->value === 'empresa')>Empresa</option>
-                    </select>
-                </div>
-                <div>
                     <label class="block text-xs font-bold text-obrava-azul mb-1">Nombre</label>
                     <input type="text" name="name" value="{{ old('name', $user->name) }}" required class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm">
                 </div>
@@ -49,16 +42,16 @@
                     <input type="text" name="phone" value="{{ old('phone', $user->phone) }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-obrava-azul mb-1">RUT</label>
-                    <input type="text" name="rut" value="{{ old('rut', $user->rut) }}" placeholder="76.123.456-K" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm">
+                    <label class="block text-xs font-bold text-obrava-azul mb-1">RUT empresa</label>
+                    <input type="text" name="rut" value="{{ old('rut', $user->rut) }}" placeholder="76.123.456-K" required class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-obrava-azul mb-1">Razón social</label>
-                    <input type="text" name="business_name" value="{{ old('business_name', $user->business_name) }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm">
+                    <input type="text" name="business_name" value="{{ old('business_name', $user->business_name) }}" required class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-obrava-azul mb-1">Giro</label>
-                    <input type="text" name="business_activity" value="{{ old('business_activity', $user->business_activity) }}" class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm">
+                    <input type="text" name="business_activity" value="{{ old('business_activity', $user->business_activity) }}" required class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm">
                 </div>
 
                 <x-button type="submit" variant="secondary" class="w-full">Guardar datos</x-button>

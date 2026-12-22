@@ -48,8 +48,8 @@
             <tr>
                 <td>
                     <div class="brand">OBRAVA<span>.CL</span></div>
-                    <div class="desc">Soluciones industriales</div>
-                    <div class="slogan">Tu aliado de abastecimiento.</div>
+                    <div class="desc">Abastecimiento industrial B2B</div>
+                    <div class="slogan">Tu operación no se detiene. Nosotros tampoco.</div>
                 </td>
                 <td class="doc-title">
                     <h1>COTIZACIÓN REFERENCIAL {{ $draft->folio() }}</h1>
@@ -151,7 +151,7 @@
     </div>
 
     <div class="footer">
-        <strong>OBRAVA.CL · Soluciones industriales</strong> · Tu aliado de abastecimiento. · {{ $settings->sales_email }} · {{ $settings->contact_phone }}
+        <strong>OBRAVA.CL · Abastecimiento industrial B2B</strong> · Tu operación no se detiene. Nosotros tampoco. · {{ $settings->sales_email }} · {{ $settings->contact_phone }}
     </div>
 </body>
 </html>

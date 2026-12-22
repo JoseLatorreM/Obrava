@@ -15,7 +15,7 @@
     <div class="w-full max-w-md space-y-6">
         <div class="text-center space-y-3">
             <a href="{{ route('inicio') }}" class="inline-flex items-center justify-center" aria-label="OBRAVA.CL">
-                <img src="{{ asset('images/brand/logos/Horizontal_compacto_azul.svg') }}" alt="OBRAVA.CL — Soluciones industriales" class="h-12 w-auto">
+                <img src="{{ asset('images/brand/logos/Horizontal_compacto_azul.svg') }}" alt="OBRAVA.CL — Abastecimiento industrial B2B" class="h-12 w-auto">
             </a>
             <p class="text-xs font-extrabold uppercase tracking-widest text-obrava-amarillo">
                 Acceso Panel Administrativo

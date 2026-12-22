@@ -146,12 +146,6 @@
                     </select>
                 </div>
 
-                <label class="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-obrava-grafito">
-                    <input type="checkbox"
-                           wire:model.live="onlyInStock"
-                           class="rounded border-obrava-linea text-obrava-azul focus:ring-obrava-azul">
-                    <span>Solo disponibles en stock</span>
-                </label>
             </div>
         </aside>
 
@@ -205,7 +199,6 @@
                             wire:model.live="sort"
                             class="rounded-md border border-obrava-linea bg-white px-3 py-1.5 text-sm font-medium text-obrava-grafito focus:border-obrava-azul focus:outline-none">
                         <option value="featured">Destacados</option>
-                        <option value="stock">Disponibles primero</option>
                         <option value="name_asc">Nombre A-Z</option>
                         @if ($showPrices)
                             <option value="price_asc">Menor precio</option>
@@ -241,15 +234,6 @@
                                 class="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-obrava-linea bg-white px-3 py-1 text-xs font-bold text-obrava-azul hover:border-obrava-azul"
                                 aria-label="Quitar marca {{ $activeBrandName }}">
                             {{ $activeBrandName }} <span aria-hidden="true">×</span>
-                        </button>
-                    @endif
-
-                    @if ($onlyInStock)
-                        <button type="button"
-                                wire:click="clearStock"
-                                class="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-obrava-linea bg-white px-3 py-1 text-xs font-bold text-obrava-azul hover:border-obrava-azul"
-                                aria-label="Quitar filtro de stock">
-                            Solo disponibles <span aria-hidden="true">×</span>
                         </button>
                     @endif
 

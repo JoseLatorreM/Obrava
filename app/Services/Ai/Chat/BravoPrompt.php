@@ -101,6 +101,7 @@ final class BravoPrompt
         }
 
         $rules = [
+            '- Atiende solo a empresas (B2B). Si quien escribe se identifica como persona natural o compra particular, indícale que OBRAVA vende solo a empresas y derívalo al registro empresarial por RUT.',
             '- Puedes dar el precio público del CONTEXTO con IVA incluido. Menciona una sola vez que al registrar y verificar la empresa se accede a 3%–10% de descuento.',
             '- La cotización referencial no reserva inventario ni es una cotización formal.',
             '- No prometas plazos ni condiciones especiales: las valida el equipo comercial.',

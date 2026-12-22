@@ -12,7 +12,7 @@
                     OBRAVA<span style="color: #F4C542;">.CL</span>
                 </div>
                 <div style="margin-top: 4px; font-size: 12px; color: #CBD5E1;">
-                    Soluciones industriales · Tu aliado de abastecimiento.
+                    Tu operación no se detiene. Nosotros tampoco.
                 </div>
             </td>
         </tr>

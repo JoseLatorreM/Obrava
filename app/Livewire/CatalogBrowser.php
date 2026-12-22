@@ -2,7 +2,6 @@
 
 namespace App\Livewire;
 
-use App\Enums\ProductAvailability;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -34,9 +33,6 @@ class CatalogBrowser extends Component
 
     #[Url(as: 'por')]
     public int $perPage = 12;
-
-    #[Url(as: 'disponible')]
-    public bool $onlyInStock = false;
 
     public ?int $fixedCategoryId = null;
 
@@ -75,11 +71,6 @@ class CatalogBrowser extends Component
         $this->resetPage();
     }
 
-    public function updatingOnlyInStock(): void
-    {
-        $this->resetPage();
-    }
-
     public function updatedPerPage(mixed $value): void
     {
         $value = (int) $value;
@@ -89,7 +80,7 @@ class CatalogBrowser extends Component
 
     public function resetFilters(): void
     {
-        $this->reset(['search', 'categorySlug', 'brandSlug', 'sort', 'onlyInStock']);
+        $this->reset(['search', 'categorySlug', 'brandSlug', 'sort']);
         $this->resetPage();
     }
 
@@ -117,18 +108,11 @@ class CatalogBrowser extends Component
         $this->resetPage();
     }
 
-    public function clearStock(): void
-    {
-        $this->onlyInStock = false;
-        $this->resetPage();
-    }
-
     public function activeFilterCount(): int
     {
         return (int) ($this->search !== '')
             + (int) ($this->categorySlug !== null)
-            + (int) ($this->brandSlug !== null)
-            + (int) $this->onlyInStock;
+            + (int) ($this->brandSlug !== null);
     }
 
     public function render(): View
@@ -176,10 +160,6 @@ class CatalogBrowser extends Component
             }
         }
 
-        if ($this->onlyInStock) {
-            $query->where('availability', ProductAvailability::InStock->value);
-        }
-
         $settings = app(SiteSettings::class);
         $showPrices = $settings->public_prices_enabled
             || (auth()->check() && auth()->user()->canViewPrivatePrices());
@@ -195,9 +175,6 @@ class CatalogBrowser extends Component
                 'price_asc' => $query->orderBy('price'),
                 'price_desc' => $query->orderByDesc('price'),
                 'name_asc' => $query->orderBy('name'),
-                'stock' => $query
-                    ->orderByRaw('CASE WHEN availability = ? THEN 0 ELSE 1 END', [ProductAvailability::InStock->value])
-                    ->orderBy('name'),
                 default => $query->orderByDesc('is_featured')->orderBy('name'),
             };
         }

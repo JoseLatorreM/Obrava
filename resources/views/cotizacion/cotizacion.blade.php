@@ -17,7 +17,6 @@
         <form method="POST"
               action="{{ route('cotizacion.store') }}"
               x-data="{
-                  customerType: '{{ old('customer_type', $user?->customer_type?->value ?? 'empresa') }}',
                   deliveryMethod: '{{ old('delivery_method', 'retiro') }}'
               }"
               class="grid grid-cols-1 gap-8 lg:grid-cols-3">
@@ -38,16 +37,9 @@
                 <div class="rounded-lg border border-obrava-linea bg-white p-6 space-y-5">
                     <h2 class="text-lg font-extrabold text-obrava-azul">1. Datos del solicitante</h2>
 
-                    <div class="grid grid-cols-2 gap-3">
-                        <label class="flex items-center gap-2.5 rounded-md border p-3 cursor-pointer" :class="customerType === 'empresa' ? 'border-obrava-azul bg-obrava-niebla' : 'border-obrava-linea'">
-                            <input type="radio" name="customer_type" value="empresa" x-model="customerType">
-                            <span class="text-sm font-bold text-obrava-azul">Empresa (B2B)</span>
-                        </label>
-                        <label class="flex items-center gap-2.5 rounded-md border p-3 cursor-pointer" :class="customerType === 'persona' ? 'border-obrava-azul bg-obrava-niebla' : 'border-obrava-linea'">
-                            <input type="radio" name="customer_type" value="persona" x-model="customerType">
-                            <span class="text-sm font-bold text-obrava-azul">Persona natural</span>
-                        </label>
-                    </div>
+                    <input type="hidden" name="customer_type" value="empresa">
+
+                    <p class="text-xs text-obrava-acero">OBRAVA.CL vende exclusivamente a empresas (B2B). Necesitamos RUT, razón social y giro para emitir la cotización.</p>
 
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
@@ -66,21 +58,21 @@
                                    class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-obrava-azul mb-1">RUT <span x-show="customerType === 'empresa'">*</span></label>
-                            <input type="text" name="customer_rut" value="{{ old('customer_rut', $user?->rut) }}" placeholder="76.123.456-K"
+                            <label class="block text-xs font-bold text-obrava-azul mb-1">RUT empresa *</label>
+                            <input type="text" name="customer_rut" required value="{{ old('customer_rut', $user?->rut) }}" placeholder="76.123.456-K"
                                    class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
                         </div>
                     </div>
 
-                    <div x-show="customerType === 'empresa'" class="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2 border-t border-obrava-linea">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2 border-t border-obrava-linea">
                         <div>
                             <label class="block text-xs font-bold text-obrava-azul mb-1">Razón social *</label>
-                            <input type="text" name="business_name" value="{{ old('business_name', $user?->business_name) }}"
+                            <input type="text" name="business_name" required value="{{ old('business_name', $user?->business_name) }}"
                                    class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-obrava-azul mb-1">Giro *</label>
-                            <input type="text" name="business_activity" value="{{ old('business_activity', $user?->business_activity) }}"
+                            <input type="text" name="business_activity" required value="{{ old('business_activity', $user?->business_activity) }}"
                                    class="w-full rounded-md border border-obrava-linea px-3 py-2 text-sm focus:border-obrava-azul focus:outline-none">
                         </div>
                     </div>

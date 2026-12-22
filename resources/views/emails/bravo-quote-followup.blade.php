@@ -6,7 +6,7 @@
 <div style="font-family: Inter, Arial, sans-serif; color: #0B1F3B; max-width: 620px; margin: 0 auto; background: #F8FAFC;">
     <div style="background: #0B1F3B; color: #FFFFFF; padding: 22px 26px; border-bottom: 4px solid #F4C542;">
         <h2 style="margin: 0; font-size: 22px;">OBRAVA<span style="color: #F4C542;">.CL</span></h2>
-        <p style="margin: 5px 0 0; font-size: 12px; color: #CBD5E1;">Soluciones industriales · Tu aliado de abastecimiento.</p>
+        <p style="margin: 5px 0 0; font-size: 12px; color: #CBD5E1;">Tu operación no se detiene. Nosotros tampoco.</p>
     </div>
 
     <div style="padding: 26px; border: 1px solid #CBD5E1; border-top: 0; background: #FFFFFF;">

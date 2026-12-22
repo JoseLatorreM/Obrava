@@ -5,8 +5,10 @@ namespace App\Enums;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Disponibilidad pública de un producto. Se deriva de la mejor oferta:
- * stock confirmado > 0 = disponible; sin stock confirmado o 0 = a pedido.
+ * Disponibilidad pública de un producto.
+ *
+ * Mientras no exista integración de stock en vivo, la vitrina pública no
+ * promete "Disponible": `fromStock()` devuelve siempre "A pedido".
  * "Agotado" queda reservado para una baja explícita.
  */
 enum ProductAvailability: string implements HasLabel
@@ -15,9 +17,13 @@ enum ProductAvailability: string implements HasLabel
     case OnRequest = 'on_request';
     case OutOfStock = 'out_of_stock';
 
+    /**
+     * Sin sincronización de stock en vivo no se promete disponibilidad al
+     * público: todo el catálogo se muestra como "A pedido".
+     */
     public static function fromStock(?int $stock): self
     {
-        return $stock !== null && $stock > 0 ? self::InStock : self::OnRequest;
+        return self::OnRequest;
     }
 
     public function label(): string

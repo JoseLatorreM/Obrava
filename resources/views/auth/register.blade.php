@@ -2,8 +2,7 @@
 
 @section('content')
     <div class="mx-auto max-w-lg px-4 py-14">
-        <div class="rounded-[10px] border border-obrava-linea bg-white p-6 sm:p-8 space-y-6"
-             x-data="{ customerType: '{{ old('customer_type', 'empresa') }}' }">
+        <div class="rounded-[10px] border border-obrava-linea bg-white p-6 sm:p-8 space-y-6">
             <div class="text-center space-y-2">
                 <img src="{{ asset('images/brand/isotipo/Isotipo_Color_claro.svg') }}" alt="OBRAVA.CL" class="mx-auto h-12 w-12">
                 <h1 class="text-2xl font-extrabold text-obrava-azul">Crear cuenta en OBRAVA.CL</h1>
@@ -24,7 +23,7 @@
 
             <form method="POST" action="{{ route('register') }}" class="space-y-4">
                 @csrf
-                <input type="hidden" name="customer_type" :value="customerType">
+                <input type="hidden" name="customer_type" value="empresa">
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="sm:col-span-2">

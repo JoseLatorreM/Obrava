@@ -181,7 +181,9 @@ final class SeoFileGenerator
         $lines[] = '## Contacto';
         $lines[] = '';
         $lines[] = '- Email comercial: '.$settings->sales_email;
-        $lines[] = '- Email de contacto: '.$settings->contact_email;
+        if ($settings->contact_email !== '' && $settings->contact_email !== $settings->sales_email) {
+            $lines[] = '- Email de contacto: '.$settings->contact_email;
+        }
         $lines[] = '- Teléfono: '.$settings->contact_phone;
         $lines[] = '- Dirección: '.$settings->address;
         $lines[] = '';

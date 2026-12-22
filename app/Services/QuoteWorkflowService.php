@@ -157,7 +157,7 @@ class QuoteWorkflowService
                 'number' => $folio ? "{$folio}-V{$nextVersion}" : null,
                 'user_id' => $rfq->user_id,
                 'status' => QuoteStatus::Emitida,
-                'customer_type' => $company ? CustomerType::Empresa : CustomerType::Persona,
+                'customer_type' => CustomerType::Empresa,
                 'customer_name' => $rfq->contact_name ?: ($company?->contact_name ?: 'Cliente Empresa'),
                 'customer_email' => $rfq->contact_email ?: ($company?->contact_email ?: 'sin-correo@obrava.cl'),
                 'customer_phone' => $rfq->contact_phone ?: $company?->contact_phone,

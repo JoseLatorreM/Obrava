@@ -39,7 +39,7 @@
                 'company' => $company,
                 'membership' => $membership,
                 'pageHeading' => $pageHeading ?? 'Portal Empresa',
-                'pageSubheading' => $pageSubheading ?? 'Soluciones industriales · Tu aliado de abastecimiento.',
+                'pageSubheading' => $pageSubheading ?? 'Tu operación no se detiene. Nosotros tampoco.',
             ])
 
             <main id="contenido-portal" tabindex="-1" class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
@@ -88,7 +88,7 @@
 
             <footer class="border-t border-[#CBD5E1] bg-white px-4 py-4 text-xs text-[#64748B] sm:px-6 lg:px-8">
                 <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-                    <span><strong>OBRAVA.CL</strong> · Soluciones industriales · Tu aliado de abastecimiento.</span>
+                    <span><strong>OBRAVA.CL</strong> · Tu operación no se detiene. Nosotros tampoco.</span>
                     <span>Sesión privada empresarial · Región de lanzamiento: RM</span>
                 </div>
             </footer>

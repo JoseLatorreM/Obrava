@@ -2,9 +2,9 @@
 
 @section('content')
     <x-page-hero
-        eyebrow="OBRAVA.CL · Soluciones industriales"
+        eyebrow="OBRAVA.CL · Abastecimiento industrial B2B"
         title="Conócenos"
-        description="Tu aliado de abastecimiento."
+        description="Tu operación no se detiene. Nosotros tampoco."
         :breadcrumbs="[
             ['label' => 'Inicio', 'url' => route('inicio')],
             ['label' => 'Conócenos'],
