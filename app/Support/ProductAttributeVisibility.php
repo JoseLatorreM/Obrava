@@ -31,6 +31,12 @@ final class ProductAttributeVisibility
         'Precio detalle neto',
         'Precio mayorista neto',
         'Observación Purity',
+        'Estado de carga Tooltek',
+        'Estado de precio Tooltek',
+        'Estado de imagen Tooltek',
+        'Validación SKU PDF Tooltek',
+        'Referencia catálogo Tooltek',
+        'QR serie Tooltek',
     ];
 
     /**

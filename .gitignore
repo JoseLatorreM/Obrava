@@ -71,3 +71,6 @@ Thumbs.db
 
 # Exportaciones internas
 /storage/exports
+
+# Cargas de proveedores (incluyen planillas confidenciales)
+/storage/imports/
