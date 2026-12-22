@@ -1,11 +1,11 @@
 @php
     $siteSettings = app(\App\Settings\SiteSettings::class);
+    $visibleRootSlugs = app(\App\Services\Catalog\RootCategoryVisibility::class)->visibleRootSlugs();
     $footerCategories = \App\Models\Category::query()
         ->whereNull('parent_id')
         ->where('is_active', true)
-        ->whereIn('slug', \App\Support\TaxonomyV43::rootSlugs())
+        ->whereIn('slug', $visibleRootSlugs)
         ->orderBy('sort_order')
-        ->limit(15)
         ->get();
     $phoneHref = preg_replace('/[^\d+]/', '', $siteSettings->contact_phone);
 @endphp

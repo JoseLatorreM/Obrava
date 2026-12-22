@@ -8,8 +8,8 @@ use App\Models\Product;
 use App\Services\Analytics\AnalyticsRecorder;
 use App\Services\Catalog\CatalogSearchService;
 use App\Services\Catalog\Data\SearchOptions;
+use App\Services\Catalog\RootCategoryVisibility;
 use App\Settings\SiteSettings;
-use App\Support\TaxonomyV43;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -190,7 +190,7 @@ class CatalogBrowser extends Component
         $categories = Category::query()
             ->whereNull('parent_id')
             ->where('is_active', true)
-            ->whereIn('slug', TaxonomyV43::rootSlugs())
+            ->whereIn('slug', app(RootCategoryVisibility::class)->visibleRootSlugs())
             ->with(['children' => fn ($query) => $query->where('is_active', true)])
             ->orderBy('sort_order')
             ->get();

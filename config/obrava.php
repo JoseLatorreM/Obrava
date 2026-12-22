@@ -58,6 +58,11 @@ return [
             'max_tokens' => (int) env('MINIMAX_MAX_TOKENS', 8192),
         ],
     ],
+    'taxonomy' => [
+        // Áreas raíz con menos productos activos que este mínimo quedan
+        // ocultas en home, footer y filtros del catálogo.
+        'min_active_products_for_root' => (int) env('OBRAVA_TAXONOMY_ROOT_MIN_PRODUCTS', 50),
+    ],
     'taxonomy_agent' => [
         // Agente interno de categorías: propone, nunca publica sin aprobación.
         'enabled' => (bool) env('OBRAVA_TAXONOMY_AGENT_ENABLED', true),

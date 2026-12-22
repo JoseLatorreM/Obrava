@@ -8,25 +8,23 @@ use App\Models\CategoryRedirect;
 use App\Models\Product;
 use App\Services\Analytics\AnalyticsRecorder;
 use App\Services\Catalog\ProductSheetBuilder;
+use App\Services\Catalog\RootCategoryVisibility;
 use App\Settings\SiteSettings;
 use App\Support\PublicGuides;
 use App\Support\StructuredData;
-use App\Support\TaxonomyV43;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class CatalogController extends Controller
 {
+    public function __construct(private readonly RootCategoryVisibility $rootVisibility) {}
+
     public function index(): View
     {
         return view('catalogo.catalogo', [
             'catalogTotal' => Product::query()->where('is_active', true)->count(),
-            'categoryTotal' => Category::query()
-                ->whereNull('parent_id')
-                ->where('is_active', true)
-                ->whereIn('slug', TaxonomyV43::rootSlugs())
-                ->count(),
+            'categoryTotal' => count($this->rootVisibility->visibleRootSlugs()),
             'brandTotal' => Brand::query()
                 ->whereHas('products', fn ($query) => $query->where('is_active', true))
                 ->count(),
