@@ -26,6 +26,7 @@ final class ProductRequestText
         'direccion', 'telefono', 'correo', 'horario', 'atienden', 'venden',
         'tienen', 'cotizacion', 'cotizar', 'cotizame', 'cotiza', 'favor',
         'porfa', 'gracias', 'hola', 'buenas', 'buenos', 'tardes', 'noches',
+        'pdf', 'documento', 'archivo',
     ];
 
     /**

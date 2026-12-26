@@ -66,6 +66,29 @@ final class WhatsAppIntent
         return preg_match('/\b(?:cotiza|cotizar|cot[ií]zame|cotizaci[oó]n)\b/iu', $text) === 1;
     }
 
+    public static function wantsQuotePdf(string $text): bool
+    {
+        if (preg_match('/\b(?:pdf|documento|archivo)\b/iu', $text) !== 1) {
+            return false;
+        }
+
+        if (preg_match('/^\s*(?:el\s+|la\s+)?(?:pdf|documento)\s*(?:por\s+favor|porfa)?\s*[.!?]*\s*$/iu', trim($text)) === 1) {
+            return true;
+        }
+
+        if (preg_match('/\b(?:enviar|adjuntar|subir|cargar)\s+(?:un\s+|mi\s+|el\s+|la\s+)?(?:pdf|archivo|documento|planilla)\b/iu', $text) === 1
+            && preg_match('/\b(?:m[aá]ndame|env[ií]ame|p[aá]same|dame)\b/iu', $text) !== 1) {
+            return false;
+        }
+
+        return preg_match(
+            '/\bcotiz\w*\b.{0,40}\b(?:pdf|documento)\b|'
+            .'\b(?:pdf|documento)\b.{0,40}\bcotiz\w*\b|'
+            .'\b(?:quiero|necesito|m[aá]ndame|mandame|env[ií]ame|enviame|p[aá]same|pasame|dame|descargar|adjunt[oa])\b.{0,30}\b(?:pdf|documento)\b/iu',
+            $text,
+        ) === 1;
+    }
+
     /**
      * El usuario está consultando o pide explícitamente no cotizar todavía.
      */

@@ -6,6 +6,7 @@ use App\Models\WhatsAppConversation;
 use App\Services\Commercial\CommercialParameters;
 use App\Services\PublicQuote\PublicQuoteDraftStore;
 use App\Services\PublicQuote\PublicQuoteService;
+use App\Services\WhatsApp\Data\QuoteFlowResult;
 use App\Settings\SiteSettings;
 use App\Support\ConversationFreshness;
 use App\Support\ProductRequestText;
@@ -26,18 +27,18 @@ final class QuoteFlow
         private readonly CommercialParameters $parameters,
     ) {}
 
-    public function start(WhatsAppConversation $conversation, string $text, array $history = []): string
+    public function start(WhatsAppConversation $conversation, string $text, array $history = []): QuoteFlowResult
     {
         $source = $this->source($text, $history);
 
         if (! ProductRequestText::hasProductTokens($source)) {
-            return $this->askListReply();
+            return new QuoteFlowResult($this->askListReply());
         }
 
         $draft = $this->quotes->build($source, strictCatalog: true);
 
         if ($draft === null) {
-            return 'No pude confirmar todos los productos o cantidades de tu mensaje. Mándame el listado simple, por ejemplo: 20 cascos dieléctricos y 10 pares de guantes anticorte.';
+            return new QuoteFlowResult('No pude confirmar todos los productos o cantidades de tu mensaje. Mándame el listado simple, por ejemplo: 20 cascos dieléctricos y 10 pares de guantes anticorte.');
         }
 
         $this->store->share($draft);
@@ -61,7 +62,7 @@ final class QuoteFlow
             $lines[] = "{$line->description} — {$quantity} — {$price}";
         }
 
-        return "Listo, te armé la cotización referencial:\n\n"
+        $summary = "Listo, te armé la cotización referencial:\n\n"
             .implode("\n", $lines)."\n\n"
             .'Neto: $'.number_format($net, 0, ',', '.').' · IVA: $'.number_format($tax, 0, ',', '.')
             .' · Total: $'.number_format($total, 0, ',', '.')."\n\n"
@@ -69,6 +70,8 @@ final class QuoteFlow
             .'Son precios públicos, sin descuentos, y no reservan stock. '
             .$this->parameters->publicRegistrationBenefit().' Registra la empresa acá: '
             .$registration['url'].'. Si no, no hay problema: seguimos con precios públicos.';
+
+        return new QuoteFlowResult($summary, $draft);
     }
 
     private function askListReply(): string

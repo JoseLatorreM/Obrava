@@ -7,7 +7,9 @@ use App\Models\WhatsAppConversation;
 use App\Services\Ai\Chat\BravoDiscovery;
 use App\Services\Ai\Chat\PublicBravoChatService;
 use App\Services\Ai\Vision\BravoImageInterpreter;
+use App\Services\BravoQuote\BravoQuotePdfService;
 use App\Services\Commercial\CommercialParameters;
+use App\Services\PublicQuote\Data\PublicQuoteDraft;
 use App\Services\WhatsApp\Contracts\WhatsAppGateway;
 use App\Settings\SiteSettings;
 use App\Support\ConversationFreshness;
@@ -173,11 +175,48 @@ final class WhatsAppInboundService
             return $this->rfq->start($conversation, $body);
         }
 
-        if (WhatsAppIntent::wantsQuote($body) || WhatsAppIntent::looksLikeRequirementList($body)) {
-            return $this->quote->start($conversation, $body, $history);
+        if (WhatsAppIntent::wantsQuote($body)
+            || WhatsAppIntent::wantsQuotePdf($body)
+            || WhatsAppIntent::looksLikeRequirementList($body)) {
+            $result = $this->quote->start($conversation, $body, $history);
+
+            if ($result->draft !== null) {
+                $this->sendQuotePdf($conversation, $result->draft);
+            }
+
+            return $result->text;
         }
 
         return $this->aiReply($history, $body, $discovery);
+    }
+
+    private function sendQuotePdf(WhatsAppConversation $conversation, PublicQuoteDraft $draft): void
+    {
+        try {
+            $pdf = app(BravoQuotePdfService::class)->make($draft)->output();
+            $maxBytes = max(0, (int) config('obrava.whatsapp.media.max_bytes', 10 * 1024 * 1024));
+
+            if ($pdf === '' || ($maxBytes > 0 && strlen($pdf) > $maxBytes)) {
+                return;
+            }
+
+            $filename = "OBRAVA-cotizacion-{$draft->folio()}.pdf";
+
+            $this->gateway->sendDocument(
+                phone: $conversation->phone,
+                content: $pdf,
+                filename: $filename,
+                mimetype: 'application/pdf',
+                caption: "Cotización referencial {$draft->folio()} (PDF).",
+                idempotencyKey: 'obrava-quote-pdf-'.$conversation->id.'-'.$draft->token,
+                chatId: $conversation->chat_id,
+            );
+
+            $this->conversations->recordOutbound($conversation, "[PDF] {$filename}");
+        } catch (Throwable $exception) {
+            // El resumen de texto incluye el enlace al PDF como respaldo.
+            report($exception);
+        }
     }
 
     /**
