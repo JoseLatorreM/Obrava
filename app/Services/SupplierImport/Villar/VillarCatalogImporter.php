@@ -9,6 +9,7 @@ use App\Models\Supplier;
 use App\Models\SupplierImportBatch;
 use App\Models\SupplierOffer;
 use App\Services\SupplierImportPipeline;
+use App\Support\CatalogTextSanitizer;
 use App\Support\ProductAttributeVisibility;
 use Throwable;
 
@@ -110,19 +111,26 @@ final class VillarCatalogImporter
             $seen[$sku] = true;
             $netCost = (int) round($listCost * (1 - self::BASE_DISCOUNT_PERCENT / 100));
 
-            $attributes = array_values(array_filter([
-                ['name' => 'Categorías Villar', 'value' => (string) $row['categories'], 'is_public' => false],
-                ['name' => 'Estado comercial Villar', 'value' => (string) ($row['estado_comercial'] ?? ''), 'is_public' => false],
-                ['name' => 'Stock Enea', 'value' => (string) $row['stock_enea'], 'is_public' => false],
-                ['name' => 'Stock Alameda', 'value' => (string) $row['stock_alameda'], 'is_public' => false],
-                ['name' => 'URL Villar', 'value' => (string) ($row['url'] ?? ''), 'is_public' => false],
-                ['name' => 'Ficha Villar', 'value' => (string) ($row['ficha'] ?? ''), 'is_public' => false],
-            ], static fn (array $attribute): bool => trim((string) $attribute['value']) !== ''));
+            $attributes = array_values(array_map(
+                static fn (array $attribute): array => [
+                    'name' => CatalogTextSanitizer::cleanName($attribute['name']),
+                    'value' => mb_substr(CatalogTextSanitizer::cleanName($attribute['value']), 0, 255),
+                    'is_public' => $attribute['is_public'],
+                ],
+                array_filter([
+                    ['name' => 'Categorías Villar', 'value' => (string) $row['categories'], 'is_public' => false],
+                    ['name' => 'Estado comercial Villar', 'value' => (string) ($row['estado_comercial'] ?? ''), 'is_public' => false],
+                    ['name' => 'Stock Enea', 'value' => (string) $row['stock_enea'], 'is_public' => false],
+                    ['name' => 'Stock Alameda', 'value' => (string) $row['stock_alameda'], 'is_public' => false],
+                    ['name' => 'URL Villar', 'value' => (string) ($row['url'] ?? ''), 'is_public' => false],
+                    ['name' => 'Ficha Villar', 'value' => (string) ($row['ficha'] ?? ''), 'is_public' => false],
+                ], static fn (array $attribute): bool => trim((string) $attribute['value']) !== ''),
+            ));
 
             $payloads[] = [
                 'external_sku' => $sku,
-                'name' => $name,
-                'description' => $row['description'] ?: null,
+                'name' => CatalogTextSanitizer::cleanName($name),
+                'description' => CatalogTextSanitizer::clean($row['description'] ?: null),
                 'brand' => $row['brand'] ?: 'Hermanos Villar',
                 'category' => $row['category'] ?: 'Hermanos Villar',
                 'mpn' => $row['mpn'],

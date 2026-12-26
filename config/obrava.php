@@ -22,6 +22,7 @@ return [
         'timeout_seconds' => (int) env('OBRAVA_AI_TIMEOUT', 45),
         'max_lines' => (int) env('OBRAVA_AI_MAX_LINES', 120),
         'chat_history' => (int) env('OBRAVA_AI_CHAT_HISTORY', 16),
+        'context_gap_hours' => (int) env('OBRAVA_AI_CONTEXT_GAP_HOURS', 8),
         'public_chat' => [
             'enabled' => (bool) env('OBRAVA_PUBLIC_CHAT_ENABLED', true),
             'history' => (int) env('OBRAVA_PUBLIC_CHAT_HISTORY', 12),
@@ -34,19 +35,19 @@ return [
             'web' => [
                 'max_lines' => 4,
                 'max_words' => 70,
-                'temperature' => 0.60,
+                'temperature' => 0.40,
                 'max_tokens' => 600,
             ],
             'whatsapp' => [
                 'max_lines' => 3,
                 'max_words' => 55,
-                'temperature' => 0.65,
+                'temperature' => 0.35,
                 'max_tokens' => 500,
             ],
             'portal' => [
                 'max_lines' => 6,
                 'max_words' => 110,
-                'temperature' => 0.55,
+                'temperature' => 0.35,
                 'max_tokens' => 900,
             ],
         ],

@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Storage;
  * Construye datos estructurados schema.org para la web pública.
  *
  * Los precios solo se publican si el catálogo los expone; nunca se filtran
- * costos internos ni stock no confirmado.
+ * costos internos ni stock no confirmado. Sin precio visible no se emite
+ * `Offer`, porque Google no acepta un `Offer` sin `price` (ADR-005).
  */
 final class StructuredData
 {
@@ -123,7 +124,7 @@ final class StructuredData
             'sku' => (string) ($product->obrava_sku ?: $product->sku),
             'url' => $url,
             'description' => Seo::description(
-                $product->short_description ?: $product->description,
+                $product->displayShortDescription() ?: $product->description,
                 $product->name.' — '.$product->category?->name
             ),
         ];
@@ -149,11 +150,17 @@ final class StructuredData
 
         $images = self::productImages($product);
 
-        if ($images !== []) {
-            $data['image'] = $images;
-        }
+        // Google exige `image` en Product. Si el producto no tiene medio propio
+        // se usa la imagen de marca por defecto, igual que el og:image de la ficha.
+        $data['image'] = $images !== []
+            ? $images
+            : [self::absolute((string) config('seo.default_image'))];
 
-        $data['offers'] = self::productOffer($product, $showPrice, $url);
+        $offer = self::productOffer($product, $showPrice, $url);
+
+        if ($offer !== null) {
+            $data['offers'] = $offer;
+        }
 
         return array_filter($data, static fn ($value): bool => $value !== null && $value !== '');
     }
@@ -200,35 +207,38 @@ final class StructuredData
     }
 
     /**
-     * @return array<string, mixed>
+     * Sin precio visible al visitante no se emite `Offer`: Google reporta
+     * "Falta el campo price" como error crítico y un precio inventado
+     * contradice la política de precios privados (ADR-005).
+     *
+     * @return array<string, mixed>|null
      */
-    private static function productOffer(Product $product, bool $showPrice, string $url): array
+    private static function productOffer(Product $product, bool $showPrice, string $url): ?array
     {
-        $offer = [
+        if (! $showPrice || (int) $product->price <= 0) {
+            return null;
+        }
+
+        return [
             '@type' => 'Offer',
             'url' => $url,
+            'price' => (int) $product->price,
             'priceCurrency' => 'CLP',
+            'priceValidUntil' => now()->addDays(self::PRICE_VALID_DAYS)->toDateString(),
             'availability' => self::availability($product),
             'itemCondition' => 'https://schema.org/NewCondition',
+            'priceSpecification' => [
+                '@type' => 'PriceSpecification',
+                'price' => (int) $product->price,
+                'priceCurrency' => 'CLP',
+                'valueAddedTaxIncluded' => false,
+            ],
             'seller' => [
                 '@type' => 'Organization',
                 'name' => (string) config('seo.site_name'),
                 'url' => route('inicio'),
             ],
         ];
-
-        if ($showPrice && (int) $product->price > 0) {
-            $offer['price'] = (int) $product->price;
-            $offer['priceValidUntil'] = now()->addDays(self::PRICE_VALID_DAYS)->toDateString();
-            $offer['priceSpecification'] = [
-                '@type' => 'PriceSpecification',
-                'price' => (int) $product->price,
-                'priceCurrency' => 'CLP',
-                'valueAddedTaxIncluded' => false,
-            ];
-        }
-
-        return $offer;
     }
 
     private static function availability(Product $product): string

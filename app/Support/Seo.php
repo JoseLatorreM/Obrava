@@ -115,9 +115,7 @@ final class Seo
 
     private static function clean(?string $value): string
     {
-        $text = trim((string) $value);
-        $text = strip_tags($text);
-        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = CatalogTextSanitizer::clean($value) ?? '';
 
         return trim((string) preg_replace('/\s+/u', ' ', $text));
     }

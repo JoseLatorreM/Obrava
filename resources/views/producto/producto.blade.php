@@ -12,6 +12,9 @@
     $quoteProduct = trim($productCode.' - '.$product->name);
 @endphp
 
+@php
+    $productDescription = $product->displayDescription();
+@endphp
 @section('content')
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
         <nav aria-label="Ruta de navegación" class="text-xs text-obrava-acero mb-6 flex flex-wrap items-center gap-2">
@@ -163,10 +166,10 @@
             </div>
         </div>
 
-        @if ($product->description)
+        @if ($productDescription)
             <section class="mt-10 border-t border-obrava-linea pt-6">
                 <h2 class="text-base font-extrabold text-obrava-azul mb-2">Descripción</h2>
-                <p class="text-sm text-obrava-azul/90 leading-relaxed whitespace-pre-line">{{ $product->description }}</p>
+                <p class="text-sm text-obrava-azul/90 leading-relaxed whitespace-pre-line">{{ $productDescription }}</p>
             </section>
         @endif
 

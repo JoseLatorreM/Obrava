@@ -5,6 +5,8 @@ namespace App\Services\PublicQuote;
 use App\Services\Ai\Rfq\Contracts\RfqLineInterpreter;
 use App\Services\PublicQuote\Data\PublicQuoteDraft;
 use App\Services\PublicQuote\Data\PublicQuoteLine;
+use App\Support\ExtractedLineGrounding;
+use App\Support\ProductRequestText;
 use App\Support\Units;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
@@ -33,21 +35,30 @@ final class PublicQuoteService
         private readonly PublicPrice $publicPrice,
     ) {}
 
-    public function build(string $transcript): ?PublicQuoteDraft
+    public function build(string $transcript, bool $strictCatalog = false): ?PublicQuoteDraft
     {
         $transcript = trim($transcript);
 
-        if ($transcript === '') {
+        if ($transcript === '' || ! ProductRequestText::hasProductTokens($transcript)) {
             return null;
         }
 
         $lines = $this->interpret($transcript);
         $items = [];
+        $invalid = 0;
 
         foreach ($lines as $line) {
             $description = trim((string) ($line['description'] ?? ''));
 
             if (mb_strlen($description) < 3 || $this->isSmallTalk($description)) {
+                continue;
+            }
+
+            $validation = ExtractedLineGrounding::validate($line, $transcript);
+
+            if (! $validation['valid']) {
+                $invalid++;
+
                 continue;
             }
 
@@ -65,6 +76,14 @@ final class PublicQuoteService
 
             $product = $this->catalog->match($matchText, $sku);
             $quantity = $line['quantity'] ?? null;
+            $quantity = is_numeric($quantity) && (int) $quantity > 0 ? (int) $quantity : null;
+
+            if ($strictCatalog && ($product === null || $quantity === null)) {
+                $invalid++;
+
+                continue;
+            }
+
             $rawUnit = $line['unit'] ?? null;
             $unitPrice = $product !== null
                 ? $this->publicPrice->net($product)
@@ -72,7 +91,7 @@ final class PublicQuoteService
 
             $items[] = new PublicQuoteLine(
                 description: $product?->name ?? mb_substr($description, 0, 500),
-                quantity: is_numeric($quantity) && (int) $quantity > 0 ? (int) $quantity : null,
+                quantity: $quantity,
                 unit: $product?->unit ?: Units::normalize(is_string($rawUnit) ? $rawUnit : null),
                 sku: $product?->obrava_sku ?? $sku,
                 unitPrice: $unitPrice,
@@ -87,7 +106,7 @@ final class PublicQuoteService
             }
         }
 
-        if ($items === []) {
+        if ($items === [] || ($strictCatalog && $invalid > 0)) {
             return null;
         }
 

@@ -4,16 +4,17 @@ namespace App\Services\Ai\Chat;
 
 use App\Models\Product;
 use App\Services\Ai\Contracts\ChatCompletion;
+use App\Services\Catalog\RootCategoryVisibility;
 use App\Services\Commercial\CommercialParameters;
 use App\Services\PublicQuote\PublicCatalogResolver;
 use App\Services\PublicQuote\PublicPrice;
 use App\Settings\SiteSettings;
 use App\Support\AiStatus;
-use App\Support\BravoLanguageGuard;
 use App\Support\BravoPolicy;
-use App\Support\TaxonomyV43;
+use App\Support\ConversationFreshness;
 use App\Support\PublicGuides;
 use App\Support\SearchText;
+use App\Support\TaxonomyV43;
 use Illuminate\Support\Collection;
 use Throwable;
 
@@ -29,11 +30,13 @@ final class PublicBravoChatService
 
     public function __construct(
         private readonly ChatCompletion $client,
+        private readonly BravoReplyService $replies,
         private readonly CommercialParameters $parameters,
         private readonly PublicCatalogResolver $catalog,
         private readonly SiteSettings $settings,
         private readonly PublicPrice $publicPrice,
         private readonly BravoPrompt $prompt,
+        private readonly RootCategoryVisibility $rootVisibility,
     ) {}
 
     public function isAvailable(): bool
@@ -67,27 +70,31 @@ final class PublicBravoChatService
             $message = mb_substr($message, 0, self::MAX_MESSAGE_LENGTH);
         }
 
-        $search = $this->catalogSearch($message, $history);
+        $isGreeting = ConversationFreshness::isGreeting($message);
+        $searchHistory = $isGreeting ? [] : $history;
+        $search = $this->catalogSearch($message, $searchHistory);
         $matches = $search['products'];
         $productIds = $matches->take(8)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $fallback = $this->deterministicReply($message, $matches);
 
         if (! $this->isAvailable()) {
-            return new PublicChatReply(
-                $this->deterministicReply($message, $matches),
-                $productIds,
-                $search['query'],
-            );
+            return new PublicChatReply($fallback, $productIds, $search['query']);
         }
 
         try {
-            $completion = $this->client->complete([
-                ['role' => 'system', 'content' => $this->systemPrompt($this->context($message, $channel, $discovery, $matches), $channel)],
-                ...$this->sanitizeHistory($history),
-                ['role' => 'user', 'content' => $message],
-            ], $this->prompt->options($channel));
-
-            $fallback = $this->deterministicReply($message, $matches);
-            $content = BravoLanguageGuard::safe(trim($completion->content), $fallback);
+            $context = $this->context($message, $channel, $isGreeting ? null : $discovery, $matches);
+            $result = $this->replies->reply(
+                [
+                    ['role' => 'system', 'content' => $this->systemPrompt($context, $channel)],
+                    ...$this->sanitizeHistory($searchHistory, $isGreeting),
+                    ['role' => 'user', 'content' => $message],
+                ],
+                $this->prompt->options($channel),
+                $channel,
+                $context,
+                static fn (string $reason): string => $fallback,
+            );
+            $content = trim($result['content']);
 
             return new PublicChatReply(
                 $content !== '' ? $content : $fallback,
@@ -97,11 +104,7 @@ final class PublicBravoChatService
         } catch (Throwable $exception) {
             report($exception);
 
-            return new PublicChatReply(
-                $this->deterministicReply($message, $matches),
-                $productIds,
-                $search['query'],
-            );
+            return new PublicChatReply($fallback, $productIds, $search['query']);
         }
     }
 
@@ -126,7 +129,7 @@ final class PublicBravoChatService
             '',
             'Registro de empresa:',
             '- Los precios del catálogo son netos de referencia y debes sumar IVA.',
-            '- Al registrar y verificar la empresa se accede a descuentos, condiciones especiales, cotizaciones formales y facturas.',
+            '- '.$this->parameters->publicRegistrationBenefit(),
             "- Acción disponible: {$registration['label']}.",
             '',
             'Enlaces públicos:',
@@ -135,15 +138,26 @@ final class PublicBravoChatService
             '- '.$registration['label'].': '.$registration['url'],
             '',
             'Contacto comercial:',
+            '- Dirección: '.$this->settings->address,
             "- Correo: {$this->settings->sales_email}",
             "- Teléfono: {$this->settings->contact_phone}",
             "- Horario: {$this->settings->business_hours}",
         ];
 
         $catalogTotal = \App\Models\Product::query()->where('is_active', true)->count();
-        $areas = implode(', ', array_map(static fn (array $root): string => (string) $root['name'], TaxonomyV43::roots()));
+        $visibleSlugs = $this->rootVisibility->visibleRootSlugs();
+        $visibleRoots = array_filter(
+            TaxonomyV43::roots(),
+            static fn (array $root): bool => in_array((string) ($root['slug'] ?? ''), $visibleSlugs, true),
+        );
+        $areas = implode(', ', array_map(static fn (array $root): string => (string) $root['name'], $visibleRoots));
+        $taxonomySummary = count(TaxonomyV43::roots()).' áreas, '
+            .count(TaxonomyV43::subcategories()).' subcategorías y '
+            .count(TaxonomyV43::families()).' familias';
         $lines[] = '';
-        $lines[] = "Catálogo activo: {$catalogTotal} productos en estas áreas: {$areas}.";
+        $lines[] = "Catálogo activo: {$catalogTotal} productos en ".count($visibleRoots)." áreas visibles: {$areas}.";
+        $lines[] = "Taxonomía oficial: {$taxonomySummary}.";
+        $lines[] = 'Beneficios B2B: '.$this->parameters->publicRegistrationBenefit();
         $lines[] = 'La lista de abajo es una muestra de la búsqueda automática. Si un producto no aparece, no afirmes que no existe: pide nombre, SKU o marca, o deriva al catálogo o al formulario de requerimiento.';
 
         if ($matches->isNotEmpty()) {
@@ -203,21 +217,34 @@ final class PublicBravoChatService
             ? '$'.number_format($gross, 0, ',', '.').' IVA incluido'
             : 'precio a confirmar';
 
-        return "- {$product->name} (SKU {$sku}) · unidad: {$product->unit} · {$availability} · precio público: {$price} · sin descuentos; al registrar tu empresa accedes a 3%–10% de descuento";
+        return "- {$product->name} (SKU {$sku}) · unidad: {$product->unit} · {$availability} · precio público: {$price}";
     }
 
     /**
-     * @param  list<array{role: string, content: string}>  $history
+     * @param  list<array{role: string, content: string, ts?: int|null}>  $history
      * @return list<array{role: string, content: string}>
      */
-    private function sanitizeHistory(array $history): array
+    private function sanitizeHistory(array $history, bool $ignoreAll = false): array
     {
+        if ($ignoreAll) {
+            return [];
+        }
+
         $limit = max(2, (int) config('obrava.ai.public_chat.history', 12));
+        $cutoff = ConversationFreshness::cutoff()->timestamp;
 
         return collect($history)
-            ->filter(fn (mixed $item): bool => is_array($item)
-                && in_array($item['role'] ?? null, ['user', 'assistant'], true)
-                && trim((string) ($item['content'] ?? '')) !== '')
+            ->filter(function (mixed $item) use ($cutoff): bool {
+                if (! is_array($item)
+                    || ! in_array($item['role'] ?? null, ['user', 'assistant'], true)
+                    || trim((string) ($item['content'] ?? '')) === '') {
+                    return false;
+                }
+
+                $ts = $item['ts'] ?? null;
+
+                return ! is_numeric($ts) || (int) $ts >= $cutoff;
+            })
             ->slice(-$limit)
             ->map(fn (array $item): array => [
                 'role' => (string) $item['role'],
@@ -348,7 +375,8 @@ final class PublicBravoChatService
                 ->implode("\n");
 
             return "Precios públicos con IVA, sin descuentos:\n{$products}\n\n"
-                .'Al registrar la empresa accedes a 3%–10%. Si quieres, dime las cantidades y armamos la cotización referencial.';
+                .$this->parameters->publicRegistrationBenefit()
+                .' Si quieres, dime las cantidades y armamos la cotización referencial.';
         }
 
         $terms = collect(SearchText::tokenGroups($message))
@@ -364,7 +392,7 @@ final class PublicBravoChatService
 
         if (preg_match('/\b(precio|precios|cuanto|cuánto|cuesta|valor|tarifa)\b/u', $text) === 1) {
             return 'Los precios del catálogo son netos de referencia: súmales IVA. '
-                ."Al registrar la empresa accedes a descuentos y condiciones especiales.\n\n"
+                .$this->parameters->publicRegistrationBenefit()."\n\n"
                 .'Dime qué producto buscas y lo vemos.';
         }
 

@@ -5,6 +5,7 @@ namespace App\Services\PublicQuote;
 use App\Models\Product;
 use App\Services\Catalog\CatalogSearchService;
 use App\Services\Catalog\Data\SearchOptions;
+use App\Support\ProductRequestText;
 use App\Support\SearchText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -58,12 +59,45 @@ final class PublicCatalogResolver
 
         // Para una línea de cotización se exige una coincidencia en el nombre
         // o SKU; una descripción genérica no basta para asignar un producto.
-        return $this->catalogSearch->search($description, new SearchOptions(
+        $product = $this->catalogSearch->search($description, new SearchOptions(
             limit: 1,
             allowDescriptionFallback: false,
             minScore: 60,
             requireNameOrSku: true,
         ))->first();
+
+        if ($product === null || ! $this->overlapsQuery($product, $description)) {
+            return null;
+        }
+
+        return $product;
+    }
+
+    private function overlapsQuery(Product $product, string $query): bool
+    {
+        $tokens = ProductRequestText::meaningfulTokens($query);
+
+        if ($tokens === []) {
+            return false;
+        }
+
+        $haystack = SearchText::normalize(implode(' ', array_filter([
+            $product->name,
+            $product->obrava_sku,
+            $product->sku,
+            $product->mpn,
+            $product->brand?->name,
+        ])));
+
+        foreach ($tokens as $token) {
+            foreach (array_merge([$token], SearchText::variants($token)) as $variant) {
+                if ($variant !== '' && str_contains($haystack, $variant)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     public function hasStock(Product $product): bool

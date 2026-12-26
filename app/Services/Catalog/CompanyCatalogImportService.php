@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\PricingEngine;
 use App\Services\SupplierImportPipeline;
+use App\Support\CatalogTextSanitizer;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Http\UploadedFile;
@@ -347,9 +348,9 @@ class CompanyCatalogImportService
         $payload = [
             'external_sku' => $sku,
             'location' => $existing ? $existing->location : $originCommune,
-            'name' => trim((string) $data['name']),
-            'category' => trim((string) $data['category']),
-            'brand' => trim((string) $data['brand']),
+            'name' => CatalogTextSanitizer::cleanName(trim((string) $data['name'])),
+            'category' => CatalogTextSanitizer::cleanName(trim((string) $data['category'])),
+            'brand' => CatalogTextSanitizer::cleanName(trim((string) $data['brand'])),
             'mpn' => ! empty($data['mpn']) ? trim((string) $data['mpn']) : null,
             'gtin' => ! empty($data['gtin']) ? trim((string) $data['gtin']) : null,
             'unit' => mb_strtolower(trim((string) $data['unit'])),
@@ -369,8 +370,8 @@ class CompanyCatalogImportService
             'origin_region' => trim((string) ($data['origin_region'] ?? $company->region ?: 'RM')),
             'origin_commune' => $originCommune,
             'origin_address' => ! empty($data['origin_address']) ? trim((string) $data['origin_address']) : $company->dispatch_address,
-            'norm_standard' => ! empty($data['norm_standard']) ? trim((string) $data['norm_standard']) : null,
-            'short_description' => ! empty($data['short_description']) ? trim((string) $data['short_description']) : null,
+            'norm_standard' => ! empty($data['norm_standard']) ? CatalogTextSanitizer::cleanName((string) $data['norm_standard']) : null,
+            'short_description' => ! empty($data['short_description']) ? CatalogTextSanitizer::short((string) $data['short_description'], 500) : null,
             'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : true,
         ];
 
@@ -634,7 +635,7 @@ class CompanyCatalogImportService
                 'origin_commune' => $commune,
                 'origin_address' => $address ?: $company->dispatch_address,
                 'norm_standard' => $norm ?: null,
-                'short_description' => $shortDesc ?: null,
+                'short_description' => CatalogTextSanitizer::short($shortDesc ?: null, 500),
                 'is_active' => true,
             ] : null,
         ];

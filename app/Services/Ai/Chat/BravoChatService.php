@@ -3,6 +3,7 @@
 namespace App\Services\Ai\Chat;
 
 use App\Enums\OrderStatus;
+use App\Enums\ProductAvailability;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\Company;
@@ -17,9 +18,9 @@ use App\Services\Catalog\CatalogSearchService;
 use App\Services\Catalog\Data\SearchOptions;
 use App\Services\Commercial\CommercialParameters;
 use App\Support\AiStatus;
-use App\Support\BravoLanguageGuard;
 use App\Support\BravoPolicy;
 use App\Support\BravoVoice;
+use App\Support\ConversationFreshness;
 use App\Support\TaxonomyV43;
 use App\Support\SearchText;
 use Illuminate\Support\Collection;
@@ -30,6 +31,7 @@ final class BravoChatService
 
     public function __construct(
         private readonly ChatCompletion $client,
+        private readonly BravoReplyService $replies,
         private readonly CommercialParameters $parameters,
         private readonly BravoPrompt $prompt,
         private readonly CatalogSearchService $catalogSearch,
@@ -78,41 +80,60 @@ final class BravoChatService
             throw AiUnavailableException::notConfigured();
         }
 
+        $wasStale = ConversationFreshness::isStale($conversation->last_message_at);
+        $isGreeting = ConversationFreshness::isGreeting($message);
+
+        if ($wasStale) {
+            $metadata = (array) $conversation->metadata;
+            unset($metadata['discovery']);
+            $conversation->update(['metadata' => $metadata === [] ? null : $metadata]);
+            $conversation->refresh();
+        }
+
         $conversation->messages()->create([
             'role' => 'user',
             'content' => $message,
         ]);
 
-        $history = $this->messagesFor($conversation)
-            ->filter(fn (AiMessage $item): bool => in_array($item->role, ['user', 'assistant'], true))
-            ->map(fn (AiMessage $item): array => [
-                'role' => $item->role,
-                'content' => $item->content,
-            ])
-            ->values()
-            ->all();
+        $history = $isGreeting
+            ? [['role' => 'user', 'content' => $message]]
+            : $this->historyForModel($conversation)
+                ->map(fn (AiMessage $item): array => [
+                    'role' => $item->role,
+                    'content' => $item->content,
+                ])
+                ->values()
+                ->all();
 
-        $discovery = $this->rememberDiscovery($conversation, $message);
-        $context = $this->context($conversation, $user, $company, $message, $discovery);
-
-        $completion = $this->client->complete([
-            ['role' => 'system', 'content' => $this->systemPrompt($context)],
-            ...$history,
-        ], $this->prompt->options(BravoVoice::PORTAL));
-
-        $content = BravoLanguageGuard::safe(
-            trim($completion->content),
-            'No pude redactar una respuesta confiable en español. Reformula tu consulta o revisa el catálogo; si necesitas cotizar, usa el Cotizador.',
+        $discovery = $isGreeting ? null : $this->rememberDiscovery($conversation, $message);
+        $context = $this->context($conversation, $user, $company, $message, $discovery, $isGreeting);
+        $fallbackReply = BravoFallbackReplies::forChannel(BravoVoice::PORTAL);
+        $result = $this->replies->reply(
+            [
+                ['role' => 'system', 'content' => $this->systemPrompt($context)],
+                ...$history,
+            ],
+            $this->prompt->options(BravoVoice::PORTAL),
+            BravoVoice::PORTAL,
+            $context,
+            static fn (string $reason): string => $fallbackReply,
         );
+        $content = trim($result['content']);
+        $content = $content !== '' ? $content : $fallbackReply;
+        $completion = $result['completion'];
 
         $assistant = $conversation->messages()->create([
             'role' => 'assistant',
             'content' => $content,
             'metadata' => [
                 'provider' => config('obrava.ai.provider', 'minimax'),
-                'model' => $completion->model,
-                'latency_ms' => $completion->latencyMs,
-                'usage' => $completion->usage,
+                'model' => $completion?->model ?? (string) config('obrava.ai.minimax.model'),
+                'latency_ms' => $completion?->latencyMs,
+                'usage' => $completion?->usage ?? [],
+                'guard' => [
+                    'retried' => $result['retried'],
+                    'fallback_reason' => $result['fallback_reason'],
+                ],
             ],
         ]);
 
@@ -139,7 +160,24 @@ final class BravoChatService
 
     private function systemPrompt(string $context): string
     {
-        return $this->prompt->build(BravoVoice::PORTAL, BravoPolicy::internal(), $context);
+        return $this->prompt->build(BravoVoice::PORTAL, BravoPolicy::conversational(), $context);
+    }
+
+    /**
+     * @return Collection<int, AiMessage>
+     */
+    private function historyForModel(AiConversation $conversation): Collection
+    {
+        $limit = max(4, (int) config('obrava.ai.chat_history', 16));
+
+        return $conversation->messages()
+            ->whereIn('role', ['user', 'assistant'])
+            ->where('created_at', '>=', ConversationFreshness::cutoff())
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get()
+            ->reverse()
+            ->values();
     }
 
     private function rememberDiscovery(AiConversation $conversation, string $message): ?string
@@ -158,8 +196,14 @@ final class BravoChatService
         return BravoDiscovery::describe($known);
     }
 
-    private function context(AiConversation $conversation, User $user, Company $company, string $message, ?string $discovery = null): string
-    {
+    private function context(
+        AiConversation $conversation,
+        User $user,
+        Company $company,
+        string $message,
+        ?string $discovery = null,
+        bool $isGreeting = false,
+    ): string {
         $membership = $user->activeMembership();
         $canViewPrices = $user->canViewPrivatePrices();
 
@@ -176,6 +220,7 @@ final class BravoChatService
             'Órdenes de la empresa: '.Order::where('company_id', $company->id)->count(),
             'Catálogo activo: '.Product::query()->where('is_active', true)->count().' productos en estas áreas: '
                 .implode(', ', array_map(static fn (array $root): string => (string) $root['name'], TaxonomyV43::roots())).'.',
+            'Taxonomía oficial: '.count(TaxonomyV43::roots()).' áreas, '.count(TaxonomyV43::subcategories()).' subcategorías y '.count(TaxonomyV43::families()).' familias.',
             'La lista de productos es una muestra de la búsqueda; si no aparece uno, no afirmes que no existe: pide nombre, SKU o marca, o deriva al Cotizador.',
             'Parámetros comerciales publicados:',
             $this->parameters->publicContext(),
@@ -222,11 +267,12 @@ final class BravoChatService
 
         $matches = $this->catalogMatches($message, $canViewPrices);
 
-        if ($matches === [] && SearchText::tokenGroups($message) === []) {
+        if ($matches === [] && ! $isGreeting && SearchText::tokenGroups($message) === []) {
             // Seguimientos como "me puedes dar más opciones" no traen tema:
-            // se recupera el último mensaje del usuario que sí lo tenía.
+            // se recupera el último mensaje reciente del usuario que sí lo tenía.
             $previousMessages = $conversation->messages()
                 ->where('role', 'user')
+                ->where('created_at', '>=', ConversationFreshness::cutoff())
                 ->orderByDesc('id')
                 ->skip(1)
                 ->limit(3)
@@ -294,7 +340,8 @@ final class BravoChatService
                 $line .= ' · precio privado';
             }
 
-            $line .= ' · stock: '.($product->stock ?? 'sin dato');
+            $availability = $product->availability ?? ProductAvailability::OnRequest;
+            $line .= ' · disponibilidad: '.$availability->label();
 
             return $line;
         })->all();

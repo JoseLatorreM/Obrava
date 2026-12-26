@@ -3,6 +3,7 @@
 namespace App\Services\SupplierImport\Villar;
 
 use RuntimeException;
+use App\Support\CatalogTextSanitizer;
 
 /**
  * Lee el CSV normalizado de Villar/O'Higgins (lista 2026-11-27).
@@ -76,9 +77,9 @@ final class VillarCsvReader
 
                 $rows[] = [
                     'sku' => $sku,
-                    'name' => trim((string) ($data['name'] ?? '')) ?: trim((string) ($data['short_description'] ?? '')),
-                    'description' => trim((string) ($data['description'] ?? '')),
-                    'brand' => trim((string) ($data['marca'] ?? '')),
+                    'name' => CatalogTextSanitizer::cleanName(trim((string) ($data['name'] ?? '')) ?: trim((string) ($data['short_description'] ?? ''))),
+                    'description' => CatalogTextSanitizer::clean(trim((string) ($data['description'] ?? ''))),
+                    'brand' => CatalogTextSanitizer::cleanName(trim((string) ($data['marca'] ?? ''))),
                     'mpn' => $this->nullable($data['codigo_fabricante'] ?? null),
                     'gtin' => $this->nullable($data['ean'] ?? null),
                     'category' => $this->categoryName($categories),

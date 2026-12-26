@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\SupplierOffer;
 use App\Services\Taxonomy\TaxonomyV43Resolver;
+use App\Support\CatalogTextSanitizer;
 use App\Support\ProductAttributeVisibility;
 use Illuminate\Support\Facades\DB;
 
@@ -48,7 +49,7 @@ class SupplierImportPipeline
 
         foreach ($rawRows as $raw) {
             $externalSku = trim((string) ($raw['external_sku'] ?? ''));
-            $name = trim((string) ($raw['name'] ?? ''));
+            $name = CatalogTextSanitizer::cleanName((string) ($raw['name'] ?? ''));
             $netCost = (int) ($raw['net_cost'] ?? 0);
 
             if ($externalSku === '' || $name === '' || $netCost <= 0) {
@@ -59,10 +60,14 @@ class SupplierImportPipeline
 
             $location = trim((string) ($raw['location'] ?? ($raw['origin_commune'] ?? 'RM')));
             $unit = mb_strtolower(trim((string) ($raw['unit'] ?? 'unidad')));
-            $brandName = trim((string) ($raw['brand'] ?? ''));
-            $categoryName = trim((string) ($raw['category'] ?? ''));
-            $mpn = isset($raw['mpn']) && trim((string) $raw['mpn']) !== '' ? trim((string) $raw['mpn']) : null;
-            $gtin = isset($raw['gtin']) && trim((string) $raw['gtin']) !== '' ? trim((string) $raw['gtin']) : null;
+            $brandName = CatalogTextSanitizer::cleanName((string) ($raw['brand'] ?? ''));
+            $categoryName = CatalogTextSanitizer::cleanName((string) ($raw['category'] ?? ''));
+            $mpn = isset($raw['mpn']) && trim((string) $raw['mpn']) !== ''
+                ? CatalogTextSanitizer::cleanName((string) $raw['mpn'])
+                : null;
+            $gtin = isset($raw['gtin']) && trim((string) $raw['gtin']) !== ''
+                ? CatalogTextSanitizer::cleanName((string) $raw['gtin'])
+                : null;
             $stockQty = array_key_exists('stock_qty', $raw) && $raw['stock_qty'] !== null
                 ? (int) $raw['stock_qty']
                 : null;
@@ -83,8 +88,10 @@ class SupplierImportPipeline
 
             $logisticsPayload = [
                 'pack_factor' => max(1, (int) ($raw['pack_factor'] ?? 1)),
-                'norm_standard' => $raw['norm_standard'] ?? null,
-                'short_description' => $raw['short_description'] ?? null,
+                'norm_standard' => isset($raw['norm_standard']) && trim((string) $raw['norm_standard']) !== ''
+                    ? CatalogTextSanitizer::cleanName((string) $raw['norm_standard'])
+                    : null,
+                'short_description' => CatalogTextSanitizer::short($raw['short_description'] ?? null, 500),
                 'weight_kg' => $weightKg,
                 'length_cm' => $lengthCm,
                 'width_cm' => $widthCm,
@@ -215,7 +222,7 @@ class SupplierImportPipeline
                         'gtin' => $gtin,
                         'name' => $name,
                         'short_description' => $logisticsPayload['short_description'],
-                        'description' => $raw['description'] ?? null,
+                        'description' => CatalogTextSanitizer::clean($raw['description'] ?? null),
                         'unit' => $unit,
                         'pack_factor' => $logisticsPayload['pack_factor'],
                         'norm_standard' => $logisticsPayload['norm_standard'],
@@ -242,8 +249,12 @@ class SupplierImportPipeline
                     if (isset($raw['attributes']) && is_array($raw['attributes'])) {
                         foreach ($raw['attributes'] as $idx => $attr) {
                             if (isset($attr['name'], $attr['value'])) {
-                                $attributeName = (string) $attr['name'];
-                                $attributeValue = (string) $attr['value'];
+                                $attributeName = mb_substr(CatalogTextSanitizer::cleanName((string) $attr['name']), 0, 255);
+                                $attributeValue = mb_substr(CatalogTextSanitizer::cleanName((string) $attr['value']), 0, 255);
+
+                                if ($attributeName === '' || $attributeValue === '') {
+                                    continue;
+                                }
 
                                 $master->attributes()->create([
                                     'name' => $attributeName,

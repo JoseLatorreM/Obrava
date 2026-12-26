@@ -4,6 +4,7 @@ namespace App\Services\Catalog;
 
 use App\Enums\ProductAvailability;
 use App\Models\Product;
+use App\Support\CatalogTextSanitizer;
 use App\Support\MediaUrl;
 use Illuminate\Support\Str;
 
@@ -30,10 +31,10 @@ final class ProductSheetBuilder
         ];
 
         foreach ($product->publicAttributes as $attribute) {
-            $name = trim((string) $attribute->name);
-            $value = trim((string) $attribute->value);
+            $name = CatalogTextSanitizer::cleanName((string) $attribute->name);
+            $value = CatalogTextSanitizer::clean((string) $attribute->value);
 
-            if ($name === '' || $value === '') {
+            if ($name === '' || $value === null) {
                 continue;
             }
 
@@ -66,7 +67,10 @@ final class ProductSheetBuilder
         $specifications = [];
 
         if ($product->brand) {
-            $specifications[] = ['name' => 'Marca', 'value' => $product->brand->name];
+            $brandName = CatalogTextSanitizer::cleanName($product->brand->name);
+            if ($brandName !== '') {
+                $specifications[] = ['name' => 'Marca', 'value' => $brandName];
+            }
         }
 
         if ($product->mpn) {
@@ -92,7 +96,10 @@ final class ProductSheetBuilder
         }
 
         if ($product->category) {
-            $specifications[] = ['name' => 'Categoría', 'value' => $product->category->name];
+            $categoryName = CatalogTextSanitizer::cleanName($product->category->name);
+            if ($categoryName !== '') {
+                $specifications[] = ['name' => 'Categoría', 'value' => $categoryName];
+            }
         }
 
         $availability = $product->availability ?? ProductAvailability::OnRequest;

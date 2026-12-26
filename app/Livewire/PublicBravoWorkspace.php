@@ -11,6 +11,7 @@ use App\Services\PublicQuote\PublicCatalogResolver;
 use App\Services\PublicQuote\PublicPrice;
 use App\Services\PublicQuote\PublicQuoteService;
 use App\Services\Rfq\PublicRequirementBasket;
+use App\Support\ConversationFreshness;
 use App\Support\Phone;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -87,9 +88,11 @@ class PublicBravoWorkspace extends Component
 
         if ($this->rawText === '') {
             $messages = session('public_bravo_chat_messages', []);
+            $cutoff = ConversationFreshness::cutoff()->timestamp;
             $this->rawText = is_array($messages)
                 ? mb_substr(collect($messages)
                     ->where('role', 'user')
+                    ->filter(fn (array $item): bool => ! isset($item['ts']) || ! is_numeric($item['ts']) || (int) $item['ts'] >= $cutoff)
                     ->pluck('content')
                     ->filter()
                     ->implode("\n"), 0, 10000)

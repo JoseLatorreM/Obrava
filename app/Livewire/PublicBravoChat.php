@@ -7,6 +7,7 @@ use App\Services\Ai\Chat\PublicBravoChatService;
 use App\Services\PublicQuote\PublicProductCardBuilder;
 use App\Services\PublicQuote\PublicQuoteService;
 use App\Support\AiStatus;
+use App\Support\ConversationFreshness;
 use App\Support\PublicGuides;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ class PublicBravoChat extends Component
 
     private const MAX_STORED_MESSAGES = 20;
 
-    /** @var list<array{role: string, content: string, product_ids?: list<int>, query?: string, at: ?string}> */
+    /** @var list<array{role: string, content: string, product_ids?: list<int>, query?: string, at: ?string, ts?: ?int}> */
     #[Locked]
     public array $messages = [];
 
@@ -88,6 +89,7 @@ class PublicBravoChat extends Component
             'role' => 'user',
             'content' => $message,
             'at' => now()->format('H:i'),
+            'ts' => now()->timestamp,
         ];
         $this->draft = '';
 
@@ -100,6 +102,7 @@ class PublicBravoChat extends Component
                 'product_ids' => $reply->productIds,
                 'query' => $reply->query,
                 'at' => now()->format('H:i'),
+                'ts' => now()->timestamp,
             ];
         } catch (Throwable $exception) {
             report($exception);
@@ -133,6 +136,7 @@ class PublicBravoChat extends Component
             'role' => 'assistant',
             'content' => $guide['title']."\n".$content,
             'at' => now()->format('H:i'),
+            'ts' => now()->timestamp,
         ];
         $this->error = null;
         $this->resetValidation();
@@ -177,8 +181,9 @@ class PublicBravoChat extends Component
             $this->messages[] = [
                 'role' => 'assistant',
                 'content' => "Listo. Preparé la cotización referencial {$draft->folio()} con precios netos de referencia. "
-                    .'Al registrar tu empresa accedes a descuentos y condiciones especiales.',
+                    .'Al registrar tu empresa accedes a condiciones B2B; los niveles superiores se evalúan según historial y aprobación comercial.',
                 'at' => now()->format('H:i'),
+                'ts' => now()->timestamp,
             ];
 
             $this->persist();
@@ -263,6 +268,7 @@ class PublicBravoChat extends Component
             ->map(fn (array $item): array => [
                 'role' => (string) $item['role'],
                 'content' => (string) $item['content'],
+                'ts' => isset($item['ts']) && is_numeric($item['ts']) ? (int) $item['ts'] : null,
             ])
             ->values()
             ->all();
@@ -270,8 +276,11 @@ class PublicBravoChat extends Component
 
     private function userTranscript(): string
     {
+        $cutoff = ConversationFreshness::cutoff()->timestamp;
+
         return collect($this->messages)
             ->where('role', 'user')
+            ->filter(fn (array $item): bool => ! isset($item['ts']) || ! is_numeric($item['ts']) || (int) $item['ts'] >= $cutoff)
             ->slice(-10)
             ->map(fn (array $item): string => trim((string) ($item['content'] ?? '')))
             ->filter()

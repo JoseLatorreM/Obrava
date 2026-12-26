@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Product;
-use App\Support\SearchText;
+use App\Support\CatalogTextSanitizer;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -80,17 +80,6 @@ class BackfillShortDescriptionCommand extends Command
 
     private function shortDescription(string $description): string
     {
-        $clean = SearchText::cleanDescription($description);
-        $clean = trim((string) preg_replace('/\s+/u', ' ', $clean));
-
-        if ($clean === '') {
-            return '';
-        }
-
-        if (mb_strlen($clean) <= self::MAX_LENGTH) {
-            return $clean;
-        }
-
-        return mb_substr($clean, 0, self::MAX_LENGTH - 3).'...';
+        return CatalogTextSanitizer::short($description, self::MAX_LENGTH) ?? '';
     }
 }

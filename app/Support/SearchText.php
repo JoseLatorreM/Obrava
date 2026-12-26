@@ -335,19 +335,7 @@ final class SearchText
      */
     public static function cleanDescription(?string $text): string
     {
-        if ($text === null || trim($text) === '') {
-            return '';
-        }
-
-        $clean = (string) preg_replace('/<script\b[^>]*>.*?<\/script>/is', ' ', $text);
-        $clean = (string) preg_replace('/<style\b[^>]*>.*?<\/style>/is', ' ', $clean);
-        $clean = (string) preg_replace('/(?:^|\s)(?:[.#][\w-]+[^\{]*|@media[^\{]*)\s*\{[^{}]*\}/s', ' ', $clean);
-        $clean = (string) preg_replace('/(?:^|\s)[a-z][\w-]*\s*\{[^{}]*\}/i', ' ', $clean);
-        $clean = strip_tags($clean);
-        $clean = html_entity_decode($clean, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $clean = (string) preg_replace('/\s+/u', ' ', $clean);
-
-        return trim($clean);
+        return CatalogTextSanitizer::clean($text) ?? '';
     }
 
     /**

@@ -6,6 +6,8 @@ use App\Services\Ai\Contracts\ChatCompletion;
 use App\Services\Ai\Rfq\Contracts\RfqLineInterpreter;
 use App\Support\AiJson;
 use App\Support\AiStatus;
+use App\Support\ExtractedLineGrounding;
+use App\Support\ProductRequestText;
 use App\Support\Units;
 
 final class MinimaxRfqLineInterpreter implements RfqLineInterpreter
@@ -24,7 +26,7 @@ final class MinimaxRfqLineInterpreter implements RfqLineInterpreter
         $maxLines = max(1, (int) config('obrava.ai.max_lines', 120));
         $text = trim($text);
 
-        if ($text === '') {
+        if ($text === '' || ! ProductRequestText::hasProductTokens($text)) {
             return [];
         }
 
@@ -75,7 +77,7 @@ PROMPT;
 
             $description = trim((string) ($row['description'] ?? ''));
 
-            if (mb_strlen($description) < 3) {
+            if (mb_strlen($description) < 3 || ! ExtractedLineGrounding::descriptionGrounded($description, $text)) {
                 continue;
             }
 
@@ -88,7 +90,17 @@ PROMPT;
                 : null;
 
             $errors = [];
-            if ($quantity === null) {
+
+            if ($quantity !== null && ! ExtractedLineGrounding::quantityGrounded($quantity, $text)) {
+                $quantity = null;
+                $errors[] = 'Cantidad no confirmada; requiere revisión comercial.';
+            }
+
+            if ($sku !== null && ! ExtractedLineGrounding::skuGrounded($sku, $text)) {
+                $sku = null;
+            }
+
+            if ($quantity === null && $errors === []) {
                 $errors[] = 'Cantidad no informada; requiere confirmación comercial.';
             }
 

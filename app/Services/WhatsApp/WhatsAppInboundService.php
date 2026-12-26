@@ -7,8 +7,10 @@ use App\Models\WhatsAppConversation;
 use App\Services\Ai\Chat\BravoDiscovery;
 use App\Services\Ai\Chat\PublicBravoChatService;
 use App\Services\Ai\Vision\BravoImageInterpreter;
+use App\Services\Commercial\CommercialParameters;
 use App\Services\WhatsApp\Contracts\WhatsAppGateway;
 use App\Settings\SiteSettings;
+use App\Support\ConversationFreshness;
 use App\Support\Phone;
 use App\Support\Rut;
 use Illuminate\Support\Facades\Cache;
@@ -32,6 +34,7 @@ final class WhatsAppInboundService
         private readonly PublicBravoChatService $bravo,
         private readonly BravoImageInterpreter $images,
         private readonly SiteSettings $settings,
+        private readonly CommercialParameters $parameters,
     ) {}
 
     public function handle(
@@ -54,7 +57,13 @@ final class WhatsAppInboundService
             return;
         }
 
+        $wasStale = $this->conversations->wasStale($phone);
         $conversation = $this->conversations->findOrCreate($phone, $chatId, $contactName);
+
+        if ($wasStale) {
+            $this->clearStaleConversation($conversation);
+        }
+
         $body = trim($body);
 
         if ($mediaMimetype !== null && str_starts_with(mb_strtolower($mediaMimetype), 'image/')) {
@@ -88,8 +97,10 @@ final class WhatsAppInboundService
 
         $history = $this->conversations->history($conversation);
         $inbound = $this->conversations->recordInbound($conversation, $body, $messageId, ['type' => $type]);
-        $discovery = $this->rememberDiscovery($conversation, $body);
-        $reply = $this->respond($conversation, $history, $body, $discovery);
+        $isGreeting = ConversationFreshness::isGreeting($body);
+        $effectiveHistory = $isGreeting ? [] : $history;
+        $discovery = $isGreeting ? null : $this->rememberDiscovery($conversation, $body);
+        $reply = $this->respond($conversation, $effectiveHistory, $body, $discovery);
 
         $this->reply($conversation, $reply, 'obrava-'.$conversation->id.'-'.$inbound->id);
     }
@@ -105,11 +116,33 @@ final class WhatsAppInboundService
                 : $this->cancelRfq($conversation);
         }
 
+        if (WhatsAppScopeGuard::isAutomatedReply($body)) {
+            return '';
+        }
+
+        if (WhatsAppScopeGuard::isOutOfScope($body)) {
+            return WhatsAppScopeGuard::outOfScopeReply();
+        }
+
         if ($this->registration->isActive($conversation)) {
+            if (WhatsAppIntent::looksLikeQuestion($body) && WhatsAppIntent::extractRut($body) === null) {
+                $answer = $this->aiReply($history, $body, $discovery);
+
+                return trim($answer."\n\n— Seguimos con el registro: necesito el RUT de la empresa. Si quieres dejarlo, escribe CANCELAR.");
+            }
+
             return $this->registration->handle($conversation, $body);
         }
 
         if ($this->rfq->isActive($conversation)) {
+            if (WhatsAppIntent::looksLikeQuestion($body)
+                && ! WhatsAppIntent::isAffirmative($body)
+                && ! WhatsAppIntent::isNegative($body)) {
+                $answer = $this->aiReply($history, $body, $discovery);
+
+                return trim($answer."\n\n— ¿Registro el requerimiento? Responde SÍ o NO.");
+            }
+
             return $this->rfq->handle($conversation, $body);
         }
 
@@ -305,8 +338,15 @@ final class WhatsAppInboundService
     {
         return 'Soy BRAVO. Te ayudo a cotizar con precios públicos, sin registrarte: '
             .'mándame el listado en un mensaje con cantidades y productos. '
-            .'Si después quieres descuentos de 3%–10%, puedes registrar la empresa, pero no es obligatorio. '
+            .$this->parameters->publicRegistrationBenefit().' '
             .'También te oriento en despacho, pagos y facturación.';
+    }
+
+    private function clearStaleConversation(WhatsAppConversation $conversation): void
+    {
+        $conversation->state = 'idle';
+        $conversation->context = null;
+        $conversation->save();
     }
 
     private function cancelRfq(WhatsAppConversation $conversation): string

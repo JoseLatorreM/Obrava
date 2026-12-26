@@ -156,7 +156,7 @@ class CatalogController extends Controller
             ]),
             'seo' => [
                 'title' => $product->name,
-                'description' => $product->short_description ?: null,
+                'description' => $product->displayShortDescription(),
                 'canonical' => route('producto.show', $product->slug),
                 'robots' => $product->isIndexable() ? null : 'noindex, follow',
                 'image' => $product->primaryImageUrl(),

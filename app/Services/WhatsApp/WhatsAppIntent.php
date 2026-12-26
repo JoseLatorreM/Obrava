@@ -2,6 +2,7 @@
 
 namespace App\Services\WhatsApp;
 
+use App\Support\ProductRequestText;
 use App\Support\Rut;
 
 /**
@@ -27,14 +28,42 @@ final class WhatsAppIntent
         return preg_match('/^\s*(no|cancela|cancelar|olv[ií]dalo|d[eé]jalo|nada|todav[ií]a no)\b/iu', $text) === 1;
     }
 
+    public static function declinesRegistration(string $text): bool
+    {
+        return preg_match(
+            '/\b(?:no\s+(?:me\s+)?(?:quiero|necesito|deseo|interesa)\s+registr\w*|'
+            .'no\s+registr\w*|sin\s+registr\w*|no\s+(?:quiero\s+)?crear\s+cuenta)/iu',
+            $text,
+        ) === 1;
+    }
+
     public static function wantsRegistration(string $text): bool
     {
-        return preg_match('/(registrar|registro (de )?empresa|no (estoy|estamos) registrad|crear (una )?cuenta|crear empresa|inscribir|dar de alta|abrir cuenta)/iu', $text) === 1;
+        if (self::declinesRegistration($text)) {
+            return false;
+        }
+
+        return preg_match(
+            '/\b(?:registrar(?:me|se)?|registro\s+(?:de\s+)?empresa|no\s+(?:estoy|estamos)\s+registrad[oa]s?|crear\s+(?:una\s+)?cuenta|crear\s+empresa|inscribir(?:me)?|dar\s+de\s+alta|abrir\s+cuenta)\b/iu',
+            $text,
+        ) === 1;
     }
 
     public static function wantsQuote(string $text): bool
     {
-        return preg_match('/(cotiz|presupuesto|solicitud de compra)/iu', $text) === 1;
+        if (self::declinesQuote($text)) {
+            return false;
+        }
+
+        if (preg_match('/^\s*(?:cotiza|cot[ií]zame|cotizar)\b/iu', $text) === 1) {
+            return true;
+        }
+
+        if (preg_match('/\b(?:quiero|necesito|deseo|puedes|podr[ií]as|hazme|haz|prepara|prep[aá]rame|genera|gen[eé]rame|env[ií]a|env[ií]ame|arma|[aá]rmame|solicito|solicitar)\b/iu', $text) !== 1) {
+            return false;
+        }
+
+        return preg_match('/\b(?:cotiza|cotizar|cot[ií]zame|cotizaci[oó]n)\b/iu', $text) === 1;
     }
 
     /**
@@ -59,16 +88,64 @@ final class WhatsAppIntent
     }
 
     /**
-     * Un listado se reconoce por líneas que empiezan con cantidad o por
-     * cantidades seguidas de una unidad conocida.
+     * Un listado se reconoce por productos reales acompañados de cantidad,
+     * SKU o varias líneas. Una cantidad o medida suelta no basta.
      */
     public static function looksLikeRequirementList(string $text): bool
     {
-        if (preg_match('/^\s*\d{1,4}\s+\p{L}/mu', $text) === 1) {
+        $text = trim($text);
+
+        if ($text === '' || self::declinesQuote($text) || self::declinesRegistration($text)) {
+            return false;
+        }
+
+        if (preg_match('/\b[A-Z]{2,8}-\d{2,8}\b/u', $text) === 1) {
             return true;
         }
 
-        return preg_match('/\d{1,4}\s*(x|unidades?|u\.?|cajas?|pares?|rollos?|kits?|metros?|mts?|litros?|galones?|sacos?)\b/iu', $text) === 1;
+        if (! ProductRequestText::hasProductTokens($text)) {
+            return false;
+        }
+
+        $lines = array_values(array_filter(
+            array_map('trim', preg_split('/\R/u', $text) ?: []),
+            static fn (string $line): bool => $line !== '',
+        ));
+
+        if (count($lines) >= 2) {
+            $productLines = array_filter($lines, static fn (string $line): bool => ProductRequestText::hasProductTokens($line));
+
+            return $productLines !== [] && preg_match('/\d/', $text) === 1;
+        }
+
+        if (preg_match('/^\s*\d{1,5}(?:[.,]\d+)?\s*(?:x\s*)?(?:unidades?|u\.?|pares?|cajas?|packs?|sacos?|rollos?|kits?|baldes?|juegos?)?\s+(.+)$/iu', $text, $matches) === 1) {
+            return ProductRequestText::hasProductTokens((string) $matches[1]);
+        }
+
+        $segments = preg_split('/,\s*(?=\d)|\s+y\s+(?=\d)/iu', $text) ?: [];
+
+        if (count($segments) >= 2) {
+            $withProduct = array_filter($segments, static fn (string $segment): bool => ProductRequestText::hasProductTokens($segment));
+
+            return count($withProduct) >= 2;
+        }
+
+        return false;
+    }
+
+    public static function looksLikeQuestion(string $text): bool
+    {
+        $clean = trim($text);
+
+        if ($clean === '') {
+            return false;
+        }
+
+        if (str_contains($clean, '?') || str_contains($clean, '¿')) {
+            return true;
+        }
+
+        return preg_match('/^(?:hola[,\s]+|buenas[,\s]+|buenos\s+d[ií]as?[,\s]+|por\s+favor[,\s]+)?(?:donde|dónde|como|cómo|que|qué|cuando|cuándo|cual|cuál|cuanto|cuánto|por que|por qué|pueden|tienen|hacen|venden|atienden|horario|ubicacion|ubicación)\b/iu', $clean) === 1;
     }
 
     public static function extractRut(string $text): ?string

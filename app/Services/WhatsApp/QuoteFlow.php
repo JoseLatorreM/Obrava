@@ -3,16 +3,19 @@
 namespace App\Services\WhatsApp;
 
 use App\Models\WhatsAppConversation;
+use App\Services\Commercial\CommercialParameters;
 use App\Services\PublicQuote\PublicQuoteDraftStore;
 use App\Services\PublicQuote\PublicQuoteService;
 use App\Settings\SiteSettings;
+use App\Support\ConversationFreshness;
+use App\Support\ProductRequestText;
 use App\Support\PublicGuides;
 
 /**
  * Cotización referencial por WhatsApp con precios públicos.
  *
- * No exige registro ni datos personales: entrega el resumen, el PDF y un enlace
- * opcional para registrar la empresa y acceder a descuentos.
+ * Solo emite PDF cuando todas las líneas están respaldadas por el texto del
+ * cliente y resueltas en catálogo con cantidad confirmada.
  */
 final class QuoteFlow
 {
@@ -20,16 +23,21 @@ final class QuoteFlow
         private readonly PublicQuoteService $quotes,
         private readonly PublicQuoteDraftStore $store,
         private readonly SiteSettings $settings,
+        private readonly CommercialParameters $parameters,
     ) {}
 
     public function start(WhatsAppConversation $conversation, string $text, array $history = []): string
     {
-        $draft = $this->quotes->build($this->source($text, $history));
+        $source = $this->source($text, $history);
+
+        if (! ProductRequestText::hasProductTokens($source)) {
+            return $this->askListReply();
+        }
+
+        $draft = $this->quotes->build($source, strictCatalog: true);
 
         if ($draft === null) {
-            return 'Mándame el listado completo en un solo mensaje, '
-                ."con cantidades y productos. Ejemplo:\n20 cascos dieléctricos\n10 pares de guantes anticorte\n\n"
-                .'Con eso armo la cotización referencial y te paso el PDF.';
+            return 'No pude confirmar todos los productos o cantidades de tu mensaje. Mándame el listado simple, por ejemplo: 20 cascos dieléctricos y 10 pares de guantes anticorte.';
         }
 
         $this->store->share($draft);
@@ -39,7 +47,6 @@ final class QuoteFlow
         $tax = $draft->tax($taxRate);
         $total = $draft->total($taxRate);
         $registration = PublicGuides::registrationCta();
-        $pending = $draft->hasUnpricedLines() ? ' (no incluye líneas a confirmar)' : '';
 
         $lines = [];
 
@@ -51,54 +58,96 @@ final class QuoteFlow
                 ? '$'.number_format($line->unitPrice, 0, ',', '.').' neto c/u'
                 : 'precio a confirmar';
 
-            $lines[] = "• {$line->description} — {$quantity} — {$price}";
+            $lines[] = "{$line->description} — {$quantity} — {$price}";
         }
 
         return "Listo, te armé la cotización referencial:\n\n"
             .implode("\n", $lines)."\n\n"
             .'Neto: $'.number_format($net, 0, ',', '.').' · IVA: $'.number_format($tax, 0, ',', '.')
-            .' · Total: $'.number_format($total, 0, ',', '.').$pending."\n\n"
+            .' · Total: $'.number_format($total, 0, ',', '.')."\n\n"
             .'PDF: '.route('cotizacion.publica.pdf', ['token' => $draft->token])."\n\n"
-            .'Son precios públicos, sin descuentos, y no reservan stock. Si quieres descuentos de 3%–10%, registra la empresa acá: '
+            .'Son precios públicos, sin descuentos, y no reservan stock. '
+            .$this->parameters->publicRegistrationBenefit().' Registra la empresa acá: '
             .$registration['url'].'. Si no, no hay problema: seguimos con precios públicos.';
     }
 
+    private function askListReply(): string
+    {
+        return 'Mándame el listado completo en un solo mensaje, '
+            ."con cantidades y productos. Ejemplo:\n20 cascos dieléctricos\n10 pares de guantes anticorte\n\n"
+            .'Con eso armo la cotización referencial y te paso el PDF.';
+    }
+
     /**
-     * Si el mensaje actual solo dice "cotiza", recupera los últimos mensajes
-     * del usuario para no perder los productos que venía consultando.
+     * Si el mensaje actual no trae un producto, recupera solo el último
+     * mensaje reciente que sí lo mencionaba. Nunca mezcla temas antiguos ni
+     * direcciones de entrega.
      *
-     * @param  list<array{role: string, content: string}>  $history
+     * @param  list<array{role?: string, content?: string, at?: string}>  $history
      */
     private function source(string $text, array $history): string
     {
-        if (WhatsAppIntent::looksLikeRequirementList($text) || mb_strlen($text) > 40) {
+        $text = trim($text);
+
+        if ($text === '') {
+            return '';
+        }
+
+        if (WhatsAppIntent::looksLikeRequirementList($text)
+            || (ProductRequestText::hasProductTokens($text) && preg_match('/\d/', $text) === 1)) {
             return $text;
         }
 
-        $messages = [];
+        $recent = [];
 
         foreach (array_reverse($history) as $message) {
-            if (($message['role'] ?? '') !== 'user') {
+            if ($this->isStaleMessage($message)) {
                 continue;
             }
 
             $content = trim((string) ($message['content'] ?? ''));
 
-            if ($content === '') {
+            if ($content === '' || ! ProductRequestText::hasProductTokens($content)) {
                 continue;
             }
 
-            $messages[] = $content;
+            $role = (string) ($message['role'] ?? '');
 
-            if (count($messages) >= 3) {
+            if ($role === 'assistant' && preg_match('/(?:\$|OBR-|\bSKU\b)/iu', $content) !== 1) {
+                continue;
+            }
+
+            if ($role !== 'assistant' && ! WhatsAppIntent::looksLikeRequirementList($content)) {
+                continue;
+            }
+
+            $recent[] = $content;
+
+            if (count($recent) >= 2) {
                 break;
             }
         }
 
-        if ($messages === []) {
+        if ($recent === []) {
             return $text;
         }
 
-        return trim(implode("\n", array_reverse($messages))."\n".$text);
+        return trim(implode("\n", array_reverse($recent))."\n".$text);
+    }
+
+    /**
+     * @param  array{at?: string}  $message
+     */
+    private function isStaleMessage(array $message): bool
+    {
+        $at = $message['at'] ?? null;
+
+        if (! is_string($at) || trim($at) === '') {
+            return false;
+        }
+
+        $timestamp = strtotime($at);
+
+        return $timestamp !== false && $timestamp < ConversationFreshness::cutoff()->timestamp;
     }
 }

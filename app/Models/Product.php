@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ProductAvailability;
 use App\Services\Media\CloudinaryService;
+use App\Support\CatalogTextSanitizer;
 use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -283,6 +284,21 @@ class Product extends Model
 
         return strlen(trim((string) $this->short_description)) >= $shortMin
             || strlen(trim((string) $this->description)) >= $descriptionMin;
+    }
+
+    /**
+     * Descripción legible para la ficha pública (limpia CSS/HTML/mojibake
+     * aunque la base todavía conserve un dato antiguo).
+     */
+    public function displayDescription(): ?string
+    {
+        return CatalogTextSanitizer::clean($this->description);
+    }
+
+    public function displayShortDescription(): ?string
+    {
+        return CatalogTextSanitizer::clean($this->short_description)
+            ?? $this->displayDescription();
     }
 
     public function primaryImageUrl(): ?string

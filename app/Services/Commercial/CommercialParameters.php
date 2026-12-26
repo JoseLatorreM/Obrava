@@ -96,6 +96,35 @@ final class CommercialParameters
         return implode("\n", $lines);
     }
 
+    /**
+     * Mensaje único sobre beneficios por registro, leído desde TEC02.
+     */
+    public function publicRegistrationBenefit(): string
+    {
+        $levels = $this->policy()->discountLevels;
+        $registered = $levels['registered'] ?? null;
+        $strategic = $levels['strategic'] ?? null;
+
+        if ($registered === null) {
+            return 'Al registrar y verificar tu empresa accedes al nivel B2B inicial; los niveles superiores se evalúan según historial, volumen y aprobación comercial.';
+        }
+
+        $text = 'Al registrar y verificar tu empresa accedes al nivel B2B inicial ('.$this->percentLabel($registered).' de descuento sobre el precio público)';
+
+        if ($strategic !== null && $strategic > $registered) {
+            $text .= '; los niveles superiores (hasta '.$this->percentLabel($strategic).') se evalúan según historial, volumen y aprobación comercial';
+        }
+
+        return $text.'.';
+    }
+
+    private function percentLabel(float $value): string
+    {
+        $formatted = number_format($value, 1, ',', '.');
+
+        return rtrim(rtrim($formatted, '0'), ',').'%';
+    }
+
     private function load(): CommercialPolicy
     {
         $path = $this->path();

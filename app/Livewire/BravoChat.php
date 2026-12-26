@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Services\Ai\Chat\BravoChatService;
 use App\Services\Ai\Rfq\Contracts\RfqLineInterpreter;
+use App\Support\ConversationFreshness;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Component;
@@ -99,7 +100,8 @@ class BravoChat extends Component
         $conversation = $chat->conversationFor($user, $company);
 
         $transcript = $chat->messagesFor($conversation)
-            ->filter(fn ($message): bool => trim($message->content) !== '')
+            ->filter(fn ($message): bool => trim($message->content) !== ''
+                && (! $message->created_at || $message->created_at->gte(ConversationFreshness::cutoff())))
             ->slice(-10)
             ->map(fn ($message): string => ($message->role === 'user' ? 'USUARIO: ' : 'BRAVO: ').$message->content)
             ->implode("\n\n");
