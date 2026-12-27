@@ -19,6 +19,16 @@ use Illuminate\Support\Collection;
  */
 final class PublicCatalogResolver
 {
+    private const MAX_MATCH_CANDIDATES = 500;
+
+    private const MATCH_STOPWORDS = [
+        'de', 'del', 'la', 'el', 'los', 'las', 'un', 'una', 'unos', 'unas',
+        'para', 'por', 'con', 'sin', 'y', 'o', 'e', 'a', 'en', 'al', 'su',
+        'sus', 'se', 'que', 'como', 'mas', 'más', 'hasta', 'desde', 'entre',
+        'sobre', 'tipo', 'ancho', 'largo', 'capacidad', 'carga', 'medida',
+        'medidas', 'color', 'material', 'uso',
+    ];
+
     public function __construct(
         private readonly CatalogSearchService $catalogSearch,
     ) {}
@@ -57,47 +67,147 @@ final class PublicCatalogResolver
             return null;
         }
 
-        // Para una línea de cotización se exige una coincidencia en el nombre
-        // o SKU; una descripción genérica no basta para asignar un producto.
-        $product = $this->catalogSearch->search($description, new SearchOptions(
-            limit: 1,
-            allowDescriptionFallback: false,
-            minScore: 60,
-            requireNameOrSku: true,
-        ))->first();
+        return $this->matchByHeadToken($description);
+    }
 
-        if ($product === null || ! $this->overlapsQuery($product, $description)) {
+    private function matchByHeadToken(string $description): ?Product
+    {
+        $heads = ProductRequestText::meaningfulTokens($description, 4);
+
+        if ($heads === []) {
             return null;
         }
 
-        return $product;
-    }
+        foreach (array_slice($heads, 0, 3) as $head) {
+            $headVariants = array_values(array_unique(array_filter(
+                array_merge([$head], SearchText::variants($head)),
+                static fn (string $variant): bool => $variant !== '',
+            )));
 
-    private function overlapsQuery(Product $product, string $query): bool
-    {
-        $tokens = ProductRequestText::meaningfulTokens($query);
+            $candidates = Product::query()
+                ->where('is_active', true)
+                ->where(function (Builder $query) use ($headVariants): void {
+                    foreach ($headVariants as $variant) {
+                        $query->orWhere('name', 'like', '%'.$variant.'%');
+                    }
+                })
+                ->orderBy('id')
+                ->limit(self::MAX_MATCH_CANDIDATES)
+                ->get();
 
-        if ($tokens === []) {
-            return false;
+            $scored = [];
+
+            foreach ($candidates as $product) {
+                $score = $this->scoreCandidate($product, $description, $head);
+
+                if ($score > 0) {
+                    $scored[] = ['product' => $product, 'score' => $score];
+                }
+            }
+
+            if ($scored === []) {
+                continue;
+            }
+
+            usort($scored, static fn (array $left, array $right): int => $right['score'] <=> $left['score']);
+
+            if (isset($scored[1]) && $scored[1]['score'] === $scored[0]['score']) {
+                return null;
+            }
+
+            return $scored[0]['product'];
         }
 
-        $haystack = SearchText::normalize(implode(' ', array_filter([
-            $product->name,
-            $product->obrava_sku,
-            $product->sku,
-            $product->mpn,
-            $product->brand?->name,
-        ])));
+        return null;
+    }
 
-        foreach ($tokens as $token) {
-            foreach (array_merge([$token], SearchText::variants($token)) as $variant) {
-                if ($variant !== '' && str_contains($haystack, $variant)) {
-                    return true;
+    private function scoreCandidate(Product $product, string $query, string $head): int
+    {
+        $nameText = $this->normalizeMatchText((string) $product->name);
+
+        if ($nameText === '') {
+            return 0;
+        }
+
+        $nameVariants = $this->variantsFromText($nameText);
+
+        if (! $this->tokenInVariants($head, $nameVariants)) {
+            return 0;
+        }
+
+        $queryTokens = array_values(array_unique(array_filter(
+            explode(' ', $this->normalizeMatchText($query)),
+            static fn (string $token): bool => $token !== '' && ! in_array($token, self::MATCH_STOPWORDS, true),
+        )));
+
+        $score = 10;
+        $secondaryVariants = $this->secondaryVariants($product);
+
+        foreach ($queryTokens as $token) {
+            if ($this->tokenInVariants($token, $nameVariants)) {
+                $score += preg_match('/\d/', $token) === 1 ? 3 : 2;
+            } elseif ($this->tokenInVariants($token, $secondaryVariants)) {
+                $score += 1;
+            }
+        }
+
+        return $score;
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    private function variantsFromText(string $text): array
+    {
+        $variants = [];
+
+        foreach (array_filter(explode(' ', $text)) as $token) {
+            foreach (SearchText::variants($token) as $variant) {
+                if ($variant !== '') {
+                    $variants[$variant] = true;
                 }
             }
         }
 
+        return $variants;
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    private function secondaryVariants(Product $product): array
+    {
+        $text = $this->normalizeMatchText(implode(' ', array_filter([
+            $product->mpn,
+            $product->sku,
+            $product->obrava_sku,
+        ])));
+
+        return $this->variantsFromText($text);
+    }
+
+    /**
+     * @param  array<string, true>  $variants
+     */
+    private function tokenInVariants(string $token, array $variants): bool
+    {
+        foreach (array_merge([$token], SearchText::variants($token)) as $variant) {
+            if ($variant !== '' && isset($variants[$variant])) {
+                return true;
+            }
+        }
+
         return false;
+    }
+
+    private function normalizeMatchText(string $text): string
+    {
+        $text = mb_strtolower($text);
+        $text = (string) preg_replace('/(\d+(?:[.,]\d+)?)\s*(?:mts?|mt|m)\b/u', '$1 metros', $text);
+        $text = (string) preg_replace('/(\d+(?:[.,]\d+)?)\s*(?:tons?|tn)\b/u', '$1 toneladas', $text);
+        $text = (string) preg_replace('/(\d+)\s*(mm|cm|kg|v|a)\b/u', '$1 $2', $text);
+
+        return SearchText::normalize($text);
     }
 
     public function hasStock(Product $product): bool
