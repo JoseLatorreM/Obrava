@@ -111,8 +111,22 @@ final class ExtractedLineGrounding
     private static function looksLikeMeasure(int $quantity, string $source): bool
     {
         $number = preg_quote((string) $quantity, '/');
-        $pattern = '/(?<![\d.,])'.$number.'\s*(?:toneladas?|kg|kilos?|gramos?|litros?|metros?|mts?|mm|cm|pulgadas?)\b/iu';
+        preg_match_all('/(?<![\d.,])'.$number.'\s*([a-záéíóúüñ]+)?/iu', $source, $matches, PREG_SET_ORDER);
 
-        return preg_match($pattern, $source) === 1;
+        if ($matches === []) {
+            return false;
+        }
+
+        $units = ['tonelada', 'toneladas', 'kg', 'kilo', 'kilos', 'gramo', 'gramos', 'litro', 'litros', 'metro', 'metros', 'mt', 'mts', 'mm', 'cm', 'pulgada', 'pulgadas'];
+
+        foreach ($matches as $match) {
+            $next = mb_strtolower((string) ($match[1] ?? ''));
+
+            if ($next === '' || ! in_array($next, $units, true)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

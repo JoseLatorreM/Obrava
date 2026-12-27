@@ -2,8 +2,11 @@
 
 namespace App\Services\WhatsApp;
 
+use App\Models\Product;
+use App\Services\Ai\Rfq\Contracts\RfqLineInterpreter;
 use App\Models\WhatsAppConversation;
 use App\Services\Commercial\CommercialParameters;
+use App\Services\PublicQuote\PublicCatalogResolver;
 use App\Services\PublicQuote\PublicQuoteDraftStore;
 use App\Services\PublicQuote\PublicQuoteService;
 use App\Services\WhatsApp\Data\QuoteFlowResult;
@@ -25,6 +28,8 @@ final class QuoteFlow
         private readonly PublicQuoteDraftStore $store,
         private readonly SiteSettings $settings,
         private readonly CommercialParameters $parameters,
+        private readonly RfqLineInterpreter $interpreter,
+        private readonly PublicCatalogResolver $catalog,
     ) {}
 
     public function start(WhatsAppConversation $conversation, string $text, array $history = []): QuoteFlowResult
@@ -38,7 +43,7 @@ final class QuoteFlow
         $draft = $this->quotes->build($source, strictCatalog: true);
 
         if ($draft === null) {
-            return new QuoteFlowResult('No pude confirmar todos los productos o cantidades de tu mensaje. Mándame el listado simple, por ejemplo: 20 cascos dieléctricos y 10 pares de guantes anticorte.');
+            return new QuoteFlowResult($this->clarify($source));
         }
 
         $this->store->share($draft);
@@ -72,6 +77,49 @@ final class QuoteFlow
             .$registration['url'].'. Si no, no hay problema: seguimos con precios públicos.';
 
         return new QuoteFlowResult($summary, $draft);
+    }
+
+    private function clarify(string $source): string
+    {
+        $lines = $this->interpreter->isAvailable() ? $this->interpreter->interpret($source) : [];
+        $sections = [];
+
+        foreach (array_slice($lines, 0, 6) as $line) {
+            $description = trim((string) ($line['description'] ?? ''));
+
+            if (mb_strlen($description) < 3) {
+                continue;
+            }
+
+            $quantity = isset($line['quantity']) && is_numeric($line['quantity']) ? (int) $line['quantity'] : null;
+            $options = $this->catalog->options($description, 5);
+            $title = mb_substr($description, 0, 60).($quantity !== null ? " ({$quantity} u.)" : '');
+
+            if ($options->isEmpty()) {
+                $sections[] = "{$title}: no lo encontré en catálogo. ¿Me confirmas nombre o SKU?";
+                continue;
+            }
+
+            if ($options->count() === 1 && $quantity === null) {
+                $product = $options->first();
+                $sections[] = "{$title}: {$product->name} ({$product->obrava_sku}). ¿Qué cantidad necesitas?";
+                continue;
+            }
+
+            $items = $options
+                ->map(fn (Product $product): string => "{$product->name} ({$product->obrava_sku})")
+                ->implode('; ');
+
+            $sections[] = "{$title}: {$items}";
+        }
+
+        if ($sections === []) {
+            return 'Entendí el listado, pero necesito que me confirmes el modelo o la medida de cada producto y su cantidad. Por ejemplo: 50 cascos Concha MPC 221 amarillo (OBR-010526) y 600 eslingas de 50 mm x 5 m (OBR-008500).';
+        }
+
+        return "Entendí el listado, pero necesito que me confirmes el modelo de cada producto. Algunas opciones del catálogo:\n\n"
+            .implode("\n", $sections)
+            ."\n\nMándame el modelo o SKU y la cantidad, y te armo la cotización en PDF.";
     }
 
     private function askListReply(): string

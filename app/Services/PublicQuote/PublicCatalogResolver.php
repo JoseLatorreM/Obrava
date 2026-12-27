@@ -26,7 +26,9 @@ final class PublicCatalogResolver
         'para', 'por', 'con', 'sin', 'y', 'o', 'e', 'a', 'en', 'al', 'su',
         'sus', 'se', 'que', 'como', 'mas', 'más', 'hasta', 'desde', 'entre',
         'sobre', 'tipo', 'ancho', 'largo', 'capacidad', 'carga', 'medida',
-        'medidas', 'color', 'material', 'uso',
+        'medidas', 'color', 'material', 'uso', 'especificacion',
+        'especificaciones', 'informado', 'informada', 'informados',
+        'informadas', 'industrial', 'industriales',
     ];
 
     public function __construct(
@@ -70,12 +72,76 @@ final class PublicCatalogResolver
         return $this->matchByHeadToken($description);
     }
 
+    /**
+     * Opciones del catálogo para pedir aclaración cuando una línea es ambigua.
+     *
+     * @return Collection<int, Product>
+     */
+    public function options(string $description, int $limit = 5): Collection
+    {
+        return collect(array_slice($this->rankedCandidates($description), 0, max(1, $limit)))
+            ->pluck('product')
+            ->values();
+    }
+
     private function matchByHeadToken(string $description): ?Product
+    {
+        $scored = $this->rankedCandidates($description);
+
+        if ($scored === []) {
+            return null;
+        }
+
+        if (isset($scored[1]) && $scored[1]['score'] === $scored[0]['score']) {
+            return null;
+        }
+
+        $product = $scored[0]['product'];
+
+        if (! $this->hasEnoughEvidence($product, $description)) {
+            return null;
+        }
+
+        return $product;
+    }
+
+    private function hasEnoughEvidence(Product $product, string $description): bool
+    {
+        $queryTokens = array_values(array_unique(array_filter(
+            explode(' ', $this->normalizeMatchText($description)),
+            static fn (string $token): bool => $token !== '' && ! in_array($token, self::MATCH_STOPWORDS, true),
+        )));
+
+        if ($queryTokens === []) {
+            return false;
+        }
+
+        $nameVariants = $this->variantsFromText($this->normalizeMatchText((string) $product->name));
+        $secondaryVariants = $this->secondaryVariants($product);
+        $matched = 0;
+
+        foreach ($queryTokens as $token) {
+            if ($this->tokenInVariants($token, $nameVariants) || $this->tokenInVariants($token, $secondaryVariants)) {
+                $matched++;
+            }
+        }
+
+        if ($matched < 2) {
+            return false;
+        }
+
+        return ($matched / count($queryTokens)) >= 0.5;
+    }
+
+    /**
+     * @return list<array{product: Product, score: int}>
+     */
+    private function rankedCandidates(string $description): array
     {
         $heads = ProductRequestText::meaningfulTokens($description, 4);
 
         if ($heads === []) {
-            return null;
+            return [];
         }
 
         foreach (array_slice($heads, 0, 3) as $head) {
@@ -111,14 +177,10 @@ final class PublicCatalogResolver
 
             usort($scored, static fn (array $left, array $right): int => $right['score'] <=> $left['score']);
 
-            if (isset($scored[1]) && $scored[1]['score'] === $scored[0]['score']) {
-                return null;
-            }
-
-            return $scored[0]['product'];
+            return $scored;
         }
 
-        return null;
+        return [];
     }
 
     private function scoreCandidate(Product $product, string $query, string $head): int
@@ -140,18 +202,34 @@ final class PublicCatalogResolver
             static fn (string $token): bool => $token !== '' && ! in_array($token, self::MATCH_STOPWORDS, true),
         )));
 
+        $nameTokens = array_values(array_unique(array_filter(explode(' ', $nameText))));
+        $matchedNameTokens = [];
         $score = 10;
         $secondaryVariants = $this->secondaryVariants($product);
 
         foreach ($queryTokens as $token) {
             if ($this->tokenInVariants($token, $nameVariants)) {
                 $score += preg_match('/\d/', $token) === 1 ? 3 : 2;
+
+                foreach ($nameTokens as $nameToken) {
+                    if ($this->tokensEquivalent($token, $nameToken)) {
+                        $matchedNameTokens[$nameToken] = true;
+                    }
+                }
             } elseif ($this->tokenInVariants($token, $secondaryVariants)) {
                 $score += 1;
             }
         }
 
-        return $score;
+        $extraNameTokens = 0;
+
+        foreach ($nameTokens as $nameToken) {
+            if (! isset($matchedNameTokens[$nameToken]) && ! in_array($nameToken, self::MATCH_STOPWORDS, true)) {
+                $extraNameTokens++;
+            }
+        }
+
+        return $score - min(12, $extraNameTokens);
     }
 
     /**
@@ -184,6 +262,14 @@ final class PublicCatalogResolver
         ])));
 
         return $this->variantsFromText($text);
+    }
+
+    private function tokensEquivalent(string $left, string $right): bool
+    {
+        $leftVariants = array_merge([$left], SearchText::variants($left));
+        $rightVariants = array_merge([$right], SearchText::variants($right));
+
+        return array_intersect($leftVariants, $rightVariants) !== [];
     }
 
     /**
