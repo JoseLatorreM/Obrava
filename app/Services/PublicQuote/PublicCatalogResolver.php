@@ -79,9 +79,26 @@ final class PublicCatalogResolver
      */
     public function options(string $description, int $limit = 5): Collection
     {
-        return collect(array_slice($this->rankedCandidates($description), 0, max(1, $limit)))
-            ->pluck('product')
-            ->values();
+        $selected = collect();
+        $seenNames = [];
+
+        foreach ($this->rankedCandidates($description) as $row) {
+            $product = $row['product'];
+            $key = SearchText::normalize((string) $product->name);
+
+            if ($key === '' || isset($seenNames[$key])) {
+                continue;
+            }
+
+            $seenNames[$key] = true;
+            $selected->push($product);
+
+            if ($selected->count() >= max(1, $limit)) {
+                break;
+            }
+        }
+
+        return $selected;
     }
 
     private function matchByHeadToken(string $description): ?Product
